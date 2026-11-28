@@ -80,7 +80,7 @@ def _read_cropped_band(
         projected_boundary = boundary.to_crs(source.crs)
         geometries = [mapping(unary_union(projected_boundary.geometry))]
         cropped, transform = mask(source, geometries, crop=True, filled=False)
-        data = cropped[0].filled(np.nan).astype(np.float32)
+        data = cropped[0].astype(np.float32).filled(np.nan)
         if apply_scale:
             scale, offset = _raster_scale_offset(asset)
             data = data * scale + offset
@@ -168,7 +168,10 @@ def download_sentinel2_rgb(
     # Use valid clear pixels for display statistics when SCL is available.
     stretch_mask = valid.copy()
     if scl_asset is not None:
-        clear = np.isfinite(scl) & ~np.isin(scl.astype(np.uint8), [3, 8, 9, 10, 11])
+        scl_pixel_valid = np.isfinite(scl)
+        scl_classes = np.zeros(scl.shape, dtype=np.uint8)
+        scl_classes[scl_pixel_valid] = scl[scl_pixel_valid].astype(np.uint8)
+        clear = scl_pixel_valid & ~np.isin(scl_classes, [3, 8, 9, 10, 11])
         if np.count_nonzero(clear & valid) >= 100:
             stretch_mask &= clear
 

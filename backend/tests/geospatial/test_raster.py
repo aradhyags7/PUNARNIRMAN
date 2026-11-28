@@ -1,7 +1,18 @@
+from pathlib import Path
+
+import geopandas as gpd
 import numpy as np
 import pytest
+import rasterio
+from rasterio.transform import from_origin
+from shapely.geometry import box
 
-from backend.app.geospatial.raster import _asset, _raster_scale_offset, _stretch_uint8
+from backend.app.geospatial.raster import (
+    _asset,
+    _raster_scale_offset,
+    _stretch_uint8,
+    download_sentinel2_rgb,
+)
 
 
 def test_asset_resolves_common_names():
@@ -32,3 +43,77 @@ def test_stretch_rejects_invalid_percentiles():
 def test_stretch_rejects_empty_valid_mask():
     with pytest.raises(ValueError, match="no valid pixels"):
         _stretch_uint8(np.ones((2, 2)), np.zeros((2, 2), dtype=bool))
+
+
+def _write_test_raster(path: Path, array: np.ndarray, transform) -> None:
+    with rasterio.open(
+        path,
+        "w",
+        driver="GTiff",
+        height=array.shape[0],
+        width=array.shape[1],
+        count=1,
+        dtype=array.dtype,
+        crs="EPSG:4326",
+        transform=transform,
+        nodata=0,
+    ) as dataset:
+        dataset.write(array, 1)
+
+
+def test_download_rgb_clips_renders_and_reports_aoi_cloud_fraction(tmp_path: Path):
+    transform = from_origin(72.8, 19.02, 0.0001, 0.0001)
+    base = np.arange(1, 26, dtype=np.uint16).reshape(5, 5) * 100
+    raster_paths = {}
+    for band, multiplier in (("red", 1), ("green", 2), ("blue", 3)):
+        path = tmp_path / f"{band}.tif"
+        _write_test_raster(path, (base * multiplier).astype(np.uint16), transform)
+        raster_paths[band] = str(path)
+
+    scl = np.full((5, 5), 4, dtype=np.uint8)
+    scl[1, 1] = 9
+    scl_path = tmp_path / "scl.tif"
+    _write_test_raster(scl_path, scl, transform)
+    raster_paths["scl"] = str(scl_path)
+
+    boundary_path = tmp_path / "boundary.geojson"
+    gpd.GeoDataFrame(
+        {"id": [1]},
+        geometry=[box(72.8, 19.0195, 72.8005, 19.02)],
+        crs="EPSG:4326",
+    ).to_file(boundary_path, driver="GeoJSON")
+
+    scene = {
+        "scene_id": "TEST_SCENE",
+        "collection_id": "sentinel-2-l2a",
+        "acquisition_datetime": "2026-01-15T00:00:00+00:00",
+        "scene_cloud_cover_percent": 8.0,
+        "assets": {
+            band: {
+                "href": path,
+                "raster:bands": [{"scale": 0.0001, "offset": -0.1}] if band != "scl" else [],
+            }
+            for band, path in raster_paths.items()
+        },
+    }
+    output_path = tmp_path / "satellite_rgb.png"
+    metadata = download_sentinel2_rgb(scene, boundary_path, output_path)
+
+    assert output_path.is_file()
+    assert output_path.with_suffix(".metadata.json").is_file()
+    assert metadata["scene_id"] == "TEST_SCENE"
+    assert metadata["aoi_cloud_fraction"] == pytest.approx(1 / 25)
+    assert len(metadata["coordinates"]) == 4
+    assert metadata["target_crs"] == "EPSG:4326"
+    assert metadata["width"] <= 4096
+    assert metadata["height"] <= 4096
+
+
+def test_rgb_export_requires_longitude_latitude_output(tmp_path: Path):
+    with pytest.raises(ValueError, match="EPSG:4326"):
+        download_sentinel2_rgb(
+            {"assets": {}},
+            tmp_path / "boundary.geojson",
+            tmp_path / "rgb.png",
+            target_crs="EPSG:32643",
+        )

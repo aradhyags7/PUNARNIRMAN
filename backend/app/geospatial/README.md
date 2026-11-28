@@ -28,8 +28,8 @@ python -m pip install pytest==9.0.2
 Run commands from the repository root.
 
 ```bash
-# 1. Validate an externally sourced/digitized boundary.
-python scripts/prepare_dharavi.py prepare-boundary --input data/raw/sector2_boundary.gpkg --output-dir data/processed/dharavi
+# 1. Validate the provisional, source-documented Kumbhar Wada boundary.
+python scripts/prepare_dharavi.py prepare-boundary --input data/raw/dharavi_sra_2016_kumbhar_wada.geojson --output-dir data/processed/dharavi
 
 # 2. Search Sentinel-2 scenes (replace bbox with the actual boundary extent).
 python scripts/prepare_dharavi.py search-imagery --bbox WEST SOUTH EAST NORTH --start 2026-01-01T00:00:00+00:00 --end 2026-12-31T23:59:59+00:00
@@ -47,7 +47,7 @@ python scripts/prepare_dharavi.py download-roads --boundary data/processed/dhara
 python scripts/prepare_dharavi.py generate-blocks --boundary data/processed/dharavi/boundary.geojson --buildings data/processed/dharavi/buildings.geojson --target-blocks 15
 ```
 
-Do not invent the boundary or copy placeholder coordinates. `sector2_boundary.gpkg` must be created from a source-documented and checked polygon before using these commands.
+The currently checked-in pilot candidate is the 2016 SRA Kumbhar Wada cluster extract. It is a historical third-party republished boundary, not a current statutory sector boundary or proof that the parcels are legally redevelopable. Review `docs/DATA_PROVENANCE.md` and the adjacent raw-data provenance JSON before using or presenting it.
 
 Block generation is a computational partition, not a cadastral parcel layer or statutory approval. Block IDs are geometry-derived for deterministic reruns with unchanged inputs and grid parameters. Building feature counts are not household counts.
 

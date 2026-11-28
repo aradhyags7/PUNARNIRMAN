@@ -31,6 +31,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from backend.app.geospatial.blocks import generate_redevelopment_blocks
 from backend.app.geospatial.footprints import download_google_open_buildings
 from backend.app.geospatial.geometry import prepare_study_area
 from backend.app.geospatial.imagery import search_sentinel2_scenes
@@ -86,6 +87,18 @@ def parse_args() -> argparse.Namespace:
     buildings.add_argument("--precision-target", choices=("80", "85", "90", "published_min"), default="90")
     buildings.add_argument("--max-total-download-mb", type=int, default=1000)
 
+    blocks = commands.add_parser(
+        "generate-blocks",
+        help="Partition the study boundary into 10-25 computational redevelopment blocks.",
+    )
+    blocks.add_argument("--boundary", type=Path, required=True)
+    blocks.add_argument("--buildings", type=Path, required=True)
+    blocks.add_argument("--output", type=Path, default=Path("data/processed/dharavi/blocks.geojson"))
+    blocks.add_argument("--target-blocks", type=int, default=15)
+    blocks.add_argument("--min-blocks", type=int, default=10)
+    blocks.add_argument("--max-blocks", type=int, default=25)
+    blocks.add_argument("--metric-crs", default="EPSG:32643")
+
     return parser.parse_args()
 
 
@@ -123,6 +136,19 @@ def main() -> None:
         }
         args.output.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         print(f"Saved {len(scenes)} scene metadata records to {args.output}")
+        return
+
+    if args.command == "generate-blocks":
+        manifest = generate_redevelopment_blocks(
+            args.boundary,
+            args.buildings,
+            args.output,
+            target_blocks=args.target_blocks,
+            min_blocks=args.min_blocks,
+            max_blocks=args.max_blocks,
+            metric_crs=args.metric_crs,
+        )
+        print(json.dumps(manifest, indent=2))
         return
 
     if args.command == "download-buildings":

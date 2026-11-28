@@ -35,8 +35,8 @@ def search_sentinel2_scenes(
         raise ValueError("start and end must be timezone-aware datetimes")
     if start >= end:
         raise ValueError("start must be earlier than end")
-    if limit < 1:
-        raise ValueError("limit must be >= 1")
+    if not 1 <= limit <= 1000:
+        raise ValueError("limit must be between 1 and 1000")
     if max_cloud_cover is not None and not 0 <= max_cloud_cover <= 100:
         raise ValueError("max_cloud_cover must be between 0 and 100")
 
@@ -45,7 +45,9 @@ def search_sentinel2_scenes(
         collections=[SENTINEL2_COLLECTION],
         bbox=[west, south, east, north],
         datetime=f"{start.isoformat()}/{end.isoformat()}",
-        limit=limit,
+        limit=min(limit, 100),
+        max_items=limit,
+        sortby=[{"field": "properties.eo:cloud_cover", "direction": "asc"}],
         query={"eo:cloud_cover": {"lte": max_cloud_cover}} if max_cloud_cover is not None else None,
     )
 

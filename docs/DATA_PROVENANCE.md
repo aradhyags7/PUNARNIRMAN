@@ -103,3 +103,22 @@ All blocks default to `land_status=unknown`. No visually vacant-looking or merel
 - Retrieval time, returned OSM way IDs, endpoint, output feature count and query extent are recorded in the road provenance sidecar.
 
 OSM road coverage and positional accuracy vary by area. A mapped road is not evidence of an approved right-of-way, land access, or a redevelopment parcel boundary. OSM features are not silently merged with official planning geometries.
+
+
+## Provisional pilot boundary: Kumbhar Wada (historical SRA clusters)
+
+A bounded candidate pilot polygon has been selected from three features in the third-party republished SRA slum-cluster dataset dated 2016:
+
+- `GN_074A` (source objectid 1235), Kumbhar Wada
+- `GN_074B` (source objectid 1245), Kumbhar Wada
+- `GN_074C` (source objectid 2133), Kumbhar Wada
+
+The source attributes report a combined feature area of approximately 141,437 m². The source features are preserved without coordinate edits in `data/raw/dharavi_sra_2016_kumbhar_wada.geojson`; their retrieval source, original blob SHA, author attribution, CC BY 4.0 licence and limitations are in the adjacent provenance JSON.
+
+Original dataset repository: https://github.com/sanjanakrishnan/mumbai_spatial_data
+
+Original dataset file: https://github.com/sanjanakrishnan/mumbai_spatial_data/blob/main/SRA_2000_2012_2016/SRAslums_2016.geojson
+
+Repository README and stated CC BY 4.0 attribution: https://github.com/sanjanakrishnan/mumbai_spatial_data/blob/main/README.md
+
+**Status: provisional historical study-area candidate only.** These are SRA slum-cluster polygons from a 2016 republished dataset, not a current official DNA boundary, not official sector boundaries, not cadastral parcels, and not proof of current ownership, consent or legal redevelopment permission. The source's `fstatus` field is retained as source metadata only; it is not interpreted as a current legal approval. The pilot must be reconciled with current official planning material and reviewed by the team before being described as an authoritative redevelopment boundary.

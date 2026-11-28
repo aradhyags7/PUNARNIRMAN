@@ -31,7 +31,11 @@ from .job import JobSubmissionResponse, OptimizationJob
 from .optimization import OptimizationRequest, ReplanRequest
 from .schedule import ScheduleEvent, ScheduleResult
 from .scenario import Scenario
-from .verification import VerificationCheck, VerificationReport
+from .verification import (
+    FinancialVerificationSummary,
+    VerificationCheck,
+    VerificationReport,
+)
 
 # (file name, model class) — one artifact per shared contract.
 EXPORTS: list[tuple[str, type]] = [
@@ -45,6 +49,7 @@ EXPORTS: list[tuple[str, type]] = [
     ("plan_result.json", PlanResult),
     ("verification_report.json", VerificationReport),
     ("verification_check.json", VerificationCheck),
+    ("financial_verification_summary.json", FinancialVerificationSummary),
     ("optimization_job.json", OptimizationJob),
     ("job_submission_response.json", JobSubmissionResponse),
     ("health_response.json", HealthResponse),

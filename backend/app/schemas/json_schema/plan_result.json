@@ -29,7 +29,7 @@
     },
     "PeriodState": {
       "additionalProperties": false,
-      "description": "End-of-period state recorded at \u00a75 step 9 of the mathematical model.\n\nAll monetary values are integer INR. ``cash_balance_inr`` is the closing\nbalance and MAY be negative: \u00a74.4 requires non-negative cash for feasible\nplans, but the finance engine must also represent infeasible trajectories\nso deficits can be measured. Optional fields (opening/inflow, recognized/\npending revenue, penalties, completions) default to zero/empty for\nbackward compatibility and are populated by ``app.finance``.",
+      "description": "End-of-period state recorded at \u00a75 step 9 of the mathematical model.\n\nAll monetary values are integer INR. ``cash_balance_inr`` is the closing\nbalance and MAY be negative: \u00a74.4 requires non-negative cash for feasible\nplans, but the finance engine must also represent infeasible trajectories\nso deficits can be measured. Optional fields (opening/inflow, recognized/\npending revenue, penalties, completions) default to zero/empty for\nbackward compatibility and are populated by ``app.finance``;\n``displaced_households``/``housing_capacity`` (cumulative end-of-period\nvalues) are populated by the independent verification replay\n(``app.verification``), which owns the housing cascade of \u00a74.2.",
       "properties": {
         "available_crews": {
           "minimum": 0,
@@ -57,6 +57,28 @@
           "minimum": 0,
           "title": "Construction Expenditure Inr",
           "type": "integer"
+        },
+        "displaced_households": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HousingCounts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "housing_capacity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HousingCounts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "livelihood_penalty_inr": {
           "default": 0,

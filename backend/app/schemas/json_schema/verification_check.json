@@ -1,8 +1,36 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "One replayed constraint/ordering check.\n\n``constraint_ref`` cites the mathematical contract section being checked\n(\"4.1\", \"4.2\", \"4.3\", \"4.4\", \"4.5\" or \"5\").",
+  "description": "One replayed constraint/ordering check.\n\n``constraint_ref`` cites the mathematical contract section being checked\n(\"4.1\", \"4.2\", \"4.3\", \"4.4\" or \"5\"). ``severity`` is \"error\" for every\nfailed constraint, \"info\" for advisory items. ``applicability`` is\n\"not_applicable\" when the constraint is not defined in the frozen model\n(the check passes vacuously and its explanation cites the missing team\ndecision \u2014 no constraint is ever invented). ``expected``/``actual`` carry\nhuman-readable values used in the failure explanation.",
   "properties": {
+    "actual": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Actual"
+    },
+    "applicability": {
+      "default": "applied",
+      "enum": [
+        "applied",
+        "not_applicable"
+      ],
+      "title": "Applicability",
+      "type": "string"
+    },
+    "block_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Block Ids",
+      "type": "array"
+    },
     "check_id": {
       "minLength": 1,
       "title": "Check Id",
@@ -12,6 +40,30 @@
       "minLength": 1,
       "title": "Constraint Ref",
       "type": "string"
+    },
+    "expected": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expected"
+    },
+    "explanation": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Explanation"
     },
     "message": {
       "anyOf": [
@@ -28,6 +80,23 @@
     "passed": {
       "title": "Passed",
       "type": "boolean"
+    },
+    "periods": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Periods",
+      "type": "array"
+    },
+    "severity": {
+      "default": "error",
+      "enum": [
+        "error",
+        "warning",
+        "info"
+      ],
+      "title": "Severity",
+      "type": "string"
     }
   },
   "required": [

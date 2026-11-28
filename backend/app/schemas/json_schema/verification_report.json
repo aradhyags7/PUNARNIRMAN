@@ -1,9 +1,232 @@
 {
   "$defs": {
+    "FinancialVerificationSummary": {
+      "additionalProperties": false,
+      "description": "Financial section of the verification report (\u00a74.4).\n\nRecomputed by the verifier's own event replay; the optimizer's economics\nsummary is never trusted. Cash balances MAY be negative so infeasible\ntrajectories are representable; ``cash_nonnegative_all_periods`` is the\n\u00a74.4 verdict (K_t >= 0 for every recorded period).",
+      "properties": {
+        "cash_nonnegative_all_periods": {
+          "title": "Cash Nonnegative All Periods",
+          "type": "boolean"
+        },
+        "final_cash_balance_inr": {
+          "title": "Final Cash Balance Inr",
+          "type": "integer"
+        },
+        "initial_capital_inr": {
+          "minimum": 0,
+          "title": "Initial Capital Inr",
+          "type": "integer"
+        },
+        "min_cash_balance_inr": {
+          "title": "Min Cash Balance Inr",
+          "type": "integer"
+        },
+        "pending_revenue_after_horizon_inr": {
+          "minimum": 0,
+          "title": "Pending Revenue After Horizon Inr",
+          "type": "integer"
+        },
+        "realized_revenue_within_horizon_inr": {
+          "minimum": 0,
+          "title": "Realized Revenue Within Horizon Inr",
+          "type": "integer"
+        },
+        "total_cost_inr": {
+          "minimum": 0,
+          "title": "Total Cost Inr",
+          "type": "integer"
+        },
+        "total_projected_revenue_inr": {
+          "minimum": 0,
+          "title": "Total Projected Revenue Inr",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "initial_capital_inr",
+        "total_cost_inr",
+        "total_projected_revenue_inr",
+        "realized_revenue_within_horizon_inr",
+        "pending_revenue_after_horizon_inr",
+        "final_cash_balance_inr",
+        "min_cash_balance_inr",
+        "cash_nonnegative_all_periods"
+      ],
+      "title": "FinancialVerificationSummary",
+      "type": "object"
+    },
+    "HousingCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "accessible": {
+          "minimum": 0,
+          "title": "Accessible",
+          "type": "integer"
+        },
+        "livelihood": {
+          "minimum": 0,
+          "title": "Livelihood",
+          "type": "integer"
+        },
+        "standard": {
+          "minimum": 0,
+          "title": "Standard",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "standard",
+        "accessible",
+        "livelihood"
+      ],
+      "title": "HousingCounts",
+      "type": "object"
+    },
+    "PeriodState": {
+      "additionalProperties": false,
+      "description": "End-of-period state recorded at \u00a75 step 9 of the mathematical model.\n\nAll monetary values are integer INR. ``cash_balance_inr`` is the closing\nbalance and MAY be negative: \u00a74.4 requires non-negative cash for feasible\nplans, but the finance engine must also represent infeasible trajectories\nso deficits can be measured. Optional fields (opening/inflow, recognized/\npending revenue, penalties, completions) default to zero/empty for\nbackward compatibility and are populated by ``app.finance``;\n``displaced_households``/``housing_capacity`` (cumulative end-of-period\nvalues) are populated by the independent verification replay\n(``app.verification``), which owns the housing cascade of \u00a74.2.",
+      "properties": {
+        "available_crews": {
+          "minimum": 0,
+          "title": "Available Crews",
+          "type": "integer"
+        },
+        "blocks_completed": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocks Completed",
+          "type": "array"
+        },
+        "capital_inflow_inr": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Capital Inflow Inr",
+          "type": "integer"
+        },
+        "cash_balance_inr": {
+          "title": "Cash Balance Inr",
+          "type": "integer"
+        },
+        "construction_expenditure_inr": {
+          "minimum": 0,
+          "title": "Construction Expenditure Inr",
+          "type": "integer"
+        },
+        "displaced_households": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HousingCounts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "housing_capacity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HousingCounts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "livelihood_penalty_inr": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Livelihood Penalty Inr",
+          "type": "integer"
+        },
+        "opening_cash_balance_inr": {
+          "default": 0,
+          "title": "Opening Cash Balance Inr",
+          "type": "integer"
+        },
+        "pending_revenue_inr": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Pending Revenue Inr",
+          "type": "integer"
+        },
+        "period": {
+          "minimum": 0,
+          "title": "Period",
+          "type": "integer"
+        },
+        "revenue_recognized_inr": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Revenue Recognized Inr",
+          "type": "integer"
+        },
+        "sale_revenue_inr": {
+          "minimum": 0,
+          "title": "Sale Revenue Inr",
+          "type": "integer"
+        },
+        "vacant_housing": {
+          "$ref": "#/$defs/HousingCounts"
+        }
+      },
+      "required": [
+        "period",
+        "vacant_housing",
+        "available_crews",
+        "cash_balance_inr",
+        "construction_expenditure_inr",
+        "sale_revenue_inr"
+      ],
+      "title": "PeriodState",
+      "type": "object"
+    },
+    "SolverStatus": {
+      "enum": [
+        "OPTIMAL",
+        "FEASIBLE",
+        "INFEASIBLE",
+        "UNKNOWN",
+        "MODEL_INVALID",
+        "ERROR"
+      ],
+      "title": "SolverStatus",
+      "type": "string"
+    },
     "VerificationCheck": {
       "additionalProperties": false,
-      "description": "One replayed constraint/ordering check.\n\n``constraint_ref`` cites the mathematical contract section being checked\n(\"4.1\", \"4.2\", \"4.3\", \"4.4\", \"4.5\" or \"5\").",
+      "description": "One replayed constraint/ordering check.\n\n``constraint_ref`` cites the mathematical contract section being checked\n(\"4.1\", \"4.2\", \"4.3\", \"4.4\" or \"5\"). ``severity`` is \"error\" for every\nfailed constraint, \"info\" for advisory items. ``applicability`` is\n\"not_applicable\" when the constraint is not defined in the frozen model\n(the check passes vacuously and its explanation cites the missing team\ndecision \u2014 no constraint is ever invented). ``expected``/``actual`` carry\nhuman-readable values used in the failure explanation.",
       "properties": {
+        "actual": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Actual"
+        },
+        "applicability": {
+          "default": "applied",
+          "enum": [
+            "applied",
+            "not_applicable"
+          ],
+          "title": "Applicability",
+          "type": "string"
+        },
+        "block_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Block Ids",
+          "type": "array"
+        },
         "check_id": {
           "minLength": 1,
           "title": "Check Id",
@@ -13,6 +236,30 @@
           "minLength": 1,
           "title": "Constraint Ref",
           "type": "string"
+        },
+        "expected": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected"
+        },
+        "explanation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Explanation"
         },
         "message": {
           "anyOf": [
@@ -29,6 +276,23 @@
         "passed": {
           "title": "Passed",
           "type": "boolean"
+        },
+        "periods": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Periods",
+          "type": "array"
+        },
+        "severity": {
+          "default": "error",
+          "enum": [
+            "error",
+            "warning",
+            "info"
+          ],
+          "title": "Severity",
+          "type": "string"
         }
       },
       "required": [
@@ -67,6 +331,24 @@
       "title": "Discrepancies",
       "type": "array"
     },
+    "financial_summary": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FinancialVerificationSummary"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "period_states": {
+      "items": {
+        "$ref": "#/$defs/PeriodState"
+      },
+      "title": "Period States",
+      "type": "array"
+    },
     "plan_id": {
       "minLength": 1,
       "title": "Plan Id",
@@ -82,6 +364,17 @@
       "default": "1.0",
       "title": "Schema Version",
       "type": "string"
+    },
+    "solver_claimed_status": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SolverStatus"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "verdict": {
       "$ref": "#/$defs/VerificationVerdict"

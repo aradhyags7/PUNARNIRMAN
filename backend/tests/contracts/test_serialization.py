@@ -114,7 +114,22 @@ class TestJsonRoundTrip:
             "discrepancies": ["negative cash in period 3"],
         }
         report = VerificationReport.model_validate(raw)
-        assert VerificationReport.model_validate_json(report.model_dump_json()).model_dump() == raw
+        round_tripped = VerificationReport.model_validate_json(report.model_dump_json())
+        assert round_tripped.model_dump() == report.model_dump()
+        assert round_tripped.model_dump()["verdict"] == "REJECTED"
+        # Backward compatibility: payloads without the verification-phase
+        # optional fields remain valid and receive the documented defaults.
+        assert report.solver_claimed_status is None
+        assert report.period_states == []
+        assert report.financial_summary is None
+        check = report.checks[0]
+        assert check.severity == "error"
+        assert check.applicability == "applied"
+        assert check.block_ids == []
+        assert check.periods == []
+        assert check.expected is None
+        assert check.actual is None
+        assert check.explanation is None
 
     def test_job_json_round_trip(self):
         raw = {"job_id": "J1", "status": "RUNNING", "solver_status": None,

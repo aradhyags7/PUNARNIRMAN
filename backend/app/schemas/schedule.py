@@ -87,7 +87,8 @@ class ScheduleEvent(BaseContractModel):
     ``order_index`` follows the step numbering of §5 (1 = construction
     completion, ... 9 = record end-of-period state). Monetary events
     (sale revenue credit, expenditure deduction) carry ``amount_inr``; housing
-    events (capacity credit, allocation) carry ``housing``.
+    events (capacity credit, allocation) carry ``housing``; crew events
+    (release, reservation) carry ``crew_count``.
     """
 
     period: int = Field(ge=0)
@@ -97,3 +98,4 @@ class ScheduleEvent(BaseContractModel):
     configuration_id: str | None = Field(default=None, min_length=1)
     amount_inr: int | None = Field(default=None, ge=0)
     housing: HousingCounts | None = None
+    crew_count: int | None = Field(default=None, ge=0)

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Financial section of the verification report (\u00a74.4).\n\nRecomputed by the verifier's own event replay; the optimizer's economics\nsummary is never trusted. Cash balances MAY be negative so infeasible\ntrajectories are representable; ``cash_nonnegative_all_periods`` is the\n\u00a74.4 verdict (K_t >= 0 for every recorded period).",
+  "properties": {
+    "cash_nonnegative_all_periods": {
+      "title": "Cash Nonnegative All Periods",
+      "type": "boolean"
+    },
+    "final_cash_balance_inr": {
+      "title": "Final Cash Balance Inr",
+      "type": "integer"
+    },
+    "initial_capital_inr": {
+      "minimum": 0,
+      "title": "Initial Capital Inr",
+      "type": "integer"
+    },
+    "min_cash_balance_inr": {
+      "title": "Min Cash Balance Inr",
+      "type": "integer"
+    },
+    "pending_revenue_after_horizon_inr": {
+      "minimum": 0,
+      "title": "Pending Revenue After Horizon Inr",
+      "type": "integer"
+    },
+    "realized_revenue_within_horizon_inr": {
+      "minimum": 0,
+      "title": "Realized Revenue Within Horizon Inr",
+      "type": "integer"
+    },
+    "total_cost_inr": {
+      "minimum": 0,
+      "title": "Total Cost Inr",
+      "type": "integer"
+    },
+    "total_projected_revenue_inr": {
+      "minimum": 0,
+      "title": "Total Projected Revenue Inr",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "initial_capital_inr",
+    "total_cost_inr",
+    "total_projected_revenue_inr",
+    "realized_revenue_within_horizon_inr",
+    "pending_revenue_after_horizon_inr",
+    "final_cash_balance_inr",
+    "min_cash_balance_inr",
+    "cash_nonnegative_all_periods"
+  ],
+  "title": "FinancialVerificationSummary",
+  "type": "object"
+}

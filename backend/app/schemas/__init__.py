@@ -60,7 +60,11 @@ from .scenario import (
     Scenario,
     coerce_scenario,
 )
-from .verification import VerificationCheck, VerificationReport
+from .verification import (
+    FinancialVerificationSummary,
+    VerificationCheck,
+    VerificationReport,
+)
 
 __all__ = [
     # base
@@ -101,6 +105,7 @@ __all__ = [
     "ScenarioOverrides",
     "coerce_replan_request",
     # verification
+    "FinancialVerificationSummary",
     "VerificationCheck",
     "VerificationReport",
     # finance

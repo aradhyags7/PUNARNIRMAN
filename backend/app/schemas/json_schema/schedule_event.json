@@ -46,7 +46,7 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "One step of the period replay, per mathematical_model.md \u00a75 ordering.\n\n``order_index`` follows the step numbering of \u00a75 (1 = construction\ncompletion, ... 9 = record end-of-period state). Monetary events\n(sale revenue credit, expenditure deduction) carry ``amount_inr``; housing\nevents (capacity credit, allocation) carry ``housing``.",
+  "description": "One step of the period replay, per mathematical_model.md \u00a75 ordering.\n\n``order_index`` follows the step numbering of \u00a75 (1 = construction\ncompletion, ... 9 = record end-of-period state). Monetary events\n(sale revenue credit, expenditure deduction) carry ``amount_inr``; housing\nevents (capacity credit, allocation) carry ``housing``; crew events\n(release, reservation) carry ``crew_count``.",
   "properties": {
     "amount_inr": {
       "anyOf": [
@@ -86,6 +86,19 @@
       ],
       "default": null,
       "title": "Configuration Id"
+    },
+    "crew_count": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Crew Count"
     },
     "event_type": {
       "$ref": "#/$defs/ScheduleEventType"

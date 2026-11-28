@@ -6,6 +6,11 @@
       "sha256": "a773687230601c0a1351aa2ffb5699f7282ef3eea3b013c056646a6aaa48bec2"
     },
     {
+      "file": "financial_verification_summary.json",
+      "name": "FinancialVerificationSummary",
+      "sha256": "33869ffe707c10ae4a42cb52dc1290b3f3120eb4664eb98563e81834143436a3"
+    },
+    {
       "file": "health_response.json",
       "name": "HealthResponse",
       "sha256": "e6d88bab158f6661c213e75a6aec195bba49a7f9cbd1225555d3500cf45bd7cf"
@@ -28,7 +33,7 @@
     {
       "file": "period_state.json",
       "name": "PeriodState",
-      "sha256": "fd70e338fe0e2f8b04eb40f712292bded90251d606f171e11e84c30dcca93b8a"
+      "sha256": "744838089d6a730785b34ff6ea1117f080b340fab0dc62db613c3ac35b65727c"
     },
     {
       "file": "plan_metrics.json",
@@ -38,7 +43,7 @@
     {
       "file": "plan_result.json",
       "name": "PlanResult",
-      "sha256": "17de1cb8c87c1e2f54064996aa4bcbf2ddaf6910e0e01e1bf9aaaf90dc2e77cb"
+      "sha256": "4cde63ee3571b8717f7849052ce72bdecf86f45a18ebbed3c036038c1ee349b9"
     },
     {
       "file": "replan_request.json",
@@ -58,7 +63,7 @@
     {
       "file": "schedule_event.json",
       "name": "ScheduleEvent",
-      "sha256": "cbf2af97ec29496b305457525d44204db94ca1adcabf77a69599ff1f40580a1f"
+      "sha256": "fee904161d913dda047102960bd142ebcfcf63a2ea94f3019b9cd6cf143a6a9e"
     },
     {
       "file": "schedule_result.json",
@@ -68,12 +73,12 @@
     {
       "file": "verification_check.json",
       "name": "VerificationCheck",
-      "sha256": "e94a35189766e1b4654f8b8fecb01b95aac08e4e6d6dd0a944f84b9c61fa5886"
+      "sha256": "e5220e2f648202f34655d2f2c25292de0ed74d1dd4f6346844ab6485e7511067"
     },
     {
       "file": "verification_report.json",
       "name": "VerificationReport",
-      "sha256": "1d49ae234a0cddeb4587f7a7f51c983b3dc3d37ca3a125e8f38fe94bcd11f5b1"
+      "sha256": "66e0ba0e4f6eabfaadb5f6279fb5ce57713f27a8ee17d41f586e5e2b4675a02d"
     }
   ],
   "pydantic_version": "2.14.4",

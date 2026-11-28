@@ -38,7 +38,10 @@ class PeriodState(BaseContractModel):
     plans, but the finance engine must also represent infeasible trajectories
     so deficits can be measured. Optional fields (opening/inflow, recognized/
     pending revenue, penalties, completions) default to zero/empty for
-    backward compatibility and are populated by ``app.finance``.
+    backward compatibility and are populated by ``app.finance``;
+    ``displaced_households``/``housing_capacity`` (cumulative end-of-period
+    values) are populated by the independent verification replay
+    (``app.verification``), which owns the housing cascade of §4.2.
     """
 
     period: int = Field(ge=0)
@@ -53,6 +56,9 @@ class PeriodState(BaseContractModel):
     pending_revenue_inr: int = Field(default=0, ge=0)
     livelihood_penalty_inr: int = Field(default=0, ge=0)
     blocks_completed: list[str] = Field(default_factory=list)
+    # Populated by app.verification's replay (optional for finance-only use):
+    displaced_households: HousingCounts | None = None
+    housing_capacity: HousingCounts | None = None
 
 
 class PlanMetrics(BaseContractModel):

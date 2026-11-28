@@ -27,9 +27,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
+
+# Allow direct execution via `python scripts/prepare_dharavi.py` from any cwd.
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from backend.app.geospatial.blocks import generate_redevelopment_blocks
 from backend.app.geospatial.footprints import download_google_open_buildings

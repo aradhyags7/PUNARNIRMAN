@@ -19,6 +19,7 @@ python -m pip install pytest==9.0.2
 - `search_sentinel2_scenes(bbox, start, end, ...)`: searches the Element 84 Earth Search `sentinel-2-l2a` collection and returns bounded scene metadata with the full STAC asset metadata.
 - `download_sentinel2_rgb(scene, boundary_path, output_path, ...)`: downloads B04/B03/B02 COG assets, clips to the supplied polygon, applies published raster scale/offset values, generates an RGB PNG, and writes a metadata sidecar. SCL is used for AOI cloud fraction when present.
 - `download_google_open_buildings(boundary_path, output_path, ...)`: selects only intersecting Google Open Buildings V3 S2 level-4 shards, applies cell-specific score thresholds, clips building polygons, and writes a provenance sidecar.
+- `download_osm_roads(boundary_path, output_path, ...)`: queries bounded OpenStreetMap highway ways, clips them to the exact boundary, and writes ODbL attribution and provenance.
 
 - `generate_redevelopment_blocks(boundary_path, buildings_path, output_path, ...)`: builds a stable 10–25 block computational grid clipped to the study area. Each source footprint is assigned to one block, and overlapping footprint areas are unioned when calculating block coverage. Every block remains `land_status=unknown`.
 
@@ -39,7 +40,10 @@ python scripts/prepare_dharavi.py download-rgb --scene-catalog data/raw/sentinel
 # 4. Download and clip the Google Open Buildings shards intersecting the boundary.
 python scripts/prepare_dharavi.py download-buildings --boundary data/processed/dharavi/boundary.geojson --precision-target 90 --max-total-download-mb 1000
 
-# 5. Aggregate the real boundary and building footprints into 10–25 grid blocks.
+# 5. Download and clip OpenStreetMap road geometry.
+python scripts/prepare_dharavi.py download-roads --boundary data/processed/dharavi/boundary.geojson
+
+# 6. Aggregate the real boundary and building footprints into 10–25 grid blocks.
 python scripts/prepare_dharavi.py generate-blocks --boundary data/processed/dharavi/boundary.geojson --buildings data/processed/dharavi/buildings.geojson --target-blocks 15
 ```
 

@@ -223,24 +223,31 @@ def download_google_open_buildings(
                     continue
                 if not footprint.is_valid:
                     footprint = make_valid(footprint)
+                clipped_parts = []
                 for polygon in _polygonal(footprint):
                     clipped = polygon.intersection(boundary_geometry)
-                    clipped_parts = [part for part in _polygonal(clipped) if not part.is_empty and part.area > 0]
-                    for clipped_part in clipped_parts:
-                        source_area = float(row["area_in_meters"])
-                        geometry_digest = hashlib.sha256(clipped_part.normalize().wkb).hexdigest()[:16]
-                        source_key = row.get("full_plus_code") or f"row-{shard_rows}"
-                        feature_id = f"GBV3_{token}_{source_key}_{geometry_digest}"
-                        output_features.append({
-                            "building_id": feature_id,
-                            "source": "Google Open Buildings V3",
-                            "s2_token": token,
-                            "confidence": confidence,
-                            "source_area_m2": source_area,
-                            "full_plus_code": row.get("full_plus_code"),
-                            "geometry": clipped_part,
-                        })
-                        intersecting_features += 1
+                    clipped_parts.extend(
+                        part for part in _polygonal(clipped)
+                        if not part.is_empty and part.area > 0
+                    )
+                if clipped_parts:
+                    # Preserve one output feature per source footprint, even
+                    # when clipping creates a MultiPolygon intersection.
+                    clipped_footprint = unary_union(clipped_parts)
+                    source_area = float(row["area_in_meters"])
+                    geometry_digest = hashlib.sha256(clipped_footprint.normalize().wkb).hexdigest()[:16]
+                    source_key = row.get("full_plus_code") or f"row-{shard_rows}"
+                    feature_id = f"GBV3_{token}_{source_key}_{geometry_digest}"
+                    output_features.append({
+                        "building_id": feature_id,
+                        "source": "Google Open Buildings V3",
+                        "s2_token": token,
+                        "confidence": confidence,
+                        "source_area_m2": source_area,
+                        "full_plus_code": row.get("full_plus_code"),
+                        "geometry": clipped_footprint,
+                    })
+                    intersecting_features += 1
 
         shard_summaries.append({
             "s2_token": token,

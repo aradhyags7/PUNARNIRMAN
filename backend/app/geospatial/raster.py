@@ -214,9 +214,19 @@ def download_sentinel2_rgb(
         [float(east), float(south)],
         [float(west), float(south)],
     ]
+    acquisition_datetime = scene.get("acquisition_datetime")
+    acquisition_year = acquisition_datetime[:4] if acquisition_datetime else None
+    attribution = (
+        f"Contains modified Copernicus Sentinel data {acquisition_year}"
+        if acquisition_year
+        else "Contains modified Copernicus Sentinel data; acquisition year unavailable"
+    )
     metadata = {
         "schema_version": "1.0",
         "source": "Copernicus Sentinel-2 Level-2A via Element 84 Earth Search",
+        "license": "Copernicus Sentinel data legal notice (free, full and open)",
+        "license_url": "https://cds.climate.copernicus.eu/licences/ec-sentinel",
+        "attribution": attribution,
         "scene_id": scene.get("scene_id"),
         "collection_id": scene.get("collection_id"),
         "acquisition_datetime": scene.get("acquisition_datetime"),

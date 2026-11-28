@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0",
+  "study_area_id": "STUDY_19DDE809189A",
+  "output_file": "blocks_component_candidate.geojson",
+  "geometry_crs": "EPSG:4326",
+  "metric_crs": "EPSG:32643",
+  "partition_method": "component_equal_area",
+  "partition_note": "Component-first equal-area contiguous polygons clipped to each study boundary component; not official cadastral parcels or statutory redevelopment blocks.",
+  "land_status_default": "unknown",
+  "land_status_note": "No land parcel is deemed legally available or approved from geospatial appearance. Scenario approval must be an explicit external assumption.",
+  "block_count": 15,
+  "disconnected_block_count": 0,
+  "building_footprint_feature_count": 1785,
+  "assigned_building_footprint_feature_count": 1785,
+  "unassigned_building_footprint_feature_count": 0,
+  "total_study_footprint_area_m2": 87079.92300404553,
+  "assigned_within_block_footprint_area_m2": 85013.70799789659,
+  "cross_block_clipped_footprint_area_m2": 2066.2150061489374,
+  "building_count_semantics": "Distinct source building-footprint features assigned once; not household or resident counts.",
+  "study_area_area_m2": 141437.25219163066,
+  "uncovered_area_m2": 7.733619034056005e-08,
+  "overlap_excess_area_m2": 9.458744898438454e-09,
+  "retrieved_at": "2026-11-28T21:28:00.668323+00:00",
+  "limitations": [
+    "Generated blocks are computational partitions, not official land parcels",
+    "Building footprint detections are not household counts or occupancy records",
+    "All parcels remain land_status=unknown until separately assessed",
+    "No household eligibility, tenure, legal approval, structural safety, or land ownership is inferred"
+  ],
+  "component_count": 3,
+  "component_allocations": [
+    {
+      "component_index": 0,
+      "component_area_m2": 66090.263020251,
+      "area_share": 0.46727620903371736,
+      "allocated_blocks": 7,
+      "subdivision_method": "bsp",
+      "min_block_area_m2": 9441.4661453099,
+      "max_block_area_m2": 9441.466146058718
+    },
+    {
+      "component_index": 1,
+      "component_area_m2": 40230.34410348862,
+      "area_share": 0.28443951985846905,
+      "allocated_blocks": 4,
+      "subdivision_method": "bsp",
+      "min_block_area_m2": 10057.58602560795,
+      "max_block_area_m2": 10057.586026108218
+    },
+    {
+      "component_index": 2,
+      "component_area_m2": 35116.645067891026,
+      "area_share": 0.24828427110781356,
+      "allocated_blocks": 4,
+      "subdivision_method": "bsp",
+      "min_block_area_m2": 8779.161266767895,
+      "max_block_area_m2": 8779.161267152866
+    }
+  ],
+  "area_uniformity_cv": 0.04952268747918715
+}

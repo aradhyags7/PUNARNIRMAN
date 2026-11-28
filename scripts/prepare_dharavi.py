@@ -105,6 +105,11 @@ def parse_args() -> argparse.Namespace:
     blocks.add_argument("--min-blocks", type=int, default=10)
     blocks.add_argument("--max-blocks", type=int, default=25)
     blocks.add_argument("--metric-crs", default="EPSG:32643")
+    blocks.add_argument(
+        "--partition-method",
+        choices=("boundary_clipped_grid", "component_equal_area"),
+        default="boundary_clipped_grid",
+    )
 
     roads = commands.add_parser(
         "download-roads",
@@ -173,6 +178,7 @@ def main() -> None:
             min_blocks=args.min_blocks,
             max_blocks=args.max_blocks,
             metric_crs=args.metric_crs,
+            partition_method=args.partition_method,
         )
         print(json.dumps(manifest, indent=2))
         return

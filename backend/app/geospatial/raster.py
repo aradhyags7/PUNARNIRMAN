@@ -72,6 +72,7 @@ def _read_cropped_band(
     reference_transform: Any = None,
     reference_crs: Any = None,
     resampling: Resampling = Resampling.bilinear,
+    apply_scale: bool = True,
 ) -> tuple[np.ndarray, Any, Any]:
     with rasterio.open(asset["href"]) as source:
         if source.crs is None:
@@ -80,8 +81,9 @@ def _read_cropped_band(
         geometries = [mapping(unary_union(projected_boundary.geometry))]
         cropped, transform = mask(source, geometries, crop=True, filled=False)
         data = cropped[0].filled(np.nan).astype(np.float32)
-        scale, offset = _raster_scale_offset(asset)
-        data = data * scale + offset
+        if apply_scale:
+            scale, offset = _raster_scale_offset(asset)
+            data = data * scale + offset
 
         if reference_shape is None:
             return data, transform, source.crs
@@ -118,6 +120,9 @@ def download_sentinel2_rgb(
     """
     if max_dimension < 256:
         raise ValueError("max_dimension must be at least 256")
+    from pyproj import CRS
+    if CRS.from_user_input(target_crs).to_epsg() != 4326:
+        raise ValueError("target_crs must be EPSG:4326 because output coordinates are longitude/latitude")
 
     assets = scene.get("assets") or {}
     required = {colour: _asset(assets, names) for colour, names in BAND_CANDIDATES.items()}
@@ -153,7 +158,7 @@ def download_sentinel2_rgb(
         scl, _, _ = _read_cropped_band(
             scl_asset, boundary, reference_shape=source_shape,
             reference_transform=source_transform, reference_crs=source_crs,
-            resampling=Resampling.nearest,
+            resampling=Resampling.nearest, apply_scale=False,
         )
         scl_valid = np.isfinite(scl) & valid
         if np.any(scl_valid):
@@ -197,7 +202,7 @@ def download_sentinel2_rgb(
         )
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(destination, mode="RGB").save(output_path, format="PNG")
+    Image.fromarray(destination).save(output_path, format="PNG")
 
     west, south, east, north = array_bounds(bounded_height, bounded_width, dst_transform)
     corners = [
@@ -216,7 +221,7 @@ def download_sentinel2_rgb(
         "aoi_cloud_fraction": cloud_fraction,
         "aoi_cloud_assessment": "SCL classes 8, 9, 10" if cloud_fraction is not None else "unavailable: no usable SCL asset",
         "aoi_shadow_fraction": shadow_fraction,
-        "resolution_m": 10,
+        "source_resolution_m": 10,
         "bands": {
             colour: {
                 "asset_href": required[colour]["href"],

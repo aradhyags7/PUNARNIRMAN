@@ -47,7 +47,6 @@ def search_sentinel2_scenes(
         datetime=f"{start.isoformat()}/{end.isoformat()}",
         limit=min(limit, 100),
         max_items=limit,
-        sortby=[{"field": "properties.eo:cloud_cover", "direction": "asc"}],
         query={"eo:cloud_cover": {"lte": max_cloud_cover}} if max_cloud_cover is not None else None,
     )
 

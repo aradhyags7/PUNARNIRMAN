@@ -59,13 +59,16 @@ def search_sentinel2_scenes(
             "acquisition_datetime": item.datetime.isoformat() if item.datetime else None,
             "scene_cloud_cover_percent": item.properties.get("eo:cloud_cover"),
             "bbox": list(item.bbox) if item.bbox else None,
-            "assets": {
-                key: {
-                    "href": asset.href,
-                    "type": asset.media_type,
-                    "roles": asset.roles,
-                }
-                for key, asset in item.assets.items()
-            },
+            "assets": {key: asset.to_dict() for key, asset in item.assets.items()},
         })
+    # Sort locally; Earth Search need not implement the optional STAC Sort extension.
+    scenes.sort(
+        key=lambda scene: (
+            scene["scene_cloud_cover_percent"] is None,
+            scene["scene_cloud_cover_percent"] if scene["scene_cloud_cover_percent"] is not None else 101,
+            -(datetime.fromisoformat(scene["acquisition_datetime"]).timestamp())
+            if scene["acquisition_datetime"] else 0,
+            scene["scene_id"],
+        )
+    )
     return scenes

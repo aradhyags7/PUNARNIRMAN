@@ -91,3 +91,15 @@ No external geospatial dataset has yet been downloaded into the repository. Add 
 The initial block generator uses a bounded grid clipped to the approved study-area geometry. The generated polygons are computational units for modelling only, not official land parcels, cadastral boundaries, or statutory redevelopment blocks. The grid selection, geometry hashes, coverage, and area checks are written to a block manifest. Each building-footprint feature is assigned to one block using maximum intersection area with a deterministic block-ID tie-break. Footprint area is unioned inside each block to avoid double-counting overlapping detections.
 
 All blocks default to `land_status=unknown`. No visually vacant-looking or merely included parcel is promoted to `scenario_approved`. That status requires an explicit, separately justified scenario authorization from the project team.
+
+
+## Roads and street network
+
+- Source: OpenStreetMap highway ways via Overpass API
+- Endpoint used by default: https://overpass-api.de/api/interpreter
+- Licence: Open Database License (ODbL) 1.0
+- Attribution: © OpenStreetMap contributors
+- Query: highway-tagged ways intersecting the selected boundary's WGS84 bounding box, subsequently clipped to the exact study-area polygon
+- Retrieval time, returned OSM way IDs, endpoint, output feature count and query extent are recorded in the road provenance sidecar.
+
+OSM road coverage and positional accuracy vary by area. A mapped road is not evidence of an approved right-of-way, land access, or a redevelopment parcel boundary. OSM features are not silently merged with official planning geometries.

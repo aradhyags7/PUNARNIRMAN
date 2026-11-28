@@ -225,7 +225,7 @@ def solve_exhaustive(
                 # (waiting with unchanged resources only shifts schedule later).
                 all_active = tuple(next_active_list + added_active)
                 all_revs = tuple(next_revs_list + added_revs)
-                if not added_items and not all_active and not all_revs:
+                if not added_items and not all_active and not all_revs and cost_fn is default_cost_fn:
                     return
                 if not added_items:
                     # Also skip waiting if remaining blocks could not even finish by horizon

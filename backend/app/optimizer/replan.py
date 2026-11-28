@@ -61,8 +61,24 @@ def replan(
             f"effective_period ({effective_period}) must be < horizon_periods ({sc.horizon_periods})"
         )
 
+    block_map = {b.block_id: b for b in sc.blocks}
     fixed_starts: dict[str, tuple[str, int]] = {}
     for item in prev.schedule:
+        if item.block_id not in block_map:
+            raise ValueError(f"Previous schedule references unknown block '{item.block_id}'")
+        block = block_map[item.block_id]
+        cfg = next(
+            (c for c in block.configurations if c.configuration_id == item.configuration_id),
+            None,
+        )
+        if cfg is None:
+            raise ValueError(
+                f"Previous schedule references unknown configuration '{item.block_id}/{item.configuration_id}'"
+            )
+        if item.completion_period != item.start_period + cfg.duration_periods:
+            raise ValueError(
+                f"Previous schedule completion_period for '{item.block_id}' disagrees with duration"
+            )
         if item.start_period < effective_period:
             fixed_starts[item.block_id] = (item.configuration_id, item.start_period)
 

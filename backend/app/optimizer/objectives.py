@@ -88,13 +88,14 @@ def compute_objective_bounds(
     preset: str,
     cost_fn: CostFn = default_cost_fn,
     fixed_starts: dict[str, tuple[str, int]] | None = None,
+    min_unfixed_start_period: int = 0,
 ) -> ObjectiveBounds:
     """Compute deterministic scenario-level normalization bounds.
 
     When `fixed_starts` is supplied (e.g. during adaptive replanning),
     bounds for frozen blocks reflect their fixed choice, while unfixed
-    blocks use their valid remaining options so bounds remain tight and
-    comparable within that planning context.
+    blocks use their valid remaining options starting at `min_unfixed_start_period`
+    so bounds remain tight and comparable within that planning context.
     """
     valid_preset = validate_preset(preset)
     w_cost, w_dur, w_liv = PRESET_WEIGHTS[valid_preset]
@@ -140,17 +141,17 @@ def compute_objective_bounds(
             d_vals: list[int] = []
             for cfg in block.configurations:
                 max_start = horizon - cfg.duration_periods
-                if max_start < 0:
+                if max_start < min_unfixed_start_period:
                     continue
                 l_vals.append(cfg.livelihood_penalty)
-                d_vals.append(cfg.duration_periods)
-                for t in range(max_start + 1):
+                d_vals.append(min_unfixed_start_period + cfg.duration_periods)
+                for t in range(min_unfixed_start_period, max_start + 1):
                     c_vals.append(cost_fn(block, cfg, t))
             if not c_vals:
                 # Fallback if all configurations exceed horizon; model will be infeasible.
-                c_vals = [cfg.total_cost_inr for cfg in block.configurations]
+                c_vals = [cost_fn(block, cfg, min_unfixed_start_period) for cfg in block.configurations]
                 l_vals = [cfg.livelihood_penalty for cfg in block.configurations]
-                d_vals = [cfg.duration_periods for cfg in block.configurations]
+                d_vals = [min_unfixed_start_period + cfg.duration_periods for cfg in block.configurations]
             c_min, c_max = min(c_vals), max(c_vals)
             l_min, l_max = min(l_vals), max(l_vals)
             d_min = min(d_vals)

@@ -40,8 +40,13 @@ def test_fixture_a_housing_cascade_cpsat_and_exhaustive() -> None:
     assert res_ex.status == SolverStatus.OPTIMAL
     assert res_cp.status == SolverStatus.OPTIMAL
     assert res_cp.objective_value == res_ex.objective_value
-    assert [item.block_id for item in res_cp.schedule] == ["B", "D", "C", "A"]
+    # Only B (existing=80) can start at period 0 given starter=80; multiple optimal
+    # 4-period orders exist (e.g. B->D->C->A and B->A->D->C) with identical objective.
+    assert res_cp.schedule[0].block_id == "B"
+    assert {item.block_id for item in res_cp.schedule} == {"A", "B", "C", "D"}
     assert res_cp.solver_metadata["makespan_periods"] == 4
+    _assert_schedule_satisfies_invariants(sc, res_cp.schedule)
+    _assert_schedule_satisfies_invariants(sc, res_ex.schedule)
 
 
 def test_fixture_b_financial_deadlock_beats_greedy() -> None:
@@ -275,4 +280,196 @@ def test_solver_timeout_returns_unknown_not_infeasible() -> None:
     res = solve(sc, preset="balanced", time_limit_seconds=1e-6, num_search_workers=1, random_seed=42)
     assert res.status != SolverStatus.INFEASIBLE
     assert res.status in (SolverStatus.UNKNOWN, SolverStatus.FEASIBLE, SolverStatus.OPTIMAL)
+
+
+def _assert_schedule_satisfies_invariants(
+    sc: Scenario,
+    schedule: list,
+    cost_fn=None,
+) -> None:
+    """Independent 9-step event-replay invariant checker matching Section 11.7 & 13."""
+    from app.optimizer.contracts import HOUSING_CATEGORIES, LandStatus
+    from app.optimizer.objectives import default_cost_fn
+
+    c_fn = cost_fn or default_cost_fn
+    block_map = {b.block_id: b for b in sc.blocks}
+    req_ids = {b.block_id for b in sc.blocks if b.required_redevelopment}
+
+    # 1-4: Structural checks
+    seen_ids: set[str] = set()
+    by_start: dict[int, list] = {}
+    by_complete: dict[int, list] = {}
+    by_rev: dict[int, list] = {}
+
+    for item in schedule:
+        assert item.block_id not in seen_ids, f"Duplicate block {item.block_id}"
+        seen_ids.add(item.block_id)
+        block = block_map[item.block_id]
+        assert block.required_redevelopment, f"Excluded block {item.block_id} scheduled"
+        assert block.land_status == LandStatus.SCENARIO_APPROVED
+        cfg = next(c for c in block.configurations if c.configuration_id == item.configuration_id)
+        assert item.completion_period == item.start_period + cfg.duration_periods
+        assert 0 <= item.start_period < sc.horizon_periods
+        assert item.completion_period <= sc.horizon_periods
+
+        by_start.setdefault(item.start_period, []).append((block, cfg))
+        by_complete.setdefault(item.completion_period, []).append((block, cfg))
+        rev_t = item.completion_period + sc.finance_policy.sale_revenue_lag_periods
+        by_rev.setdefault(rev_t, []).append((block, cfg))
+
+    assert seen_ids == req_ids, f"Missing required blocks: {req_ids - seen_ids}"
+
+    # 5-14: Period-by-period 9-step event replay
+    vacant = sc.starter_housing.as_dict()
+    cumulative_demand = {q: 0 for q in HOUSING_CATEGORIES}
+    cumulative_cap = {q: 0 for q in HOUSING_CATEGORIES}
+    cash = sc.initial_capital_inr
+    crews_in_use = 0
+    total_pop = sum(b.existing_households.total() for b in sc.blocks if b.required_redevelopment)
+    not_relocated = total_pop
+    in_rehab = 0
+
+    for t in range(sc.horizon_periods):
+        # Steps 1-3: Completions at t
+        for _blk, cfg in by_complete.get(t, []):
+            crews_in_use -= cfg.crew_requirement
+            for q in HOUSING_CATEGORIES:
+                cap_q = getattr(cfg.rehab_capacity, q)
+                vacant[q] += cap_q
+                cumulative_cap[q] += cap_q
+        assert crews_in_use >= 0
+
+        # Step 4: Revenue due at t
+        for _blk, cfg in by_rev.get(t, []):
+            cash += cfg.sale_revenue_inr
+
+        # Steps 5-8: Simultaneous starts at t
+        for blk, cfg in by_start.get(t, []):
+            for q in HOUSING_CATEGORIES:
+                h_q = getattr(blk.existing_households, q)
+                vacant[q] -= h_q
+                cumulative_demand[q] += h_q
+                not_relocated -= h_q
+                in_rehab += h_q
+            cash -= c_fn(blk, cfg, t)
+            crews_in_use += cfg.crew_requirement
+
+        # Step 9: Check invariants at end of period t
+        for q in HOUSING_CATEGORIES:
+            assert vacant[q] >= 0, f"Period {t} category {q} negative vacant housing {vacant[q]}"
+            assert (
+                cumulative_demand[q] <= sc.starter_housing.as_dict()[q] + cumulative_cap[q]
+            ), f"Period {t} category {q} cascade violated"
+        assert not_relocated + in_rehab == total_pop
+        assert cash >= 0, f"Period {t} negative cash {cash}"
+        assert crews_in_use <= sc.max_parallel_crews, f"Period {t} crew overflow {crews_in_use}"
+
+
+def test_structural_duration_exceeding_horizon_is_infeasible_not_model_invalid() -> None:
+    sc = fixture_b_financial_deadlock().model_copy(update={"horizon_periods": 1})
+    # Change A1 duration to 2 > horizon 1
+    sc_dict = sc.model_dump()
+    sc_dict["blocks"][0]["configurations"][0]["duration_periods"] = 2
+    sc_impossible = Scenario.model_validate(sc_dict)
+    cp = solve(sc_impossible, preset="balanced", time_limit_seconds=5.0, num_search_workers=1)
+    ex = solve_exhaustive(sc_impossible, preset="balanced")
+    assert cp.status == SolverStatus.INFEASIBLE
+    assert ex.status == SolverStatus.INFEASIBLE
+
+
+def test_randomized_cpsat_exhaustive_mathematical_equivalence() -> None:
+    """Verify 100% agreement between CP-SAT, exhaustive search, and event-replay invariants
+    across 30 seeded heterogeneous small instances covering all 3 presets and lags 0..2.
+    """
+    import random
+    from app.optimizer.contracts import FinancePolicy, ProvenanceRecord
+
+    rng = random.Random(2026)
+    presets = ["economic", "accelerated", "balanced"]
+    prov = ProvenanceRecord(
+        id="RAND_MATH_001",
+        category="synthetic",
+        source_name="Randomized Mathematical Equivalence Check",
+        method="Seeded test generator",
+    )
+
+    for idx in range(30):
+        n_blocks = rng.randint(2, 4)
+        max_crews = rng.randint(1, 3)
+        lag = rng.randint(0, 2)
+        horizon = rng.randint(4, 8)
+        preset = presets[idx % 3]
+
+        blocks = []
+        for b_i in range(n_blocks):
+            bid = f"R{b_i}"
+            h_std = rng.randint(0, 4)
+            h_acc = rng.randint(0, 2)
+            h_liv = rng.randint(0, 2)
+            n_cfgs = rng.randint(1, 3)
+            cfgs = []
+            for c_i in range(n_cfgs):
+                cfgs.append(
+                    BlockConfiguration(
+                        configuration_id=f"{bid}_C{c_i}",
+                        duration_periods=rng.randint(1, 3),
+                        crew_requirement=rng.randint(1, max_crews),
+                        rehab_capacity=HousingCounts(
+                            standard=h_std + rng.randint(0, 3),
+                            accessible=h_acc + rng.randint(0, 2),
+                            livelihood=h_liv + rng.randint(0, 2),
+                        ),
+                        total_cost_inr=rng.randint(1, 5) * 10_000_000,
+                        sale_revenue_inr=rng.randint(0, 6) * 10_000_000,
+                        livelihood_penalty=rng.randint(0, 10),
+                        provenance_ref="RAND_MATH_001",
+                    )
+                )
+            blocks.append(
+                Block(
+                    block_id=bid,
+                    land_status=LandStatus.SCENARIO_APPROVED,
+                    required_redevelopment=True,
+                    existing_households=HousingCounts(
+                        standard=h_std, accessible=h_acc, livelihood=h_liv
+                    ),
+                    provenance_ref="RAND_MATH_001",
+                    configurations=cfgs,
+                )
+            )
+
+        sc = Scenario(
+            scenario_id=f"RAND_EQ_{idx:02d}",
+            name=f"Randomized equivalence #{idx}",
+            horizon_periods=horizon,
+            initial_capital_inr=rng.randint(3, 12) * 10_000_000,
+            max_parallel_crews=max_crews,
+            starter_housing=HousingCounts(
+                standard=rng.randint(1, 6),
+                accessible=rng.randint(0, 3),
+                livelihood=rng.randint(0, 3),
+            ),
+            finance_policy=FinancePolicy(construction_payment="upfront", sale_revenue_lag_periods=lag),
+            blocks=blocks,
+            provenance=[prov],
+        )
+
+        ex = solve_exhaustive(sc, preset=preset)
+        cp = solve(sc, preset=preset, time_limit_seconds=5.0, num_search_workers=1, random_seed=42)
+
+        assert ex.status == cp.status, f"Instance {idx} status mismatch: ex={ex.status}, cp={cp.status}"
+        if cp.status == SolverStatus.OPTIMAL:
+            assert cp.objective_value == ex.objective_value, (
+                f"Instance {idx} objective mismatch: cp={cp.objective_value}, ex={ex.objective_value}"
+            )
+            _assert_schedule_satisfies_invariants(sc, cp.schedule)
+            _assert_schedule_satisfies_invariants(sc, ex.schedule)
+
+        for strat in ("B1", "B2", "B3", "B4"):
+            b_res = run_baseline(sc, strat, preset=preset)
+            if b_res.status == SolverStatus.FEASIBLE:
+                _assert_schedule_satisfies_invariants(sc, b_res.schedule)
+                if cp.status == SolverStatus.OPTIMAL:
+                    assert b_res.objective_value >= cp.objective_value
+
 

@@ -100,6 +100,7 @@ def build_cp_sat_model(
         preset=preset,
         cost_fn=cost_fn,
         fixed_starts=fixed_starts,
+        min_unfixed_start_period=min_unfixed_start_period,
     )
 
     model = cp_model.CpModel()
@@ -111,19 +112,20 @@ def build_cp_sat_model(
     )
 
     structurally_feasible = add_required_construction_constraints(model, req_blocks, variables)
-    makespan_var = model.new_int_var(bounds.dur_min, bounds.dur_max, "makespan")
-
     if not structurally_feasible:
+        dummy_makespan = model.new_int_var(0, scenario.horizon_periods, "makespan")
         return BuiltCpSatModel(
             cp_model=model,
             variables=variables,
             req_blocks=req_blocks,
             cfg_map=cfg_map,
-            makespan_var=makespan_var,
+            makespan_var=dummy_makespan,
             bounds=bounds,
             cost_fn=cost_fn,
             structurally_feasible=False,
         )
+
+    makespan_var = model.new_int_var(bounds.dur_min, bounds.dur_max, "makespan")
 
     add_housing_cascade_constraints(model, scenario, req_blocks, cfg_map, variables)
     add_crew_constraints(model, scenario, cfg_map, variables)

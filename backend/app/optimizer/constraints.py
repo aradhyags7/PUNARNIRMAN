@@ -172,7 +172,10 @@ def add_makespan_constraints(
     variables: dict[VarKey, cp_model.IntVar],
     makespan_var: cp_model.IntVar,
 ) -> None:
-    """Link makespan variable M >= completion_period * s[i,k,t]."""
-    for (bid, cid, tau), var in variables.items():
-        completion = tau + cfg_map[(bid, cid)].duration_periods
-        model.add(makespan_var >= completion * var)
+    """Bind makespan variable M == max_{i,k,t} completion_period * s[i,k,t]."""
+    completion_exprs = [
+        (tau + cfg_map[(bid, cid)].duration_periods) * var
+        for (bid, cid, tau), var in variables.items()
+    ]
+    if completion_exprs:
+        model.add_max_equality(makespan_var, completion_exprs)

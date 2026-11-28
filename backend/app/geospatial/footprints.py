@@ -15,7 +15,6 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
 
 import geopandas as gpd
 import requests
@@ -262,6 +261,7 @@ def download_google_open_buildings(
         )
 
     footprints = gpd.GeoDataFrame(output_features, geometry="geometry", crs="EPSG:4326")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     footprints["clipped_area_m2"] = footprints.to_crs("EPSG:32643").geometry.area
     footprints.to_file(output_path, driver="GeoJSON")
 

@@ -38,5 +38,40 @@
     "Source feature status field is preserved as an attribute only and is not proof of current legal approval or land availability",
     "No household, occupancy, eligibility, tenure, income, structural safety, consent, or livelihood information is represented",
     "Pilot selection must be reconciled against current official planning material before presenting it as an official administrative boundary"
-  ]
+  ],
+  "official_2024_cross_reference": {
+    "source_name": "Slum Cluster List 2024",
+    "issuing_authority": "Slum Rehabilitation Authority, BrihanMumbai",
+    "source_url": "https://media.sra.gov.in/sra-automation/sra-website/content/1731566774802_3204_Slum%20Cluster%202024.pdf",
+    "page": 9,
+    "accessed_date": "2026-11-29",
+    "confirmation": "The official 2024 list independently confirms Cluster_ID, Ward G/N, Village_Division DHARAVI, Taluka MUMBAI CITY, Slum_Name KUMBHAR WADA, and Shape_Area values for GN_074A, GN_074B and GN_074C.",
+    "official_list_entries": [
+      {
+        "cluster_id": "GN_074A",
+        "ward": "G/N",
+        "village_division": "DHARAVI",
+        "taluka": "MUMBAI CITY",
+        "slum_name": "KUMBHAR WADA",
+        "shape_area_m2": 66090.26
+      },
+      {
+        "cluster_id": "GN_074B",
+        "ward": "G/N",
+        "village_division": "DHARAVI",
+        "taluka": "MUMBAI CITY",
+        "slum_name": "KUMBHAR WADA",
+        "shape_area_m2": 40230.34
+      },
+      {
+        "cluster_id": "GN_074C",
+        "ward": "G/N",
+        "village_division": "DHARAVI",
+        "taluka": "MUMBAI CITY",
+        "slum_name": "KUMBHAR WADA",
+        "shape_area_m2": 35116.65
+      }
+    ],
+    "geometry_limitation": "The PDF is a tabular cluster list and supplies no polygon coordinates. Geometry coordinates in the checked-in GeoJSON remain sourced from the 2016 third-party republished spatial dataset and are not asserted to be the official/current 2024 surveyed boundary."
+  }
 }

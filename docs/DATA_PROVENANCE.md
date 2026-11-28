@@ -34,17 +34,34 @@ This administrative/planning reference does not make every parcel available for 
 - Product: Sentinel-2 Level-2A surface reflectance
 - Bands planned for RGB: B04 (red), B03 (green), B02 (blue)
 - Scene ID, acquisition datetime, asset hrefs, and processing metadata: to be populated from the selected STAC item
+- Copernicus legal notice: https://cds.climate.copernicus.eu/licences/ec-sentinel
+- Derived PNG attribution: `Contains modified Copernicus Sentinel data [Year]`
 - Scene-level cloud percentage is only a coarse filter; cloud contamination must be checked over the actual study area
 - Sentinel-2 is neighbourhood-scale context and must not be used to identify individual households
 
 ## Building footprints
 
-Candidate sources under evaluation:
+### Preferred source: Google Open Buildings V3
 
-1. Google Open Buildings (verify the exact release, India coverage, format, licence, and attribution terms before download)
-2. OpenStreetMap building polygons (ODbL; preserve attribution and comply with share-alike obligations)
+- Dataset: Google Research Open Buildings V3
+- Source: https://sites.research.google/open-buildings/
+- Public data root: https://storage.googleapis.com/open-buildings-data/v3
+- Tile index: `score_thresholds_s2_level_4.csv`
+- Polygon shards: `polygons_s2_level_4_gzip/{s2_token}_buildings.csv.gz`
+- Format: gzip-compressed CSV with polygon WKT, centroid latitude/longitude, source polygon area, confidence score, and full Plus Code
+- Version/inference date: V3, inference carried out in May 2023
+- Licence selected for this project: CC BY 4.0
+- Attribution: Google Research, Open Buildings V3
 
-Selected source, dataset version, retrieval time, licence, source feature identifiers, and completeness limitations: pending acquisition and inspection.
+Only intersecting S2 level-4 shards should be downloaded. Use the cell-specific confidence threshold table when selecting an estimated 80%, 85%, or 90% precision threshold. These thresholds are model-derived estimates, not a guarantee of local precision. Retain confidence scores and threshold provenance.
+
+The processing pipeline clips the downloaded polygons to the pilot boundary and computes clipped footprint area in EPSG:32643. The source footprint area remains a separate attribute. A footprint detection must never be interpreted as one household, one occupied dwelling, a cadastral parcel, or legal redevelopment availability.
+
+### Fallback: OpenStreetMap
+
+OpenStreetMap building polygons are a documented fallback if the Open Buildings shard is missing or unsuitable. OSM attribution and ODbL obligations must be followed. The source and completeness limitations must be stated separately. OSM data is not silently mixed into Google Open Buildings output.
+
+Acquisition status: code is committed; no real S2 shard has yet been downloaded into the repository.
 
 ## Study boundary
 

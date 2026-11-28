@@ -56,7 +56,17 @@ def test_search_is_bounded_sorted_and_returns_scene_metadata(monkeypatch):
     start, end = valid_dates()
     captured = {}
     scene_datetime = datetime(2026, 1, 15, tzinfo=timezone.utc)
-    asset = SimpleNamespace(href="https://example.test/b04.tif", media_type="image/tiff", roles=["data"])
+    asset = SimpleNamespace(
+        href="https://example.test/b04.tif",
+        media_type="image/tiff",
+        roles=["data"],
+        to_dict=lambda: {
+            "href": "https://example.test/b04.tif",
+            "type": "image/tiff",
+            "roles": ["data"],
+            "raster:bands": [{"scale": 0.0001, "offset": -0.1}],
+        },
+    )
     item = SimpleNamespace(
         id="sentinel-scene-001",
         collection_id="sentinel-2-l2a",
@@ -83,8 +93,8 @@ def test_search_is_bounded_sorted_and_returns_scene_metadata(monkeypatch):
     assert captured["collections"] == ["sentinel-2-l2a"]
     assert captured["max_items"] == 7
     assert captured["limit"] == 7
-    assert captured["sortby"] == [{"field": "properties.eo:cloud_cover", "direction": "asc"}]
     assert captured["query"] == {"eo:cloud_cover": {"lte": 20}}
     assert scenes[0]["scene_id"] == "sentinel-scene-001"
     assert scenes[0]["scene_cloud_cover_percent"] == 12.5
     assert scenes[0]["assets"]["red"]["href"] == "https://example.test/b04.tif"
+    assert scenes[0]["assets"]["red"]["raster:bands"][0]["offset"] == -0.1

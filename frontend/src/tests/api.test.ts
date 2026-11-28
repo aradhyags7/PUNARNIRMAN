@@ -8,7 +8,6 @@ describe('ApiError', () => {
     expect(error.status).toBe(422);
     expect(error.name).toBe('ApiError');
   });
-
   it('allows network errors without inventing an HTTP status', () => {
     const error = new ApiError('API unavailable');
     expect(error.status).toBeUndefined();

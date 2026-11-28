@@ -257,7 +257,7 @@ def download_google_open_buildings(
             "rows_scanned": shard_rows,
             "rows_passing_confidence_threshold": confidence_rows,
             "centroid_bbox_candidates": bbox_candidates,
-            "clipped_footprint_parts": intersecting_features,
+            "clipped_footprint_features": intersecting_features,
             "confidence_threshold": confidence_threshold,
             "confidence_threshold_source": threshold_source,
         })

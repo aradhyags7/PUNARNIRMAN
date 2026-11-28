@@ -4,6 +4,28 @@
 
 This document records the sources, retrieval metadata, processing methods, licences, and limitations of the Dharavi pilot dataset. No dataset should be described as observed until it has actually been retrieved and inspected.
 
+
+## Official geographic study-area reference (provisional)
+
+The Dharavi Redevelopment Project / Slum Rehabilitation Authority states that the Dharavi Notified Area (DNA) covers approximately 178.30 hectares and describes its outer limits using named roads, creeks, and railway tracks:
+
+- Official DRP/SRA page: https://drpmumbai.maharashtra.gov.in/en/Master-Plan/Sanctioned-planning-proposals-for-DNA
+- The page cites notification TPB 4304/322/CR56/04/UD-11 dated 09.03.2005.
+
+A Maharashtra Government Gazette notification dated 24 January 2025 describes Sector 2 as bounded by:
+
+- North: Sant Rohidas Marg
+- North-East: LBS Marg / Sant Rohidas Marg junction
+- East and South-East: Central Railway tracks
+- South and South-West: 60 Feet Road
+- West and North-West: 90 Feet Road
+
+Official Gazette PDF: https://cdnbbsr.s3waas.gov.in/s30bf727e907c5fc9d5356f11e4c45d613/uploads/2025/05/202505011610970184.pdf
+
+Sector 2 is the **provisional pilot candidate**, subject to a GIS boundary being digitized from an authoritative georeferenced plan or reconstructed from verified road/rail geometry and checked against the official plan. The Gazette's textual road descriptions are not polygon coordinates. Do not create a rectangle from a rough map viewport and call it the legal Sector 2 boundary.
+
+This administrative/planning reference does not make every parcel available for redevelopment. Until independently confirmed and explicitly approved as a scenario assumption, parcels must remain `candidate` or `unknown`; no land-ownership, statutory permission, or legal approval is inferred from a map layer.
+
 ## Satellite imagery
 
 - Provider/catalog: Element 84 Earth Search STAC API

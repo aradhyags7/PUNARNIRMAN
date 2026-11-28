@@ -1,0 +1,249 @@
+{
+  "$defs": {
+    "HousingCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "accessible": {
+          "minimum": 0,
+          "title": "Accessible",
+          "type": "integer"
+        },
+        "livelihood": {
+          "minimum": 0,
+          "title": "Livelihood",
+          "type": "integer"
+        },
+        "standard": {
+          "minimum": 0,
+          "title": "Standard",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "standard",
+        "accessible",
+        "livelihood"
+      ],
+      "title": "HousingCounts",
+      "type": "object"
+    },
+    "PeriodState": {
+      "additionalProperties": false,
+      "description": "End-of-period state recorded at \u00a75 step 9 of the mathematical model.\n\nAll monetary values are integer INR; ``cash_balance_inr >= 0`` enforces\nthe \u00a74.4 phase-wise financial feasibility invariant.",
+      "properties": {
+        "available_crews": {
+          "minimum": 0,
+          "title": "Available Crews",
+          "type": "integer"
+        },
+        "cash_balance_inr": {
+          "minimum": 0,
+          "title": "Cash Balance Inr",
+          "type": "integer"
+        },
+        "construction_expenditure_inr": {
+          "minimum": 0,
+          "title": "Construction Expenditure Inr",
+          "type": "integer"
+        },
+        "period": {
+          "minimum": 0,
+          "title": "Period",
+          "type": "integer"
+        },
+        "sale_revenue_inr": {
+          "minimum": 0,
+          "title": "Sale Revenue Inr",
+          "type": "integer"
+        },
+        "vacant_housing": {
+          "$ref": "#/$defs/HousingCounts"
+        }
+      },
+      "required": [
+        "period",
+        "vacant_housing",
+        "available_crews",
+        "cash_balance_inr",
+        "construction_expenditure_inr",
+        "sale_revenue_inr"
+      ],
+      "title": "PeriodState",
+      "type": "object"
+    },
+    "PlanMetrics": {
+      "additionalProperties": false,
+      "description": "Financial/timeline totals; field names match the optimizer's economics\nsummary exactly (``app/optimizer/extraction.py`` +\n``benchmarks/results/results.json``).",
+      "properties": {
+        "final_cash_balance_inr": {
+          "minimum": 0,
+          "title": "Final Cash Balance Inr",
+          "type": "integer"
+        },
+        "makespan_periods": {
+          "minimum": 0,
+          "title": "Makespan Periods",
+          "type": "integer"
+        },
+        "min_cash_balance_inr": {
+          "minimum": 0,
+          "title": "Min Cash Balance Inr",
+          "type": "integer"
+        },
+        "pending_revenue_after_horizon_inr": {
+          "minimum": 0,
+          "title": "Pending Revenue After Horizon Inr",
+          "type": "integer"
+        },
+        "realized_revenue_within_horizon_inr": {
+          "minimum": 0,
+          "title": "Realized Revenue Within Horizon Inr",
+          "type": "integer"
+        },
+        "total_cost_inr": {
+          "minimum": 0,
+          "title": "Total Cost Inr",
+          "type": "integer"
+        },
+        "total_livelihood_penalty": {
+          "minimum": 0,
+          "title": "Total Livelihood Penalty",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total_cost_inr",
+        "makespan_periods",
+        "total_livelihood_penalty",
+        "realized_revenue_within_horizon_inr",
+        "pending_revenue_after_horizon_inr",
+        "final_cash_balance_inr",
+        "min_cash_balance_inr"
+      ],
+      "title": "PlanMetrics",
+      "type": "object"
+    },
+    "ScheduleItem": {
+      "additionalProperties": false,
+      "properties": {
+        "block_id": {
+          "minLength": 1,
+          "title": "Block Id",
+          "type": "string"
+        },
+        "completion_period": {
+          "exclusiveMinimum": 0,
+          "title": "Completion Period",
+          "type": "integer"
+        },
+        "configuration_id": {
+          "minLength": 1,
+          "title": "Configuration Id",
+          "type": "string"
+        },
+        "start_period": {
+          "minimum": 0,
+          "title": "Start Period",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "block_id",
+        "configuration_id",
+        "start_period",
+        "completion_period"
+      ],
+      "title": "ScheduleItem",
+      "type": "object"
+    },
+    "SolverStatus": {
+      "enum": [
+        "OPTIMAL",
+        "FEASIBLE",
+        "INFEASIBLE",
+        "UNKNOWN",
+        "MODEL_INVALID",
+        "ERROR"
+      ],
+      "title": "SolverStatus",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "job_id": {
+      "minLength": 1,
+      "title": "Job Id",
+      "type": "string"
+    },
+    "metrics": {
+      "$ref": "#/$defs/PlanMetrics"
+    },
+    "parent_plan_id": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parent Plan Id"
+    },
+    "period_states": {
+      "items": {
+        "$ref": "#/$defs/PeriodState"
+      },
+      "title": "Period States",
+      "type": "array"
+    },
+    "plan_id": {
+      "minLength": 1,
+      "title": "Plan Id",
+      "type": "string"
+    },
+    "preset": {
+      "default": "balanced",
+      "enum": [
+        "economic",
+        "accelerated",
+        "balanced"
+      ],
+      "title": "Preset",
+      "type": "string"
+    },
+    "scenario_id": {
+      "minLength": 1,
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "schedule": {
+      "items": {
+        "$ref": "#/$defs/ScheduleItem"
+      },
+      "title": "Schedule",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "solver_status": {
+      "$ref": "#/$defs/SolverStatus"
+    }
+  },
+  "required": [
+    "plan_id",
+    "scenario_id",
+    "job_id",
+    "solver_status",
+    "metrics"
+  ],
+  "title": "PlanResult",
+  "type": "object"
+}

@@ -1,0 +1,81 @@
+{
+  "models": [
+    {
+      "file": "error_response.json",
+      "name": "ErrorResponse",
+      "sha256": "a773687230601c0a1351aa2ffb5699f7282ef3eea3b013c056646a6aaa48bec2"
+    },
+    {
+      "file": "health_response.json",
+      "name": "HealthResponse",
+      "sha256": "e6d88bab158f6661c213e75a6aec195bba49a7f9cbd1225555d3500cf45bd7cf"
+    },
+    {
+      "file": "job_submission_response.json",
+      "name": "JobSubmissionResponse",
+      "sha256": "d175fd08e07b263916a37c5ed5361fe6e347f5f05fd681a84e2b568927a644e0"
+    },
+    {
+      "file": "optimization_job.json",
+      "name": "OptimizationJob",
+      "sha256": "4222fed876fc44d5bb9317bca114d0e8193238a1a4753bcb5ccddb28895caa65"
+    },
+    {
+      "file": "optimization_request.json",
+      "name": "OptimizationRequest",
+      "sha256": "65c711cbf53f69d764796bf16157b75e190e78ac5e304f9e497e57db968c2c4a"
+    },
+    {
+      "file": "period_state.json",
+      "name": "PeriodState",
+      "sha256": "32b9cf387dc5db132ac8808a3879ad9501ae6e1b26da42511110f6933764977b"
+    },
+    {
+      "file": "plan_metrics.json",
+      "name": "PlanMetrics",
+      "sha256": "774dd92c3355c9ae52262c6b965f2dd37fa87a95664583fa79687c04b16db1f8"
+    },
+    {
+      "file": "plan_result.json",
+      "name": "PlanResult",
+      "sha256": "102459e8f5cd4142afd0608c10407d5f4655294340d9071f90036d267ae1ebfe"
+    },
+    {
+      "file": "replan_request.json",
+      "name": "ReplanRequest",
+      "sha256": "551b64741b1b66e135f760ded28dfdfef758d4ca68a174a1f763db3b47578dc3"
+    },
+    {
+      "file": "scenario.json",
+      "name": "Scenario",
+      "sha256": "6c8369ba9f0f00bad0258f7de16a6f92995d2a0a41ad47766fa7d82fc053a895"
+    },
+    {
+      "file": "scenario_summary.json",
+      "name": "ScenarioSummary",
+      "sha256": "f47c2f562899e641318a79742338b5ece3025198651e83ed8d1f70b8216b0bd3"
+    },
+    {
+      "file": "schedule_event.json",
+      "name": "ScheduleEvent",
+      "sha256": "cbf2af97ec29496b305457525d44204db94ca1adcabf77a69599ff1f40580a1f"
+    },
+    {
+      "file": "schedule_result.json",
+      "name": "ScheduleResult",
+      "sha256": "4e88c14462f457640bc460195b37642d3849587d25acea0cacefb5f1dc3de9a2"
+    },
+    {
+      "file": "verification_check.json",
+      "name": "VerificationCheck",
+      "sha256": "e94a35189766e1b4654f8b8fecb01b95aac08e4e6d6dd0a944f84b9c61fa5886"
+    },
+    {
+      "file": "verification_report.json",
+      "name": "VerificationReport",
+      "sha256": "1d49ae234a0cddeb4587f7a7f51c983b3dc3d37ca3a125e8f38fe94bcd11f5b1"
+    }
+  ],
+  "pydantic_version": "2.14.4",
+  "schema_version": "1.0"
+}

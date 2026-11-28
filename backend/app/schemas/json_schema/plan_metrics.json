@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Financial/timeline totals; field names match the optimizer's economics\nsummary exactly (``app/optimizer/extraction.py`` +\n``benchmarks/results/results.json``).",
+  "properties": {
+    "final_cash_balance_inr": {
+      "minimum": 0,
+      "title": "Final Cash Balance Inr",
+      "type": "integer"
+    },
+    "makespan_periods": {
+      "minimum": 0,
+      "title": "Makespan Periods",
+      "type": "integer"
+    },
+    "min_cash_balance_inr": {
+      "minimum": 0,
+      "title": "Min Cash Balance Inr",
+      "type": "integer"
+    },
+    "pending_revenue_after_horizon_inr": {
+      "minimum": 0,
+      "title": "Pending Revenue After Horizon Inr",
+      "type": "integer"
+    },
+    "realized_revenue_within_horizon_inr": {
+      "minimum": 0,
+      "title": "Realized Revenue Within Horizon Inr",
+      "type": "integer"
+    },
+    "total_cost_inr": {
+      "minimum": 0,
+      "title": "Total Cost Inr",
+      "type": "integer"
+    },
+    "total_livelihood_penalty": {
+      "minimum": 0,
+      "title": "Total Livelihood Penalty",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "total_cost_inr",
+    "makespan_periods",
+    "total_livelihood_penalty",
+    "realized_revenue_within_horizon_inr",
+    "pending_revenue_after_horizon_inr",
+    "final_cash_balance_inr",
+    "min_cash_balance_inr"
+  ],
+  "title": "PlanMetrics",
+  "type": "object"
+}

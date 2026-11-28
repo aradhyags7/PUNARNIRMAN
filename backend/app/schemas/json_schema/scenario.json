@@ -1,0 +1,391 @@
+{
+  "$defs": {
+    "Block": {
+      "additionalProperties": false,
+      "properties": {
+        "block_id": {
+          "minLength": 1,
+          "title": "Block Id",
+          "type": "string"
+        },
+        "configurations": {
+          "items": {
+            "$ref": "#/$defs/BlockConfiguration"
+          },
+          "title": "Configurations",
+          "type": "array"
+        },
+        "existing_households": {
+          "$ref": "#/$defs/HousingCounts"
+        },
+        "geometry_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Geometry Id"
+        },
+        "land_status": {
+          "$ref": "#/$defs/LandStatus"
+        },
+        "provenance_ref": {
+          "minLength": 1,
+          "title": "Provenance Ref",
+          "type": "string"
+        },
+        "required_redevelopment": {
+          "title": "Required Redevelopment",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "block_id",
+        "land_status",
+        "required_redevelopment",
+        "existing_households",
+        "provenance_ref"
+      ],
+      "title": "Block",
+      "type": "object"
+    },
+    "BlockConfiguration": {
+      "additionalProperties": false,
+      "properties": {
+        "configuration_id": {
+          "minLength": 1,
+          "title": "Configuration Id",
+          "type": "string"
+        },
+        "crew_requirement": {
+          "exclusiveMinimum": 0,
+          "title": "Crew Requirement",
+          "type": "integer"
+        },
+        "duration_periods": {
+          "exclusiveMinimum": 0,
+          "title": "Duration Periods",
+          "type": "integer"
+        },
+        "gross_floor_area_m2": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gross Floor Area M2"
+        },
+        "height_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height M"
+        },
+        "livelihood_penalty": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Livelihood Penalty",
+          "type": "integer"
+        },
+        "provenance_ref": {
+          "minLength": 1,
+          "title": "Provenance Ref",
+          "type": "string"
+        },
+        "rehab_capacity": {
+          "$ref": "#/$defs/HousingCounts"
+        },
+        "sale_revenue_inr": {
+          "minimum": 0,
+          "title": "Sale Revenue Inr",
+          "type": "integer"
+        },
+        "total_cost_inr": {
+          "minimum": 0,
+          "title": "Total Cost Inr",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "configuration_id",
+        "duration_periods",
+        "crew_requirement",
+        "rehab_capacity",
+        "total_cost_inr",
+        "sale_revenue_inr",
+        "provenance_ref"
+      ],
+      "title": "BlockConfiguration",
+      "type": "object"
+    },
+    "FinancePolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "construction_payment": {
+          "const": "upfront",
+          "default": "upfront",
+          "title": "Construction Payment",
+          "type": "string"
+        },
+        "sale_revenue_lag_periods": {
+          "default": 1,
+          "minimum": 0,
+          "title": "Sale Revenue Lag Periods",
+          "type": "integer"
+        }
+      },
+      "title": "FinancePolicy",
+      "type": "object"
+    },
+    "HousingCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "accessible": {
+          "minimum": 0,
+          "title": "Accessible",
+          "type": "integer"
+        },
+        "livelihood": {
+          "minimum": 0,
+          "title": "Livelihood",
+          "type": "integer"
+        },
+        "standard": {
+          "minimum": 0,
+          "title": "Standard",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "standard",
+        "accessible",
+        "livelihood"
+      ],
+      "title": "HousingCounts",
+      "type": "object"
+    },
+    "LandStatus": {
+      "enum": [
+        "scenario_approved",
+        "candidate",
+        "restricted",
+        "unknown"
+      ],
+      "title": "LandStatus",
+      "type": "string"
+    },
+    "ProvenanceRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "acquisition_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Acquisition Date"
+        },
+        "category": {
+          "enum": [
+            "observed",
+            "estimated",
+            "synthetic",
+            "user_provided"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "dataset_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dataset Version"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "license": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "method": {
+          "minLength": 1,
+          "title": "Method",
+          "type": "string"
+        },
+        "retrieved_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieved At"
+        },
+        "source_name": {
+          "minLength": 1,
+          "title": "Source Name",
+          "type": "string"
+        },
+        "source_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Url"
+        }
+      },
+      "required": [
+        "id",
+        "category",
+        "source_name",
+        "method"
+      ],
+      "title": "ProvenanceRecord",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "blocks": {
+      "items": {
+        "$ref": "#/$defs/Block"
+      },
+      "minItems": 1,
+      "title": "Blocks",
+      "type": "array"
+    },
+    "currency": {
+      "const": "INR",
+      "default": "INR",
+      "title": "Currency",
+      "type": "string"
+    },
+    "dataset_kind": {
+      "default": "synthetic",
+      "enum": [
+        "observed",
+        "estimated",
+        "synthetic",
+        "mixed"
+      ],
+      "title": "Dataset Kind",
+      "type": "string"
+    },
+    "finance_policy": {
+      "$ref": "#/$defs/FinancePolicy"
+    },
+    "horizon_periods": {
+      "exclusiveMinimum": 0,
+      "title": "Horizon Periods",
+      "type": "integer"
+    },
+    "initial_capital_inr": {
+      "minimum": 0,
+      "title": "Initial Capital Inr",
+      "type": "integer"
+    },
+    "max_parallel_crews": {
+      "exclusiveMinimum": 0,
+      "title": "Max Parallel Crews",
+      "type": "integer"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "period_months": {
+      "default": 6,
+      "exclusiveMinimum": 0,
+      "title": "Period Months",
+      "type": "integer"
+    },
+    "provenance": {
+      "items": {
+        "$ref": "#/$defs/ProvenanceRecord"
+      },
+      "minItems": 1,
+      "title": "Provenance",
+      "type": "array"
+    },
+    "scenario_id": {
+      "minLength": 1,
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "starter_housing": {
+      "$ref": "#/$defs/HousingCounts"
+    }
+  },
+  "required": [
+    "scenario_id",
+    "name",
+    "horizon_periods",
+    "initial_capital_inr",
+    "max_parallel_crews",
+    "starter_housing",
+    "blocks",
+    "provenance"
+  ],
+  "title": "Scenario",
+  "type": "object"
+}

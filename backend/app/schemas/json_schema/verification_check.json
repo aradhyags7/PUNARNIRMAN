@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One replayed constraint/ordering check.\n\n``constraint_ref`` cites the mathematical contract section being checked\n(\"4.1\", \"4.2\", \"4.3\", \"4.4\", \"4.5\" or \"5\").",
+  "properties": {
+    "check_id": {
+      "minLength": 1,
+      "title": "Check Id",
+      "type": "string"
+    },
+    "constraint_ref": {
+      "minLength": 1,
+      "title": "Constraint Ref",
+      "type": "string"
+    },
+    "message": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Message"
+    },
+    "passed": {
+      "title": "Passed",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "check_id",
+    "constraint_ref",
+    "passed"
+  ],
+  "title": "VerificationCheck",
+  "type": "object"
+}

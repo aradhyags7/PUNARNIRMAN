@@ -1,0 +1,74 @@
+{
+  "$defs": {
+    "HousingCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "accessible": {
+          "minimum": 0,
+          "title": "Accessible",
+          "type": "integer"
+        },
+        "livelihood": {
+          "minimum": 0,
+          "title": "Livelihood",
+          "type": "integer"
+        },
+        "standard": {
+          "minimum": 0,
+          "title": "Standard",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "standard",
+        "accessible",
+        "livelihood"
+      ],
+      "title": "HousingCounts",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "End-of-period state recorded at \u00a75 step 9 of the mathematical model.\n\nAll monetary values are integer INR; ``cash_balance_inr >= 0`` enforces\nthe \u00a74.4 phase-wise financial feasibility invariant.",
+  "properties": {
+    "available_crews": {
+      "minimum": 0,
+      "title": "Available Crews",
+      "type": "integer"
+    },
+    "cash_balance_inr": {
+      "minimum": 0,
+      "title": "Cash Balance Inr",
+      "type": "integer"
+    },
+    "construction_expenditure_inr": {
+      "minimum": 0,
+      "title": "Construction Expenditure Inr",
+      "type": "integer"
+    },
+    "period": {
+      "minimum": 0,
+      "title": "Period",
+      "type": "integer"
+    },
+    "sale_revenue_inr": {
+      "minimum": 0,
+      "title": "Sale Revenue Inr",
+      "type": "integer"
+    },
+    "vacant_housing": {
+      "$ref": "#/$defs/HousingCounts"
+    }
+  },
+  "required": [
+    "period",
+    "vacant_housing",
+    "available_crews",
+    "cash_balance_inr",
+    "construction_expenditure_inr",
+    "sale_revenue_inr"
+  ],
+  "title": "PeriodState",
+  "type": "object"
+}

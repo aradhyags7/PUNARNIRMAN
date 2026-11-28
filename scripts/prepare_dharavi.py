@@ -7,14 +7,21 @@ Prepare a real source boundary:
         --input data/raw/sector2_boundary.gpkg \
         --output-dir data/processed/dharavi
 
-Search the Sentinel-2 L2A catalog by an explicit AOI bbox:
+Search the Sentinel-2 L2A catalog:
     python scripts/prepare_dharavi.py search-imagery \
         --bbox WEST SOUTH EAST NORTH \
         --start 2026-01-01T00:00:00+00:00 \
         --end 2026-12-31T23:59:59+00:00
 
-The command does not invent boundary coordinates. The user must provide a
-source-documented polygon file for the pilot area.
+Download a selected scene by its recorded scene ID:
+    python scripts/prepare_dharavi.py download-rgb \
+        --scene-catalog data/raw/sentinel2_scene_catalog.json \
+        --scene-id SCENE_ID \
+        --boundary data/processed/dharavi/boundary.geojson \
+        --output data/processed/dharavi/satellite_rgb.png
+
+The commands do not invent boundary coordinates. A source-documented
+polygon must be supplied for the pilot area.
 """
 from __future__ import annotations
 
@@ -26,6 +33,7 @@ from pathlib import Path
 
 from backend.app.geospatial.geometry import prepare_study_area
 from backend.app.geospatial.imagery import search_sentinel2_scenes
+from backend.app.geospatial.raster import download_sentinel2_rgb
 
 
 def parse_args() -> argparse.Namespace:
@@ -56,6 +64,17 @@ def parse_args() -> argparse.Namespace:
         help="Optional scene-level cloud-cover filter; not AOI cloud assessment",
     )
     imagery.add_argument("--output", type=Path, default=Path("data/raw/sentinel2_scene_catalog.json"))
+
+    download = commands.add_parser(
+        "download-rgb",
+        help="Clip and render a selected scene catalog entry as an RGB GeoTIFF-derived PNG.",
+    )
+    download.add_argument("--scene-catalog", type=Path, required=True)
+    download.add_argument("--scene-id", required=True)
+    download.add_argument("--boundary", type=Path, required=True)
+    download.add_argument("--output", type=Path, default=Path("data/processed/dharavi/satellite_rgb.png"))
+    download.add_argument("--max-dimension", type=int, default=4096)
+
     return parser.parse_args()
 
 
@@ -67,31 +86,47 @@ def main() -> None:
         print(json.dumps(asdict(manifest), indent=2))
         return
 
-    start = datetime.fromisoformat(args.start)
-    end = datetime.fromisoformat(args.end)
-    scenes = search_sentinel2_scenes(
-        tuple(args.bbox),
-        start,
-        end,
-        limit=args.limit,
-        max_cloud_cover=args.max_cloud_cover,
+    if args.command == "search-imagery":
+        start = datetime.fromisoformat(args.start)
+        end = datetime.fromisoformat(args.end)
+        scenes = search_sentinel2_scenes(
+            tuple(args.bbox),
+            start,
+            end,
+            limit=args.limit,
+            max_cloud_cover=args.max_cloud_cover,
+        )
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "source": "Element 84 Earth Search STAC API",
+            "endpoint": "https://earth-search.aws.element84.com/v1",
+            "collection": "sentinel-2-l2a",
+            "queried_at": datetime.now(timezone.utc).isoformat(),
+            "bbox_epsg4326": args.bbox,
+            "start": start.isoformat(),
+            "end": end.isoformat(),
+            "scene_level_cloud_filter_percent": args.max_cloud_cover,
+            "warning": "Scene cloud cover is not an AOI-specific cloud assessment.",
+            "scene_count": len(scenes),
+            "scenes": scenes,
+        }
+        args.output.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        print(f"Saved {len(scenes)} scene metadata records to {args.output}")
+        return
+
+    catalog = json.loads(args.scene_catalog.read_text(encoding="utf-8"))
+    scenes = catalog.get("scenes", [])
+    selected = next((scene for scene in scenes if scene.get("scene_id") == args.scene_id), None)
+    if selected is None:
+        available = [scene.get("scene_id") for scene in scenes]
+        raise ValueError(f"Scene {args.scene_id!r} not found. Available scene IDs: {available}")
+    metadata = download_sentinel2_rgb(
+        selected,
+        args.boundary,
+        args.output,
+        max_dimension=args.max_dimension,
     )
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    payload = {
-        "source": "Element 84 Earth Search STAC API",
-        "endpoint": "https://earth-search.aws.element84.com/v1",
-        "collection": "sentinel-2-l2a",
-        "queried_at": datetime.now(timezone.utc).isoformat(),
-        "bbox_epsg4326": args.bbox,
-        "start": start.isoformat(),
-        "end": end.isoformat(),
-        "scene_level_cloud_filter_percent": args.max_cloud_cover,
-        "warning": "Scene cloud cover is not an AOI-specific cloud assessment.",
-        "scene_count": len(scenes),
-        "scenes": scenes,
-    }
-    args.output.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    print(f"Saved {len(scenes)} scene metadata records to {args.output}")
+    print(json.dumps(metadata, indent=2))
 
 
 if __name__ == "__main__":

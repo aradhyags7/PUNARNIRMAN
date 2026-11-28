@@ -190,7 +190,7 @@ def download_sentinel2_rgb(
     bounded_width = max(1, round(dst_width * ratio))
     bounded_height = max(1, round(dst_height * ratio))
     from affine import Affine
-    dst_transform = dst_transform * Affine.scale(dst_width / bounded_width, dst_height / bounded_height)
+    dst_transform = dst_transform @ Affine.scale(dst_width / bounded_width, dst_height / bounded_height)
 
     destination = np.zeros((bounded_height, bounded_width, 3), dtype=np.uint8)
     for channel in range(3):

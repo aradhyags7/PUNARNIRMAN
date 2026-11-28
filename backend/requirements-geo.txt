@@ -1,9 +1,9 @@
-# Geospatial preprocessing dependencies (Python 3.11)
-# Keep separate from production solver requirements.
-geopandas
-shapely
-pyproj
-rasterio
-pystac-client
-requests
-Pillow
+# Python 3.11-compatible geospatial preprocessing stack.
+# Pins are intentionally conservative and avoid Rasterio 1.5.x, which requires
+# Python 3.12+ in its current releases.
+geopandas==1.2.0
+shapely==2.2.0
+pyproj==3.7.2
+rasterio==1.4.4
+pystac-client==0.9.1
+Pillow==12.1.0

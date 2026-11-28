@@ -9,5 +9,9 @@
 # Shared contract runtime (schema layer)
 pydantic>=2.10,<3
 
+# Object storage (Phase 5). The S3 adapter imports boto3 lazily, so local
+# development and tests run without it.
+boto3>=1.34,<2
+
 # Test tooling
 pytest>=8

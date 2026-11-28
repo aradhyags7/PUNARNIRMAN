@@ -31,6 +31,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from backend.app.geospatial.footprints import download_google_open_buildings
 from backend.app.geospatial.geometry import prepare_study_area
 from backend.app.geospatial.imagery import search_sentinel2_scenes
 from backend.app.geospatial.raster import download_sentinel2_rgb
@@ -75,6 +76,16 @@ def parse_args() -> argparse.Namespace:
     download.add_argument("--output", type=Path, default=Path("data/processed/dharavi/satellite_rgb.png"))
     download.add_argument("--max-dimension", type=int, default=4096)
 
+    buildings = commands.add_parser(
+        "download-buildings",
+        help="Download and clip Google Open Buildings V3 shards for the supplied boundary.",
+    )
+    buildings.add_argument("--boundary", type=Path, required=True)
+    buildings.add_argument("--output", type=Path, default=Path("data/processed/dharavi/buildings.geojson"))
+    buildings.add_argument("--cache-dir", type=Path, default=Path("data/raw/open_buildings_v3"))
+    buildings.add_argument("--precision-target", choices=("80", "85", "90", "published_min"), default="90")
+    buildings.add_argument("--max-total-download-mb", type=int, default=1000)
+
     return parser.parse_args()
 
 
@@ -112,6 +123,17 @@ def main() -> None:
         }
         args.output.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         print(f"Saved {len(scenes)} scene metadata records to {args.output}")
+        return
+
+    if args.command == "download-buildings":
+        manifest = download_google_open_buildings(
+            args.boundary,
+            args.output,
+            cache_dir=args.cache_dir,
+            precision_target=args.precision_target,
+            max_total_download_mb=args.max_total_download_mb,
+        )
+        print(json.dumps(manifest, indent=2))
         return
 
     catalog = json.loads(args.scene_catalog.read_text(encoding="utf-8"))

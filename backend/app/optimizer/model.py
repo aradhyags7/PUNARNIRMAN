@@ -71,18 +71,33 @@ def validate_model_domains(
     if scenario.initial_capital_inr > MAX_SAFE_INT64_COEFFICIENT:
         raise ValueError("initial_capital_inr exceeds safe CP-SAT integer bound")
 
+    if scenario.max_parallel_crews > MAX_SAFE_INT64_COEFFICIENT:
+        raise ValueError("max_parallel_crews exceeds safe CP-SAT integer bound")
+    if max(scenario.starter_housing.as_dict().values()) > MAX_SAFE_INT64_COEFFICIENT:
+        raise ValueError("starter_housing exceeds safe CP-SAT integer bound")
+
     for block in scenario.blocks:
+        if not block.required_redevelopment:
+            continue
+        if max(block.existing_households.as_dict().values()) > MAX_SAFE_INT64_COEFFICIENT:
+            raise ValueError(f"existing_households for {block.block_id} exceeds safe CP-SAT integer bound")
         for cfg in block.configurations:
-            for t in range(max(1, scenario.horizon_periods - cfg.duration_periods + 1)):
-                c_val = cost_fn(block, cfg, t)
-                if c_val < 0 or c_val > MAX_SAFE_INT64_COEFFICIENT:
-                    raise ValueError(
-                        f"Cost {c_val} for {block.block_id}/{cfg.configuration_id} out of safe range"
-                    )
-            if cfg.sale_revenue_inr > MAX_SAFE_INT64_COEFFICIENT:
-                raise ValueError(
-                    f"Revenue {cfg.sale_revenue_inr} for {block.block_id}/{cfg.configuration_id} out of safe range"
-                )
+            if cfg.duration_periods > scenario.horizon_periods:
+                continue
+            values = {
+                "crew_requirement": cfg.crew_requirement,
+                "rehab_capacity": max(cfg.rehab_capacity.as_dict().values()),
+                "sale_revenue_inr": cfg.sale_revenue_inr,
+            }
+            for name, value in values.items():
+                if value > MAX_SAFE_INT64_COEFFICIENT:
+                    raise ValueError(f"{name} for {block.block_id}/{cfg.configuration_id} exceeds safe CP-SAT integer bound")
+
+
+def _validate_start_cost(block: Block, cfg: BlockConfiguration, start: int, cost_fn: CostFn) -> None:
+    cost = cost_fn(block, cfg, start)
+    if type(cost) is not int or not 0 <= cost <= MAX_SAFE_INT64_COEFFICIENT:
+        raise ValueError(f"Cost for {block.block_id}/{cfg.configuration_id} at {start} is outside the safe integer range")
 
 
 def build_cp_sat_model(
@@ -94,14 +109,9 @@ def build_cp_sat_model(
     enforce_public_bounds: bool = False,
 ) -> BuiltCpSatModel:
     """Assemble the full CP-SAT model for a validated Scenario."""
-    validate_model_domains(scenario, enforce_public_bounds=enforce_public_bounds, cost_fn=cost_fn)
-    bounds = compute_objective_bounds(
-        scenario,
-        preset=preset,
-        cost_fn=cost_fn,
-        fixed_starts=fixed_starts,
-        min_unfixed_start_period=min_unfixed_start_period,
-    )
+    validate_model_domains(scenario, enforce_public_bounds=enforce_public_bounds)
+    if not 0 <= min_unfixed_start_period <= scenario.horizon_periods:
+        raise ValueError("min_unfixed_start_period must be within the planning horizon")
 
     model = cp_model.CpModel()
     variables, req_blocks, cfg_map = create_start_variables(
@@ -110,8 +120,20 @@ def build_cp_sat_model(
         fixed_starts=fixed_starts,
         min_unfixed_start_period=min_unfixed_start_period,
     )
+    if fixed_starts and (non_required := sorted(fixed_starts.keys() - req_blocks.keys())):
+        raise ValueError(f"Fixed starts include non-required or unknown blocks {non_required}")
 
     structurally_feasible = add_required_construction_constraints(model, req_blocks, variables)
+    if structurally_feasible:
+        for bid, cid, start in variables:
+            _validate_start_cost(req_blocks[bid], cfg_map[bid, cid], start, cost_fn)
+    bounds = compute_objective_bounds(
+        scenario,
+        preset=preset,
+        cost_fn=cost_fn if structurally_feasible else default_cost_fn,
+        fixed_starts=fixed_starts if structurally_feasible else None,
+        min_unfixed_start_period=min_unfixed_start_period,
+    )
     if not structurally_feasible:
         dummy_makespan = model.new_int_var(0, scenario.horizon_periods, "makespan")
         return BuiltCpSatModel(

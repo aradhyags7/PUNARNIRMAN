@@ -1,8 +1,7 @@
 """Canonical contract models and validation adapters for the optimizer module.
 
-Uses `app.schemas` when Shrikar's schema package is present in the monorepo,
-and falls back to exact Pydantic v2 definitions matching Section 10, 12, 16,
-and 17 of the Master Engineering Specification V3.0.
+The optimizer currently owns local Pydantic v2 models for the frozen interface.
+The coercion functions accept compatible external Pydantic models and mappings.
 """
 
 from __future__ import annotations

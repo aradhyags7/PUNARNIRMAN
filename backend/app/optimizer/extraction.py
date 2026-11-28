@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
+
 from ortools.sat.python import cp_model
 
 from .constraints import VarKey
@@ -44,44 +46,37 @@ def summarize_schedule_economics(
     total_cost = 0
     total_livelihood = 0
     makespan = 0
-    realized_within_horizon = 0
     pending_after_horizon = 0
+    expenditures: dict[int, int] = defaultdict(int)
+    revenues: dict[int, int] = defaultdict(int)
 
     for item in schedule:
         block = block_map[item.block_id]
         cfg = next(c for c in block.configurations if c.configuration_id == item.configuration_id)
-        total_cost += cost_fn(block, cfg, item.start_period)
+        cost = cost_fn(block, cfg, item.start_period)
+        total_cost += cost
+        expenditures[item.start_period] += cost
         total_livelihood += cfg.livelihood_penalty
         makespan = max(makespan, item.completion_period)
-        if item.completion_period + lag < horizon:
-            realized_within_horizon += cfg.sale_revenue_inr
+        revenue_period = item.completion_period + lag
+        if revenue_period <= horizon:
+            revenues[revenue_period] += cfg.sale_revenue_inr
         else:
             pending_after_horizon += cfg.sale_revenue_inr
 
-    # Compute period-end cash trajectory across 0..T-1
+    # T includes terminal completions and due revenue but no new starts.
     cash = scenario.initial_capital_inr
     min_cash = cash
-    for t in range(horizon):
-        for item in schedule:
-            block = block_map[item.block_id]
-            cfg = next(c for c in block.configurations if c.configuration_id == item.configuration_id)
-            if item.completion_period + lag == t:
-                cash += cfg.sale_revenue_inr
-        for item in schedule:
-            block = block_map[item.block_id]
-            cfg = next(c for c in block.configurations if c.configuration_id == item.configuration_id)
-            if item.start_period == t:
-                cash -= cost_fn(block, cfg, item.start_period)
+    for t in range(horizon + 1):
+        cash += revenues.get(t, 0) - expenditures.get(t, 0)
         min_cash = min(min_cash, cash)
 
-    # Also account for revenue arriving at T (within horizon boundary end) if any
-    final_cash_within_horizon = cash
     return {
         "total_cost_inr": total_cost,
         "makespan_periods": makespan,
         "total_livelihood_penalty": total_livelihood,
-        "realized_revenue_within_horizon_inr": realized_within_horizon,
+        "realized_revenue_within_horizon_inr": sum(revenues.values()),
         "pending_revenue_after_horizon_inr": pending_after_horizon,
-        "final_cash_balance_inr": final_cash_within_horizon,
+        "final_cash_balance_inr": cash,
         "min_cash_balance_inr": min_cash,
     }

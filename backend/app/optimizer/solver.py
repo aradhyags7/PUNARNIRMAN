@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import math
 import time
+
 import ortools
 from ortools.sat.python import cp_model
 
@@ -46,8 +48,8 @@ def solve(
     start_ns = time.perf_counter_ns()
     valid_preset = validate_preset(preset)
 
-    if time_limit_seconds <= 0:
-        raise ValueError("time_limit_seconds must be positive")
+    if not math.isfinite(time_limit_seconds) or time_limit_seconds <= 0:
+        raise ValueError("time_limit_seconds must be finite and positive")
     if enforce_public_bounds and time_limit_seconds > MAX_PUBLIC_SOLVE_SECONDS:
         raise ValueError(
             f"time_limit_seconds {time_limit_seconds} exceeds public limit {MAX_PUBLIC_SOLVE_SECONDS}"
@@ -91,7 +93,7 @@ def solve(
             preset=valid_preset,
             solver_runtime_ms=elapsed_ms,
             schedule=[],
-            diagnostics={"reason": "At least one required block has no configuration completing within horizon"},
+            diagnostics={"reason": "At least one required block has no admissible start within the horizon"},
         )
         res.set_solver_metadata(
             algorithm="cp_sat",
@@ -139,6 +141,7 @@ def solve(
         objective_value=obj_val,
         best_objective_bound=best_bound,
         schedule=schedule,
+        diagnostics={"error": solver.solution_info()} if mapped_status == SolverStatus.MODEL_INVALID else None,
     )
     res.set_solver_metadata(
         algorithm="cp_sat",

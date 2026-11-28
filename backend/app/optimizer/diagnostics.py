@@ -10,7 +10,9 @@ Distinguishes optimal minimum vs sufficient adjustment vs unknown on timeout.
 
 from __future__ import annotations
 
+import math
 import time
+
 from ortools.sat.python import cp_model
 
 from .constraints import (
@@ -25,6 +27,7 @@ from .contracts import (
     DiagnosticsResult,
     HousingCounts,
     Scenario,
+    SolverStatus,
     coerce_scenario,
 )
 from .model import validate_model_domains
@@ -40,11 +43,25 @@ def diagnose(
 ) -> DiagnosticsResult:
     """Diagnose housing and capital bottlenecks for an infeasible Scenario."""
     start_ns = time.perf_counter_ns()
+    if not math.isfinite(time_limit_seconds) or time_limit_seconds <= 0:
+        raise ValueError("time_limit_seconds must be finite and positive")
+    per_budget = time_limit_seconds / 3.0
     sc = coerce_scenario(scenario)
     validate_model_domains(sc)
 
-    if time_limit_seconds <= 0:
-        raise ValueError("time_limit_seconds must be positive")
+    def search_budget() -> float:
+        elapsed = (time.perf_counter_ns() - start_ns) / 1_000_000_000.0
+        remaining = time_limit_seconds - elapsed
+        return min(per_budget, remaining)
+
+    def run_model(model: cp_model.CpModel, solver: cp_model.CpSolver) -> int:
+        budget = search_budget()
+        if budget <= 0:
+            return cp_model.UNKNOWN
+        solver.parameters.max_time_in_seconds = budget
+        solver.parameters.num_search_workers = max(1, min(2, int(num_search_workers)))
+        solver.parameters.random_seed = int(random_seed)
+        return solver.solve(model)
 
     # Quick structural check: horizon vs block duration
     horizon = sc.horizon_periods
@@ -52,13 +69,14 @@ def diagnose(
     for block in sc.blocks:
         if not block.required_redevelopment:
             continue
-        if all(cfg.duration_periods > horizon for cfg in block.configurations):
+        fitting = [cfg for cfg in block.configurations if cfg.duration_periods <= horizon]
+        if not fitting:
             structural_issues.append(
                 f"Block {block.block_id} has no configuration with duration <= horizon ({horizon})."
             )
-        if all(cfg.crew_requirement > sc.max_parallel_crews for cfg in block.configurations):
+        elif all(cfg.crew_requirement > sc.max_parallel_crews for cfg in fitting):
             structural_issues.append(
-                f"Block {block.block_id} requires more crews than max_parallel_crews ({sc.max_parallel_crews})."
+                f"Every configuration of {block.block_id} that fits the horizon requires more than {sc.max_parallel_crews} crews."
             )
 
     if structural_issues:
@@ -74,15 +92,23 @@ def diagnose(
         )
 
     # First check if the original scenario is already feasible
-    per_budget = max(0.5, float(time_limit_seconds) / 3.0)
+    base_budget = search_budget()
+    if base_budget <= 0:
+        return DiagnosticsResult(
+            status="UNKNOWN",
+            summary="Diagnostic time budget expired before solving.",
+            starter_housing_status="unknown",
+            capital_status="unknown",
+            solver_runtime_ms=(time.perf_counter_ns() - start_ns) / 1_000_000.0,
+        )
     base_check = solve(
         sc,
         preset="balanced",
-        time_limit_seconds=per_budget,
+        time_limit_seconds=base_budget,
         num_search_workers=num_search_workers,
         random_seed=random_seed,
     )
-    if base_check.status.value in ("OPTIMAL", "FEASIBLE"):
+    if base_check.status in (SolverStatus.OPTIMAL, SolverStatus.FEASIBLE):
         elapsed_ms = (time.perf_counter_ns() - start_ns) / 1_000_000.0
         return DiagnosticsResult(
             status="NOT_NEEDED",
@@ -93,12 +119,20 @@ def diagnose(
             checks=[{"check": "base_feasibility", "passed": True}],
             solver_runtime_ms=elapsed_ms,
         )
+    if base_check.status in (SolverStatus.MODEL_INVALID, SolverStatus.ERROR):
+        return DiagnosticsResult(
+            status="ERROR",
+            summary="Base feasibility check failed to build or solve a valid model.",
+            checks=[{"check": "base_feasibility", "status": base_check.status.value}],
+            solver_runtime_ms=(time.perf_counter_ns() - start_ns) / 1_000_000.0,
+        )
 
     # Diagnostic A: Minimum additional starter housing (keeping initial capital fixed)
     diag_a_housing: HousingCounts | None = None
     diag_a_status = "unknown"
     explanations: list[str] = []
     checks: list[dict[str, object]] = []
+    model_error = False
 
     req_blocks = [b for b in sc.blocks if b.required_redevelopment]
     max_hh = {
@@ -122,10 +156,7 @@ def diagnose(
         model_a.minimize(sum(extra_starter_vars.values()))
 
         solver_a = cp_model.CpSolver()
-        solver_a.parameters.max_time_in_seconds = per_budget
-        solver_a.parameters.num_search_workers = max(1, min(2, int(num_search_workers)))
-        solver_a.parameters.random_seed = int(random_seed)
-        res_a = solver_a.solve(model_a)
+        res_a = run_model(model_a, solver_a)
 
         if res_a == cp_model.OPTIMAL:
             diag_a_housing = HousingCounts(
@@ -155,6 +186,10 @@ def diagnose(
                 "Diagnostic A (capital fixed): additional starter housing alone cannot restore feasibility (capital, crew, or horizon bottleneck remains)."
             )
             checks.append({"check": "diagnostic_a_starter_housing", "status": "INFEASIBLE"})
+        elif res_a == cp_model.MODEL_INVALID:
+            model_error = True
+            explanations.append("Diagnostic A (capital fixed): invalid solver model.")
+            checks.append({"check": "diagnostic_a_starter_housing", "status": "MODEL_INVALID"})
         else:
             diag_a_status = "unknown"
             explanations.append("Diagnostic A (capital fixed): diagnostic search timed out (UNKNOWN).")
@@ -166,7 +201,8 @@ def diagnose(
     diag_b_capital: int | None = None
     diag_b_status = "unknown"
     max_total_cost = sum(
-        max((c.total_cost_inr for c in b.configurations), default=0) for b in req_blocks
+        max(c.total_cost_inr for c in b.configurations if c.duration_periods <= horizon)
+        for b in req_blocks
     )
 
     model_b = cp_model.CpModel()
@@ -182,10 +218,7 @@ def diagnose(
         model_b.minimize(extra_cap_var)
 
         solver_b = cp_model.CpSolver()
-        solver_b.parameters.max_time_in_seconds = per_budget
-        solver_b.parameters.num_search_workers = max(1, min(2, int(num_search_workers)))
-        solver_b.parameters.random_seed = int(random_seed)
-        res_b = solver_b.solve(model_b)
+        res_b = run_model(model_b, solver_b)
 
         if res_b == cp_model.OPTIMAL:
             diag_b_capital = int(solver_b.value(extra_cap_var))
@@ -207,6 +240,10 @@ def diagnose(
                 "Diagnostic B (starter housing fixed): additional capital alone cannot restore feasibility (housing, crew, or horizon bottleneck remains)."
             )
             checks.append({"check": "diagnostic_b_initial_capital", "status": "INFEASIBLE"})
+        elif res_b == cp_model.MODEL_INVALID:
+            model_error = True
+            explanations.append("Diagnostic B (starter housing fixed): invalid solver model.")
+            checks.append({"check": "diagnostic_b_initial_capital", "status": "MODEL_INVALID"})
         else:
             diag_b_status = "unknown"
             explanations.append("Diagnostic B (starter housing fixed): diagnostic search timed out (UNKNOWN).")
@@ -214,7 +251,18 @@ def diagnose(
     else:
         diag_b_status = "infeasible"
 
-    if diag_a_status == "minimum" or diag_b_status == "minimum":
+    zero_housing = diag_a_housing is not None and diag_a_housing.total() == 0
+    if zero_housing or diag_b_capital == 0:
+        return DiagnosticsResult(
+            status="NOT_NEEDED",
+            summary="The diagnostic found a feasible schedule with the original resources.",
+            checks=checks,
+            solver_runtime_ms=(time.perf_counter_ns() - start_ns) / 1_000_000.0,
+        )
+
+    if model_error:
+        overall_status = "ERROR"
+    elif diag_a_status == "minimum" or diag_b_status == "minimum":
         overall_status = "OPTIMAL"
     elif diag_a_status == "sufficient" or diag_b_status == "sufficient":
         overall_status = "FEASIBLE"

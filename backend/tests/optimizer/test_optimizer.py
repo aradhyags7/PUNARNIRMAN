@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 from pydantic import ValidationError
 
@@ -13,6 +15,8 @@ from app.optimizer import (
     LandStatus,
     ReplanRequest,
     Scenario,
+    ScheduleItem,
+    ScheduleResult,
     SolverStatus,
     diagnose,
     replan,
@@ -21,7 +25,9 @@ from app.optimizer import (
     solve_exhaustive,
 )
 from app.optimizer.extraction import summarize_schedule_economics
+from app.optimizer.objectives import CostFn, _round_ratio
 from app.optimizer.replan import apply_basis_points_increase
+from benchmarks.run_benchmarks import record_row, scenario_sha256
 
 from .fixtures import (
     fixture_a_housing_cascade,
@@ -55,9 +61,10 @@ def test_fixture_b_financial_deadlock_beats_greedy() -> None:
     # B1 (smallest occupied) & B2 (largest net capacity) both pick A first and deadlock.
     b1 = run_baseline(sc, "B1")
     b2 = run_baseline(sc, "B2")
-    assert b1.status == SolverStatus.INFEASIBLE
-    assert b2.status == SolverStatus.INFEASIBLE
-    assert b1.solver_metadata["heuristic_deadlock"] is True
+    for baseline in (b1, b2):
+        assert baseline.status == SolverStatus.UNKNOWN
+        assert baseline.schedule == []
+        assert baseline.solver_metadata["failure_code"] == "HEURISTIC_DEADLOCK"
 
     # CP-SAT and exhaustive find B@0 -> A@2 with ₹2 crore final balance
     ex = solve_exhaustive(sc, preset="balanced")
@@ -86,6 +93,22 @@ def test_fixture_c_crew_bottleneck_optimal_vs_smallest_first() -> None:
     assert cp.status == SolverStatus.OPTIMAL
     assert cp.solver_metadata["makespan_periods"] == 6
     assert cp.objective_value < b1.objective_value
+
+
+@pytest.mark.parametrize("horizon,realized", [(1, 0), (2, 60_000_000)])
+def test_cash_summary_includes_revenue_due_at_terminal_boundary(horizon: int, realized: int) -> None:
+    base = fixture_b_financial_deadlock()
+    block_b = next(block for block in base.blocks if block.block_id == "B")
+    sc = base.model_copy(update={"blocks": [block_b], "horizon_periods": horizon})
+
+    for result in (solve(sc, num_search_workers=1), solve_exhaustive(sc), run_baseline(sc, "B1")):
+        assert result.status in (SolverStatus.OPTIMAL, SolverStatus.FEASIBLE)
+        _assert_schedule_satisfies_invariants(sc, result.schedule)
+        assert result.schedule[0].completion_period == 1
+        assert result.solver_metadata["realized_revenue_within_horizon_inr"] == realized
+        assert result.solver_metadata["pending_revenue_after_horizon_inr"] == 60_000_000 - realized
+        assert result.solver_metadata["min_cash_balance_inr"] == 20_000_000
+        assert result.solver_metadata["final_cash_balance_inr"] == 20_000_000 + realized
 
 
 def test_fixture_d_housing_compatibility_requires_b_before_a() -> None:
@@ -119,6 +142,12 @@ def test_presets_produce_distinct_tradeoffs() -> None:
 
     assert econ.solver_metadata["total_cost_inr"] <= accel.solver_metadata["total_cost_inr"]
     assert accel.solver_metadata["makespan_periods"] <= econ.solver_metadata["makespan_periods"]
+
+
+def test_objective_rounding_distinguishes_large_ratios_near_half() -> None:
+    assert _round_ratio(3, 2) == 2
+    assert _round_ratio(5, 2) == 2
+    assert _round_ratio(10**18 + 1, 2 * 10**18) == 1
 
 
 def test_negative_zero_starter_housing_infeasible() -> None:
@@ -199,11 +228,46 @@ def test_adaptive_replan_cost_shock_preserves_prior_commitments() -> None:
         ),
         preset="balanced",
     )
+    orig_snapshot = orig.model_dump()
     revised = replan(sc, orig, req, time_limit_seconds=5.0, num_search_workers=1)
     assert revised.status == SolverStatus.OPTIMAL
     assert revised.solver_metadata["parent_plan_id"] == "PLAN_ORIG_001"
     assert revised.solver_metadata["total_cost_inr"] == 40_000_000 + 75_000_000
+    assert revised.solver_metadata["final_cash_balance_inr"] == 25_000_000
+    assert revised.schedule[0] == orig.schedule[0]
+    assert revised.schedule[1].start_period >= req.disruption.effective_period
+    _assert_schedule_satisfies_invariants(
+        sc,
+        revised.schedule,
+        cost_fn=lambda _block, cfg, period: cfg.total_cost_inr if period < 2 else 75_000_000,
+    )
+    assert orig.model_dump() == orig_snapshot
+    with pytest.raises(ValueError, match="requires an original plan"):
+        replan(sc, revised, req)
     assert apply_basis_points_increase(60_000_001, 2500) == 75_000_002  # ceiling rounding check
+
+
+@pytest.mark.parametrize("problem", ["scenario_id", "missing", "duplicate", "outside"])
+def test_replan_rejects_malformed_parent_schedule(problem: str) -> None:
+    sc = fixture_b_financial_deadlock()
+    original = solve(sc, num_search_workers=1)
+    first = original.schedule[0]
+    updates = {
+        "scenario_id": {"scenario_id": "different"},
+        "missing": {"schedule": [first]},
+        "duplicate": {"schedule": [*original.schedule, first]},
+        "outside": {"schedule": [
+            first.model_copy(update={"start_period": sc.horizon_periods, "completion_period": sc.horizon_periods + 1}),
+            *original.schedule[1:],
+        ]},
+    }
+    req = ReplanRequest(
+        plan_id="PLAN_ORIG_001",
+        disruption=CostIncreaseDisruption(effective_period=2, increase_basis_points=2500),
+    )
+
+    with pytest.raises(ValueError, match=problem):
+        replan(sc, original.model_copy(update=updates[problem]), req)
 
 
 def test_adaptive_replan_infeasible_when_cash_exceeded() -> None:
@@ -259,14 +323,59 @@ def test_diagnostics_housing_and_capital_minimums() -> None:
     assert diag_c.additional_initial_capital_inr == 10_000_000
 
 
+def test_diagnostics_respects_an_expired_search_budget() -> None:
+    result = diagnose(fixture_b_financial_deadlock(), time_limit_seconds=1e-12)
+    assert result.status == "UNKNOWN"
+    assert result.starter_housing_status == result.capital_status == "unknown"
+
+
+def test_zero_resource_adjustment_establishes_original_feasibility(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.optimizer import diagnostics
+
+    sc = fixture_b_financial_deadlock()
+    unknown = ScheduleResult(scenario_id=sc.scenario_id, status=SolverStatus.UNKNOWN)
+    monkeypatch.setattr(diagnostics, "solve", lambda *args, **kwargs: unknown)
+
+    result = diagnose(sc, time_limit_seconds=5.0, num_search_workers=1)
+    assert result.status == "NOT_NEEDED"
+    assert result.additional_starter_housing is None
+    assert result.additional_initial_capital_inr is None
+
+
 def test_baselines_all_strategies_run_cleanly() -> None:
     sc = fixture_a_housing_cascade()
     for strat in ("B1", "B2", "B3", "B4"):
         res = run_baseline(sc, strat)
-        assert res.status in (SolverStatus.FEASIBLE, SolverStatus.INFEASIBLE)
-        if res.status == SolverStatus.FEASIBLE:
-            econ = summarize_schedule_economics(sc, res.schedule)
-            assert econ["min_cash_balance_inr"] >= 0
+        assert res.status == SolverStatus.FEASIBLE
+        econ = summarize_schedule_economics(sc, res.schedule)
+        assert econ["min_cash_balance_inr"] >= 0
+
+
+def test_benchmark_records_horizon_exhaustion_as_a_heuristic_outcome() -> None:
+    sc = fixture_a_housing_cascade().model_copy(update={"horizon_periods": 2})
+    result = run_baseline(sc, "B1")
+    assert result.status == SolverStatus.UNKNOWN
+    assert result.diagnostics["failure_code"] == "HORIZON_EXHAUSTED"
+
+    row = record_row(sc, scenario_sha256(sc), "B1", result)
+    assert row["status"] == "HORIZON_EXHAUSTED"
+    assert row["verification_status"] == "NOT_APPLICABLE"
+    assert row["total_cost_inr"] is None
+
+
+@pytest.mark.parametrize("verified", [True, False])
+def test_benchmark_exposes_independent_verifier_outcome(verified: bool) -> None:
+    sc = fixture_b_financial_deadlock()
+    result = solve(sc, num_search_workers=1)
+
+    def verify(candidate_scenario, candidate):
+        assert candidate_scenario is sc
+        assert candidate is result
+        return SimpleNamespace(verified=verified)
+
+    row = record_row(sc, scenario_sha256(sc), "cp_sat", result, verify)
+    assert row["verification_status"] == ("PASSED" if verified else "FAILED")
+    assert row["total_cost_inr"] == (100_000_000 if verified else None)
 
 
 def test_solver_timeout_returns_unknown_not_infeasible() -> None:
@@ -282,10 +391,27 @@ def test_solver_timeout_returns_unknown_not_infeasible() -> None:
     assert res.status in (SolverStatus.UNKNOWN, SolverStatus.FEASIBLE, SolverStatus.OPTIMAL)
 
 
+@pytest.mark.parametrize("budget", [float("nan"), float("inf"), 0.0])
+def test_nonpositive_or_nonfinite_solver_budgets_are_rejected(budget: float) -> None:
+    sc = fixture_b_financial_deadlock()
+    for operation in (solve, diagnose):
+        with pytest.raises(ValueError, match="finite and positive"):
+            operation(sc, time_limit_seconds=budget)
+
+
+def test_oversized_housing_is_rejected_before_solving() -> None:
+    sc = fixture_b_financial_deadlock().model_copy(
+        update={"starter_housing": HousingCounts(standard=2**63, accessible=0, livelihood=0)}
+    )
+    result = solve(sc)
+    assert result.status == SolverStatus.ERROR
+    assert "starter_housing" in result.diagnostics["error"]
+
+
 def _assert_schedule_satisfies_invariants(
     sc: Scenario,
-    schedule: list,
-    cost_fn=None,
+    schedule: list[ScheduleItem],
+    cost_fn: CostFn | None = None,
 ) -> None:
     """Independent 9-step event-replay invariant checker matching Section 11.7 & 13."""
     from app.optimizer.contracts import HOUSING_CATEGORIES, LandStatus
@@ -329,7 +455,7 @@ def _assert_schedule_satisfies_invariants(
     not_relocated = total_pop
     in_rehab = 0
 
-    for t in range(sc.horizon_periods):
+    for t in range(sc.horizon_periods + 1):
         # Steps 1-3: Completions at t
         for _blk, cfg in by_complete.get(t, []):
             crews_in_use -= cfg.crew_requirement
@@ -363,6 +489,8 @@ def _assert_schedule_satisfies_invariants(
         assert not_relocated + in_rehab == total_pop
         assert cash >= 0, f"Period {t} negative cash {cash}"
         assert crews_in_use <= sc.max_parallel_crews, f"Period {t} crew overflow {crews_in_use}"
+
+    assert crews_in_use == not_relocated == 0
 
 
 def test_structural_duration_exceeding_horizon_is_infeasible_not_model_invalid() -> None:

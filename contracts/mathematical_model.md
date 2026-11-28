@@ -52,7 +52,7 @@ Excluded blocks ($i \notin I_{\text{req}}$) have zero start variables.
 
 Auxiliary makespan variable:
 $$M \in [M_{\min}, M_{\max}] \cap \mathbb{Z}$$
-where $M_{\min} = \max_{i \in I_{\text{req}}} \min_{k \in K_i} d_{i,k}$ (or $0$ if $I_{\text{req}} = \emptyset$) and $M_{\max} = T$.
+For a feasible base scenario, $M_{\min}$ is the latest of the earliest possible completions for each required block, using only configurations that fit the horizon. Replanning uses each frozen block's actual completion and each remaining block's earliest admissible completion. $M_{\max} = T$. Both bounds are $0$ when there are no required blocks.
 
 ---
 
@@ -81,8 +81,10 @@ $$K_t = K_0 + \text{Rev}_t - \text{Exp}_t \ge 0$$
 
 Revenue arriving at $\tau + d_{i,k} + \text{lag} \ge T$ has realization period $\ge T > t$ for all $t \le T-1$ and never finances construction during the horizon.
 
+The terminal state at $t=T$ includes completions and revenue due exactly at $T$. Final cash includes that revenue. Pending revenue is due strictly after $T$. There are no construction starts at $T$.
+
 ### 4.5 Makespan Definition
-$$\forall i \in I_{\text{req}}, k \in K_i, t \in \{0, \dots, T - d_{i,k}\}: \quad M \ge (t + d_{i,k}) \cdot s_{i,k,t}$$
+$$M = \max\bigl(\{0\} \cup \{(t + d_{i,k}) \cdot s_{i,k,t} : i \in I_{\text{req}}, k \in K_i, 0 \le t \le T - d_{i,k}\}\bigr)$$
 
 ---
 
@@ -110,9 +112,10 @@ Fixed preset weights $(w_{\text{cost}}, w_{\text{dur}}, w_{\text{liv}})$:
 | `accelerated` | 20 | 70 | 10 |
 | `balanced` | 40 | 30 | 30 |
 
-Scenario-level deterministic bounds:
+Scenario-level deterministic bounds use starts admitted by the timing domain. Costs and penalties for frozen blocks use their committed configuration and period. Base optimizer, exhaustive reference, and baselines use the same bounds for a given scenario and preset.
+
 - $\text{Cost}_{\min} = \sum_{i \in I_{\text{req}}} \min_{k,t} c_{i,k,t}$, $\text{Cost}_{\max} = \sum_{i \in I_{\text{req}}} \max_{k,t} c_{i,k,t}$, $\Delta_{\text{cost}} = \text{Cost}_{\max} - \text{Cost}_{\min}$.
-- $M_{\min} = \max_{i \in I_{\text{req}}} \min_k d_{i,k}$, $M_{\max} = T$, $\Delta_{\text{dur}} = M_{\max} - M_{\min}$.
+- $\Delta_{\text{dur}} = M_{\max} - M_{\min}$ using the makespan bounds above.
 - $L_{\min} = \sum_{i \in I_{\text{req}}} \min_k \ell_{i,k}$, $L_{\max} = \sum_{i \in I_{\text{req}}} \max_k \ell_{i,k}$, $\Delta_{\text{liv}} = L_{\max} - L_{\min}$.
 
 Using integer scale $S_{\text{scale}} = 100\,000$:
@@ -125,4 +128,4 @@ Using integer scale $S_{\text{scale}} = 100\,000$:
 CP-SAT minimizes the integer linear objective:
 $$Z = \sum_{i \in I_{\text{req}}} \sum_{k \in K_i} \sum_{t=0}^{T - d_{i,k}} (\alpha_{i,k,t} + \gamma_{i,k}) \cdot s_{i,k,t} + \beta \cdot (M - M_{\min})$$
 
-Zero-range components evaluate to zero rather than dividing by zero. Maximum coefficient magnitude is bounded by $70 \times 100\,000 = 7 \times 10^6$, safely inside 64-bit signed integer arithmetic. The exact same integer formula $Z$ is evaluated for exhaustive search and deterministic baselines.
+Zero-range components evaluate to zero. Rounding uses the exact integer ratio with ties rounded to the nearest even integer. Each individual component coefficient is at most $7 \times 10^6$. The combined cost and livelihood coefficient for one start is at most $8 \times 10^6$ under the three presets. The exhaustive solver and baselines evaluate the same integer formula $Z$.

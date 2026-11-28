@@ -11,8 +11,9 @@ import csv
 import hashlib
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BACKEND_DIR = REPO_ROOT / "backend"
@@ -21,7 +22,7 @@ if str(BACKEND_DIR) not in sys.path:
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from app.optimizer import Scenario, SolverStatus, run_baseline, solve
+from app.optimizer import Scenario, ScheduleResult, SolverStatus, run_baseline, solve
 from app.optimizer.extraction import summarize_schedule_economics
 from backend.tests.optimizer.fixtures import (
     fixture_a_housing_cascade,
@@ -29,6 +30,14 @@ from backend.tests.optimizer.fixtures import (
     fixture_c_crew_bottleneck,
     fixture_d_housing_compatibility,
 )
+
+
+class VerificationOutcome(Protocol):
+    @property
+    def verified(self) -> bool: ...
+
+
+VerifySchedule = Callable[[Scenario, ScheduleResult], VerificationOutcome]
 
 
 def scenario_sha256(scenario: Scenario) -> str:
@@ -50,13 +59,34 @@ def load_scenarios() -> list[Scenario]:
     ]
 
 
-def record_row(scenario: Scenario, sc_hash: str, algorithm: str, res) -> dict[str, Any]:
-    is_feasible = res.status in (SolverStatus.OPTIMAL, SolverStatus.FEASIBLE)
-    econ = summarize_schedule_economics(scenario, res.schedule) if is_feasible else {}
+def record_row(
+    scenario: Scenario,
+    sc_hash: str,
+    algorithm: str,
+    res: ScheduleResult,
+    verify_schedule: VerifySchedule | None = None,
+) -> dict[str, Any]:
+    status = res.status.value
+    verification_status = "NOT_APPLICABLE"
     failure_reason = None
-    if not is_feasible:
+    econ: dict[str, int] = {}
+    if res.status in (SolverStatus.OPTIMAL, SolverStatus.FEASIBLE):
+        if verify_schedule is None:
+            verification_status = "PENDING_INDEPENDENT_VERIFIER"
+        else:
+            verification_status = "PASSED" if verify_schedule(scenario, res).verified else "FAILED"
+        if verification_status == "FAILED":
+            failure_reason = "Independent replay rejected the candidate schedule"
+        else:
+            econ = summarize_schedule_economics(scenario, res.schedule)
+    else:
         if isinstance(res.diagnostics, dict):
-            failure_reason = res.diagnostics.get("failure_reason") or res.diagnostics.get("reason")
+            failure_reason = (
+                res.diagnostics.get("failure_reason")
+                or res.diagnostics.get("reason")
+                or res.diagnostics.get("error")
+            )
+            status = res.diagnostics.get("failure_code", status)
         if failure_reason is None:
             failure_reason = res.solver_metadata.get("failure_reason") or res.status.value
 
@@ -65,8 +95,8 @@ def record_row(scenario: Scenario, sc_hash: str, algorithm: str, res) -> dict[st
         "num_blocks": sum(1 for b in scenario.blocks if b.required_redevelopment),
         "algorithm": algorithm,
         "scenario_hash": sc_hash,
-        "status": res.status.value,
-        "verification_status": "PENDING_INDEPENDENT_VERIFIER" if is_feasible else "NOT_APPLICABLE",
+        "status": status,
+        "verification_status": verification_status,
         "runtime_ms": round(res.solver_runtime_ms or 0.0, 3),
         "total_cost_inr": econ.get("total_cost_inr"),
         "makespan_periods": econ.get("makespan_periods"),
@@ -79,7 +109,7 @@ def record_row(scenario: Scenario, sc_hash: str, algorithm: str, res) -> dict[st
     }
 
 
-def main() -> None:
+def main(verify_schedule: VerifySchedule | None = None) -> int:
     scenarios = load_scenarios()
     rows: list[dict[str, Any]] = []
     preset = "balanced"
@@ -95,13 +125,14 @@ def main() -> None:
             time_limit_seconds=time_limit,
             num_search_workers=workers,
             random_seed=seed,
+            enforce_public_bounds=True,
         )
-        rows.append(record_row(sc, sc_hash, "cp_sat", cp_res))
+        rows.append(record_row(sc, sc_hash, "cp_sat", cp_res, verify_schedule))
 
         for b_code in ("B1", "B2", "B3", "B4"):
             b_res = run_baseline(sc, b_code, preset=preset)
             algo_name = b_res.solver_metadata.get("algorithm", b_code)
-            rows.append(record_row(sc, sc_hash, f"{b_code}_{algo_name}", b_res))
+            rows.append(record_row(sc, sc_hash, f"{b_code}_{algo_name}", b_res, verify_schedule))
 
     results_dir = REPO_ROOT / "benchmarks" / "results"
     results_dir.mkdir(parents=True, exist_ok=True)
@@ -124,7 +155,11 @@ def main() -> None:
         writer.writerows(rows)
 
     print(f"Recorded {len(rows)} benchmark runs to {results_dir}")
+    return int(any(
+        row["verification_status"] == "FAILED" or row["status"] in ("ERROR", "MODEL_INVALID")
+        for row in rows
+    ))
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

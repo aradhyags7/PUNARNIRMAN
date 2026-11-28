@@ -16,6 +16,7 @@ from app.optimizer import HousingCounts, SolverStatus, solve, solve_exhaustive
 from backend.tests.optimizer.fixtures import (
     fixture_a_housing_cascade,
     fixture_b_financial_deadlock,
+    fixture_c_crew_bottleneck,
     fixture_d_housing_compatibility,
     fixture_multiconfig_small,
 )
@@ -25,6 +26,7 @@ def main() -> int:
     cases = [
         ("fixture_a_balanced", fixture_a_housing_cascade(), "balanced"),
         ("fixture_b_balanced", fixture_b_financial_deadlock(), "balanced"),
+        ("fixture_c_balanced", fixture_c_crew_bottleneck(), "balanced"),
         ("fixture_d_balanced", fixture_d_housing_compatibility(), "balanced"),
         ("multiconfig_economic", fixture_multiconfig_small(), "economic"),
         ("multiconfig_accelerated", fixture_multiconfig_small(), "accelerated"),

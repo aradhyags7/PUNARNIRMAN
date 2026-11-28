@@ -20,8 +20,6 @@ from .contracts import (
 )
 
 # Scale factor per normalized component (0..100_000).
-# Maximum per-variable coefficient is 70 * 100_000 = 7_000_000,
-# and maximum sum over 25 blocks is ~1.75e8 (well within int64).
 OBJECTIVE_SCALE: int = 100_000
 
 CostFn = Callable[[Block, BlockConfiguration, int], int]
@@ -29,6 +27,14 @@ CostFn = Callable[[Block, BlockConfiguration, int], int]
 
 def default_cost_fn(_block: Block, cfg: BlockConfiguration, _start_period: int) -> int:
     return cfg.total_cost_inr
+
+
+def _round_ratio(numerator: int, denominator: int) -> int:
+    """Round an exact ratio to the nearest integer, with ties to even."""
+    quotient, remainder = divmod(numerator, denominator)
+    if 2 * remainder > denominator or (2 * remainder == denominator and quotient % 2):
+        return quotient + 1
+    return quotient
 
 
 @dataclass(frozen=True)
@@ -63,18 +69,18 @@ class ObjectiveBounds:
         if self.delta_cost <= 0:
             return 0
         excess = cost_inr - self.block_cost_min[block_id]
-        return round(self.w_cost * self.scale * excess / self.delta_cost)
+        return _round_ratio(self.w_cost * self.scale * excess, self.delta_cost)
 
     def liv_coeff(self, block_id: str, livelihood_penalty: int) -> int:
         if self.delta_liv <= 0:
             return 0
         excess = livelihood_penalty - self.block_liv_min[block_id]
-        return round(self.w_liv * self.scale * excess / self.delta_liv)
+        return _round_ratio(self.w_liv * self.scale * excess, self.delta_liv)
 
     def dur_coeff(self) -> int:
         if self.delta_dur <= 0:
             return 0
-        return round(self.w_dur * self.scale / self.delta_dur)
+        return _round_ratio(self.w_dur * self.scale, self.delta_dur)
 
 
 def validate_preset(preset: str) -> PresetName:

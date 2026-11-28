@@ -13,7 +13,6 @@ from .contracts import (
     coerce_scenario,
     coerce_schedule_result,
 )
-from .extraction import summarize_schedule_economics
 from .solver import solve
 
 
@@ -36,13 +35,12 @@ def replan(
     *,
     num_search_workers: int = 2,
     random_seed: int = 42,
+    enforce_public_bounds: bool = False,
 ) -> ScheduleResult:
-    """Re-solve remaining construction from effective_period after a cost shock.
+    """Re-solve a verified base schedule after one cost shock.
 
-    - All starts in `previous_schedule` with `start_period < effective_period`
-      are frozen with their original configuration, start period, and original cost.
-    - All remaining required blocks must start at `start_period >= effective_period`
-      using increased upfront construction costs.
+    The caller supplies the independently verified parent and its scenario snapshot.
+    Starts before the shock keep their original timings, configuration and cost.
     """
     sc = coerce_scenario(scenario)
     prev = coerce_schedule_result(previous_schedule)
@@ -52,6 +50,10 @@ def replan(
         raise ValueError(
             f"Cannot replan from previous schedule with non-feasible status '{prev.status.value}'"
         )
+    if prev.scenario_id != sc.scenario_id:
+        raise ValueError("Previous schedule scenario_id must match the supplied scenario")
+    if "parent_plan_id" in prev.solver_metadata:
+        raise ValueError("Cost-shock replanning requires an original plan")
 
     effective_period = req.disruption.effective_period
     increase_bps = req.disruption.increase_basis_points
@@ -61,11 +63,15 @@ def replan(
             f"effective_period ({effective_period}) must be < horizon_periods ({sc.horizon_periods})"
         )
 
-    block_map = {b.block_id: b for b in sc.blocks}
+    block_map = {b.block_id: b for b in sc.blocks if b.required_redevelopment}
+    seen_blocks: set[str] = set()
     fixed_starts: dict[str, tuple[str, int]] = {}
     for item in prev.schedule:
         if item.block_id not in block_map:
-            raise ValueError(f"Previous schedule references unknown block '{item.block_id}'")
+            raise ValueError(f"Previous schedule includes non-required or unknown block '{item.block_id}'")
+        if item.block_id in seen_blocks:
+            raise ValueError(f"Previous schedule includes duplicate block '{item.block_id}'")
+        seen_blocks.add(item.block_id)
         block = block_map[item.block_id]
         cfg = next(
             (c for c in block.configurations if c.configuration_id == item.configuration_id),
@@ -79,8 +85,14 @@ def replan(
             raise ValueError(
                 f"Previous schedule completion_period for '{item.block_id}' disagrees with duration"
             )
+        if not (0 <= item.start_period < sc.horizon_periods and item.completion_period <= sc.horizon_periods):
+            raise ValueError(f"Previous schedule takes block '{item.block_id}' outside the planning horizon")
         if item.start_period < effective_period:
             fixed_starts[item.block_id] = (item.configuration_id, item.start_period)
+
+    missing_blocks = sorted(block_map.keys() - seen_blocks)
+    if missing_blocks:
+        raise ValueError(f"Previous schedule is missing required blocks {missing_blocks}")
 
     def shocked_cost_fn(_block: Block, cfg: BlockConfiguration, start_period: int) -> int:
         if start_period < effective_period:
@@ -93,25 +105,16 @@ def replan(
         time_limit_seconds=time_limit_seconds,
         num_search_workers=num_search_workers,
         random_seed=random_seed,
+        enforce_public_bounds=enforce_public_bounds,
         cost_fn=shocked_cost_fn,
         fixed_starts=fixed_starts,
         min_unfixed_start_period=effective_period,
     )
 
-    if result.status in (SolverStatus.OPTIMAL, SolverStatus.FEASIBLE):
-        econ = summarize_schedule_economics(sc, result.schedule, cost_fn=shocked_cost_fn)
-        result.set_solver_metadata(
-            parent_plan_id=req.plan_id,
-            effective_period=effective_period,
-            increase_basis_points=increase_bps,
-            frozen_blocks=sorted(fixed_starts.keys()),
-            **econ,
-        )
-    else:
-        result.set_solver_metadata(
-            parent_plan_id=req.plan_id,
-            effective_period=effective_period,
-            increase_basis_points=increase_bps,
-            frozen_blocks=sorted(fixed_starts.keys()),
-        )
+    result.set_solver_metadata(
+        parent_plan_id=req.plan_id,
+        effective_period=effective_period,
+        increase_basis_points=increase_bps,
+        frozen_blocks=sorted(fixed_starts),
+    )
     return result

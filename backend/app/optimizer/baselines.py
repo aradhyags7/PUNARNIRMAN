@@ -119,7 +119,11 @@ def run_baseline(
             objective_value=0.0,
             schedule=[],
         )
-        res.set_solver_metadata(algorithm=canonical_strategy, heuristic_deadlock=False)
+        res.set_solver_metadata(
+            algorithm=canonical_strategy,
+            heuristic_deadlock=False,
+            **summarize_schedule_economics(sc, []),
+        )
         return res
 
     vacant_std = sc.starter_housing.standard
@@ -234,7 +238,9 @@ def run_baseline(
 
     elapsed_ms = (time.perf_counter_ns() - start_ns) / 1_000_000.0
     if len(started) < len(req_blocks):
+        failure_code = "HEURISTIC_DEADLOCK"
         if deadlock_reason is None:
+            failure_code = "HORIZON_EXHAUSTED"
             remaining = sorted(set(req_blocks) - started)
             deadlock_reason = (
                 f"HORIZON_EXHAUSTED: remaining blocks {remaining} could not finish within "
@@ -242,12 +248,13 @@ def run_baseline(
             )
         res = ScheduleResult(
             scenario_id=sc.scenario_id,
-            status=SolverStatus.INFEASIBLE,
+            status=SolverStatus.UNKNOWN,
             preset=valid_preset,
             solver_runtime_ms=elapsed_ms,
             schedule=[],
             diagnostics={
                 "strategy": canonical_strategy,
+                "failure_code": failure_code,
                 "failure_reason": deadlock_reason,
                 "heuristic_deadlock": True,
             },
@@ -255,6 +262,7 @@ def run_baseline(
         res.set_solver_metadata(
             algorithm=canonical_strategy,
             heuristic_deadlock=True,
+            failure_code=failure_code,
             failure_reason=deadlock_reason,
         )
         return res

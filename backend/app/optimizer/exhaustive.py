@@ -79,7 +79,11 @@ def solve_exhaustive(
             best_objective_bound=0.0,
             schedule=[],
         )
-        res.set_solver_metadata(algorithm="exhaustive_reference", states_visited=1)
+        res.set_solver_metadata(
+            algorithm="exhaustive_reference",
+            states_visited=1,
+            **summarize_schedule_economics(sc, []),
+        )
         return res
 
     # Precompute minimum possible remaining objective contribution per block
@@ -363,6 +367,7 @@ def solve_exhaustive(
     elapsed_ms = (time.perf_counter_ns() - start_ns) / 1_000_000.0
     if aborted:
         status = SolverStatus.FEASIBLE if best_items is not None else SolverStatus.UNKNOWN
+        econ = summarize_schedule_economics(sc, best_items, cost_fn=cost_fn) if best_items is not None else {}
         res = ScheduleResult(
             scenario_id=sc.scenario_id,
             status=status,
@@ -373,7 +378,7 @@ def solve_exhaustive(
             schedule=best_items or [],
             diagnostics={"reason": f"Exhaustive search reached state limit ({max_states})"},
         )
-        res.set_solver_metadata(algorithm="exhaustive_reference", states_visited=states_visited)
+        res.set_solver_metadata(algorithm="exhaustive_reference", states_visited=states_visited, **econ)
         return res
 
     if best_items is None:

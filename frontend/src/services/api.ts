@@ -3,7 +3,12 @@ export type Preset = 'balanced' | 'cost' | 'time';
 export type JobStatus = 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED';
 export interface ScenarioSummary { scenario_id: string; name: string; dataset_kind?: string; }
 export interface Job { job_id: string; status: JobStatus; solver_status?: string | null; plan_id?: string | null; error?: string | null; }
-export class ApiError extends Error { constructor(message: string, readonly status?: number) { super(message); } }
+export class ApiError extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try { response = await fetch(ROOT + '/api/v1' + path, { ...init, headers: { Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers } }); }

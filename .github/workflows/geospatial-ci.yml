@@ -1,0 +1,36 @@
+name: Geospatial CI
+
+on:
+  pull_request:
+    paths:
+      - "backend/app/geospatial/**"
+      - "backend/tests/geospatial/**"
+      - "backend/requirements-geo.txt"
+      - "scripts/prepare_dharavi.py"
+      - ".github/workflows/geospatial-ci.yml"
+  push:
+    branches:
+      - main
+      - "harsh/geospatial-foundation"
+
+jobs:
+  geospatial-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements-geo.txt
+      - name: Install geospatial dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r backend/requirements-geo.txt
+          python -m pip install pytest==9.0.2
+      - name: Run geospatial tests
+        run: python -m pytest backend/tests/geospatial -q
+      - name: Compile geospatial modules and scripts
+        run: python -m compileall -q backend/app/geospatial scripts/prepare_dharavi.py

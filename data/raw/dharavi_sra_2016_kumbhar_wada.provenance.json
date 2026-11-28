@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "dataset": "Mumbai spatial data — SRA slum clusters 2016",
+  "source_repository": "https://github.com/sanjanakrishnan/mumbai_spatial_data",
+  "source_file": "SRA_2000_2012_2016/SRAslums_2016.geojson",
+  "source_blob_sha": "e8a77a8cb8bd2fc697e797e06324e23db67724b8",
+  "source_blob_url": "https://api.github.com/repos/sanjanakrishnan/mumbai_spatial_data/git/blobs/e8a77a8cb8bd2fc697e797e06324e23db67724b8",
+  "source_readme": "https://github.com/sanjanakrishnan/mumbai_spatial_data/blob/main/README.md",
+  "dataset_date": 2016,
+  "license": "CC BY 4.0",
+  "attribution": "Sanjana Krishnan, mumbai_spatial_data (CC BY 4.0)",
+  "retrieval_date": "2026-11-29",
+  "selected_features": [
+    {
+      "cluster_id": "GN_074A",
+      "source_objectid": 1235,
+      "slum_name": "KUMBHAR WADA",
+      "source_area_m2": 66090.2630203
+    },
+    {
+      "cluster_id": "GN_074B",
+      "source_objectid": 1245,
+      "slum_name": "KUMBHAR WADA",
+      "source_area_m2": 40230.34410346
+    },
+    {
+      "cluster_id": "GN_074C",
+      "source_objectid": 2133,
+      "slum_name": "KUMBHAR WADA",
+      "source_area_m2": 35116.64506802
+    }
+  ],
+  "total_source_feature_area_m2": 141437.25219178,
+  "intended_use": "Provisional historical study-area candidate for geospatial processing and computational partitioning only",
+  "limitations": [
+    "Historical 2016 secondary dataset republished by a third-party repository, not a current authoritative cadastral boundary",
+    "Not the legal Dharavi Notified Area or official redevelopment sector boundary",
+    "Source feature status field is preserved as an attribute only and is not proof of current legal approval or land availability",
+    "No household, occupancy, eligibility, tenure, income, structural safety, consent, or livelihood information is represented",
+    "Pilot selection must be reconciled against current official planning material before presenting it as an official administrative boundary"
+  ]
+}

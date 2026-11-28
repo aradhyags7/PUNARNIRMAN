@@ -1,0 +1,130 @@
+"""Deterministic benchmark harness (Section 15.8).
+
+Executes CP-SAT and deterministic baselines B1-B4 across canonical counterexamples
+and seeded synthetic 10- and 25-block instances using identical compute settings.
+Writes real measured outputs to benchmarks/results/results.json and results.csv.
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+BACKEND_DIR = REPO_ROOT / "backend"
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from app.optimizer import Scenario, SolverStatus, run_baseline, solve
+from app.optimizer.extraction import summarize_schedule_economics
+from backend.tests.optimizer.fixtures import (
+    fixture_a_housing_cascade,
+    fixture_b_financial_deadlock,
+    fixture_c_crew_bottleneck,
+    fixture_d_housing_compatibility,
+)
+
+
+def scenario_sha256(scenario: Scenario) -> str:
+    canonical = json.dumps(scenario.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def load_scenarios() -> list[Scenario]:
+    synth_dir = REPO_ROOT / "data" / "synthetic"
+    s10 = Scenario.model_validate(json.loads((synth_dir / "benchmark_10.json").read_text(encoding="utf-8")))
+    s25 = Scenario.model_validate(json.loads((synth_dir / "benchmark_25.json").read_text(encoding="utf-8")))
+    return [
+        fixture_a_housing_cascade(),
+        fixture_b_financial_deadlock(),
+        fixture_c_crew_bottleneck(),
+        fixture_d_housing_compatibility(),
+        s10,
+        s25,
+    ]
+
+
+def record_row(scenario: Scenario, sc_hash: str, algorithm: str, res) -> dict[str, Any]:
+    is_feasible = res.status in (SolverStatus.OPTIMAL, SolverStatus.FEASIBLE)
+    econ = summarize_schedule_economics(scenario, res.schedule) if is_feasible else {}
+    failure_reason = None
+    if not is_feasible:
+        if isinstance(res.diagnostics, dict):
+            failure_reason = res.diagnostics.get("failure_reason") or res.diagnostics.get("reason")
+        if failure_reason is None:
+            failure_reason = res.solver_metadata.get("failure_reason") or res.status.value
+
+    return {
+        "instance_id": scenario.scenario_id,
+        "num_blocks": sum(1 for b in scenario.blocks if b.required_redevelopment),
+        "algorithm": algorithm,
+        "scenario_hash": sc_hash,
+        "status": res.status.value,
+        "verification_status": "PENDING_INDEPENDENT_VERIFIER" if is_feasible else "NOT_APPLICABLE",
+        "runtime_ms": round(res.solver_runtime_ms or 0.0, 3),
+        "total_cost_inr": econ.get("total_cost_inr"),
+        "makespan_periods": econ.get("makespan_periods"),
+        "final_cash_balance_inr": econ.get("final_cash_balance_inr"),
+        "min_cash_balance_inr": econ.get("min_cash_balance_inr"),
+        "livelihood_penalty": econ.get("total_livelihood_penalty"),
+        "objective_value": res.objective_value,
+        "best_objective_bound": res.best_objective_bound,
+        "failure_reason": failure_reason,
+    }
+
+
+def main() -> None:
+    scenarios = load_scenarios()
+    rows: list[dict[str, Any]] = []
+    preset = "balanced"
+    time_limit = 10.0
+    seed = 42
+    workers = 1  # Single-worker deterministic runs for reproducible comparison
+
+    for sc in scenarios:
+        sc_hash = scenario_sha256(sc)
+        cp_res = solve(
+            sc,
+            preset=preset,
+            time_limit_seconds=time_limit,
+            num_search_workers=workers,
+            random_seed=seed,
+        )
+        rows.append(record_row(sc, sc_hash, "cp_sat", cp_res))
+
+        for b_code in ("B1", "B2", "B3", "B4"):
+            b_res = run_baseline(sc, b_code, preset=preset)
+            algo_name = b_res.solver_metadata.get("algorithm", b_code)
+            rows.append(record_row(sc, sc_hash, f"{b_code}_{algo_name}", b_res))
+
+    results_dir = REPO_ROOT / "benchmarks" / "results"
+    results_dir.mkdir(parents=True, exist_ok=True)
+
+    payload = {
+        "preset": preset,
+        "compute_settings": {
+            "time_limit_seconds": time_limit,
+            "num_search_workers": workers,
+            "random_seed": seed,
+        },
+        "results": rows,
+    }
+    (results_dir / "results.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+    fieldnames = list(rows[0].keys())
+    with (results_dir / "results.csv").open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    print(f"Recorded {len(rows)} benchmark runs to {results_dir}")
+
+
+if __name__ == "__main__":
+    main()

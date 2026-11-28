@@ -1,0 +1,579 @@
+{
+  "schema_version": "1.0",
+  "scenario_id": "SYNTH_BENCH_10_S42",
+  "name": "Seeded 10-block heterogeneous synthetic benchmark",
+  "dataset_kind": "synthetic",
+  "currency": "INR",
+  "period_months": 6,
+  "horizon_periods": 18,
+  "initial_capital_inr": 96000000,
+  "max_parallel_crews": 3,
+  "starter_housing": {
+    "standard": 71,
+    "accessible": 9,
+    "livelihood": 12
+  },
+  "finance_policy": {
+    "construction_payment": "upfront",
+    "sale_revenue_lag_periods": 1
+  },
+  "blocks": [
+    {
+      "block_id": "B001",
+      "geometry_id": null,
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 55,
+        "accessible": 2,
+        "livelihood": 0
+      },
+      "provenance_ref": "SYNTH_BENCH_001",
+      "configurations": [
+        {
+          "configuration_id": "B001_STD",
+          "duration_periods": 4,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 72,
+            "accessible": 4,
+            "livelihood": 2
+          },
+          "total_cost_inr": 42000000,
+          "sale_revenue_inr": 57000000,
+          "livelihood_penalty": 7,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        },
+        {
+          "configuration_id": "B001_FAST",
+          "duration_periods": 3,
+          "crew_requirement": 2,
+          "rehab_capacity": {
+            "standard": 93,
+            "accessible": 7,
+            "livelihood": 2
+          },
+          "total_cost_inr": 52000000,
+          "sale_revenue_inr": 58000000,
+          "livelihood_penalty": 1,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        },
+        {
+          "configuration_id": "B001_LOWLIV",
+          "duration_periods": 4,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 67,
+            "accessible": 3,
+            "livelihood": 4
+          },
+          "total_cost_inr": 46000000,
+          "sale_revenue_inr": 41000000,
+          "livelihood_penalty": 0,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        }
+      ]
+    },
+    {
+      "block_id": "B002",
+      "geometry_id": null,
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 53,
+        "accessible": 0,
+        "livelihood": 10
+      },
+      "provenance_ref": "SYNTH_BENCH_001",
+      "configurations": [
+        {
+          "configuration_id": "B002_STD",
+          "duration_periods": 2,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 83,
+            "accessible": 4,
+            "livelihood": 12
+          },
+          "total_cost_inr": 70000000,
+          "sale_revenue_inr": 83000000,
+          "livelihood_penalty": 4,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        },
+        {
+          "configuration_id": "B002_FAST",
+          "duration_periods": 1,
+          "crew_requirement": 2,
+          "rehab_capacity": {
+            "standard": 93,
+            "accessible": 1,
+            "livelihood": 13
+          },
+          "total_cost_inr": 87000000,
+          "sale_revenue_inr": 101000000,
+          "livelihood_penalty": 3,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        }
+      ]
+    },
+    {
+      "block_id": "B003",
+      "geometry_id": null,
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 32,
+        "accessible": 3,
+        "livelihood": 5
+      },
+      "provenance_ref": "SYNTH_BENCH_001",
+      "configurations": [
+        {
+          "configuration_id": "B003_STD",
+          "duration_periods": 3,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 44,
+            "accessible": 7,
+            "livelihood": 6
+          },
+          "total_cost_inr": 31000000,
+          "sale_revenue_inr": 35000000,
+          "livelihood_penalty": 4,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        },
+        {
+          "configuration_id": "B003_FAST",
+          "duration_periods": 2,
+          "crew_requirement": 2,
+          "rehab_capacity": {
+            "standard": 66,
+            "accessible": 6,
+            "livelihood": 7
+          },
+          "total_cost_inr": 38000000,
+          "sale_revenue_inr": 45000000,
+          "livelihood_penalty": 5,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        },
+        {
+          "configuration_id": "B003_LOWLIV",
+          "duration_periods": 3,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 47,
+            "accessible": 7,
+            "livelihood": 8
+          },
+          "total_cost_inr": 34000000,
+          "sale_revenue_inr": 35000000,
+          "livelihood_penalty": 0,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        }
+      ]
+    },
+    {
+      "block_id": "B004",
+      "geometry_id": null,
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 55,
+        "accessible": 4,
+        "livelihood": 2
+      },
+      "provenance_ref": "SYNTH_BENCH_001",
+      "configurations": [
+        {
+          "configuration_id": "B004_STD",
+          "duration_periods": 4,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 87,
+            "accessible": 5,
+            "livelihood": 3
+          },
+          "total_cost_inr": 37000000,
+          "sale_revenue_inr": 49000000,
+          "livelihood_penalty": 8,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        },
+        {
+          "configuration_id": "B004_FAST",
+          "duration_periods": 3,
+          "crew_requirement": 2,
+          "rehab_capacity": {
+            "standard": 79,
+            "accessible": 5,
+            "livelihood": 5
+          },
+          "total_cost_inr": 46000000,
+          "sale_revenue_inr": 57000000,
+          "livelihood_penalty": 4,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        }
+      ]
+    },
+    {
+      "block_id": "B005",
+      "geometry_id": null,
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 32,
+        "accessible": 8,
+        "livelihood": 12
+      },
+      "provenance_ref": "SYNTH_BENCH_001",
+      "configurations": [
+        {
+          "configuration_id": "B005_STD",
+          "duration_periods": 3,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 53,
+            "accessible": 11,
+            "livelihood": 14
+          },
+          "total_cost_inr": 35000000,
+          "sale_revenue_inr": 46000000,
+          "livelihood_penalty": 7,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        },
+        {
+          "configuration_id": "B005_FAST",
+          "duration_periods": 2,
+          "crew_requirement": 2,
+          "rehab_capacity": {
+            "standard": 68,
+            "accessible": 9,
+            "livelihood": 18
+          },
+          "total_cost_inr": 43000000,
+          "sale_revenue_inr": 49000000,
+          "livelihood_penalty": 5,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        },
+        {
+          "configuration_id": "B005_LOWLIV",
+          "duration_periods": 3,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 51,
+            "accessible": 10,
+            "livelihood": 18
+          },
+          "total_cost_inr": 38000000,
+          "sale_revenue_inr": 37000000,
+          "livelihood_penalty": 0,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        }
+      ]
+    },
+    {
+      "block_id": "B006",
+      "geometry_id": null,
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 55,
+        "accessible": 4,
+        "livelihood": 5
+      },
+      "provenance_ref": "SYNTH_BENCH_001",
+      "configurations": [
+        {
+          "configuration_id": "B006_STD",
+          "duration_periods": 4,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 89,
+            "accessible": 5,
+            "livelihood": 7
+          },
+          "total_cost_inr": 45000000,
+          "sale_revenue_inr": 64000000,
+          "livelihood_penalty": 8,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        },
+        {
+          "configuration_id": "B006_FAST",
+          "duration_periods": 3,
+          "crew_requirement": 2,
+          "rehab_capacity": {
+            "standard": 80,
+            "accessible": 8,
+            "livelihood": 9
+          },
+          "total_cost_inr": 56000000,
+          "sale_revenue_inr": 46000000,
+          "livelihood_penalty": 5,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        }
+      ]
+    },
+    {
+      "block_id": "B007",
+      "geometry_id": null,
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 60,
+        "accessible": 6,
+        "livelihood": 1
+      },
+      "provenance_ref": "SYNTH_BENCH_001",
+      "configurations": [
+        {
+          "configuration_id": "B007_STD",
+          "duration_periods": 4,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 82,
+            "accessible": 10,
+            "livelihood": 3
+          },
+          "total_cost_inr": 56000000,
+          "sale_revenue_inr": 60000000,
+          "livelihood_penalty": 3,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        },
+        {
+          "configuration_id": "B007_FAST",
+          "duration_periods": 3,
+          "crew_requirement": 2,
+          "rehab_capacity": {
+            "standard": 98,
+            "accessible": 11,
+            "livelihood": 7
+          },
+          "total_cost_inr": 70000000,
+          "sale_revenue_inr": 65000000,
+          "livelihood_penalty": 5,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        },
+        {
+          "configuration_id": "B007_LOWLIV",
+          "duration_periods": 4,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 85,
+            "accessible": 10,
+            "livelihood": 6
+          },
+          "total_cost_inr": 61000000,
+          "sale_revenue_inr": 54000000,
+          "livelihood_penalty": 0,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        }
+      ]
+    },
+    {
+      "block_id": "B008",
+      "geometry_id": null,
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 23,
+        "accessible": 4,
+        "livelihood": 9
+      },
+      "provenance_ref": "SYNTH_BENCH_001",
+      "configurations": [
+        {
+          "configuration_id": "B008_STD",
+          "duration_periods": 2,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 34,
+            "accessible": 5,
+            "livelihood": 11
+          },
+          "total_cost_inr": 73000000,
+          "sale_revenue_inr": 95000000,
+          "livelihood_penalty": 8,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        },
+        {
+          "configuration_id": "B008_FAST",
+          "duration_periods": 1,
+          "crew_requirement": 2,
+          "rehab_capacity": {
+            "standard": 59,
+            "accessible": 8,
+            "livelihood": 15
+          },
+          "total_cost_inr": 91000000,
+          "sale_revenue_inr": 76000000,
+          "livelihood_penalty": 4,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        }
+      ]
+    },
+    {
+      "block_id": "B009",
+      "geometry_id": null,
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 53,
+        "accessible": 8,
+        "livelihood": 10
+      },
+      "provenance_ref": "SYNTH_BENCH_001",
+      "configurations": [
+        {
+          "configuration_id": "B009_STD",
+          "duration_periods": 3,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 63,
+            "accessible": 9,
+            "livelihood": 15
+          },
+          "total_cost_inr": 60000000,
+          "sale_revenue_inr": 83000000,
+          "livelihood_penalty": 8,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        },
+        {
+          "configuration_id": "B009_FAST",
+          "duration_periods": 2,
+          "crew_requirement": 2,
+          "rehab_capacity": {
+            "standard": 88,
+            "accessible": 11,
+            "livelihood": 12
+          },
+          "total_cost_inr": 75000000,
+          "sale_revenue_inr": 71000000,
+          "livelihood_penalty": 2,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        },
+        {
+          "configuration_id": "B009_LOWLIV",
+          "duration_periods": 3,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 79,
+            "accessible": 9,
+            "livelihood": 18
+          },
+          "total_cost_inr": 66000000,
+          "sale_revenue_inr": 79000000,
+          "livelihood_penalty": 0,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        }
+      ]
+    },
+    {
+      "block_id": "B010",
+      "geometry_id": null,
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 31,
+        "accessible": 4,
+        "livelihood": 1
+      },
+      "provenance_ref": "SYNTH_BENCH_001",
+      "configurations": [
+        {
+          "configuration_id": "B010_STD",
+          "duration_periods": 4,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 61,
+            "accessible": 7,
+            "livelihood": 6
+          },
+          "total_cost_inr": 31000000,
+          "sale_revenue_inr": 40000000,
+          "livelihood_penalty": 3,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        },
+        {
+          "configuration_id": "B010_FAST",
+          "duration_periods": 3,
+          "crew_requirement": 2,
+          "rehab_capacity": {
+            "standard": 57,
+            "accessible": 6,
+            "livelihood": 7
+          },
+          "total_cost_inr": 38000000,
+          "sale_revenue_inr": 50000000,
+          "livelihood_penalty": 5,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTH_BENCH_001"
+        }
+      ]
+    }
+  ],
+  "provenance": [
+    {
+      "id": "SYNTH_BENCH_001",
+      "category": "synthetic",
+      "source_name": "PUNARNIRMAN Seeded Synthetic Benchmark Generator",
+      "source_url": null,
+      "dataset_version": "1.0",
+      "acquisition_date": null,
+      "retrieved_at": null,
+      "license": null,
+      "method": "Deterministic pseudo-random generation (seed=42, blocks=10)",
+      "limitations": [
+        "Synthetic benchmark instance only",
+        "Not statistically representative of Dharavi demographics or real estate prices"
+      ]
+    }
+  ]
+}

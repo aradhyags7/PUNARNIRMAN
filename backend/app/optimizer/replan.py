@@ -1,0 +1,101 @@
+"""Adaptive cost-shock replanning (Section 16)."""
+
+from __future__ import annotations
+
+from .contracts import (
+    Block,
+    BlockConfiguration,
+    ReplanRequest,
+    Scenario,
+    ScheduleResult,
+    SolverStatus,
+    coerce_replan_request,
+    coerce_scenario,
+    coerce_schedule_result,
+)
+from .extraction import summarize_schedule_economics
+from .solver import solve
+
+
+def apply_basis_points_increase(cost_inr: int, increase_basis_points: int) -> int:
+    """Increase upfront cost by basis points, rounding upward to whole rupees.
+
+    Example: 2500 bps (+25%) -> ceil(cost * 12500 / 10000).
+    """
+    if increase_basis_points == 0:
+        return cost_inr
+    numerator = cost_inr * (10_000 + increase_basis_points)
+    return (numerator + 9_999) // 10_000
+
+
+def replan(
+    scenario: Scenario,
+    previous_schedule: ScheduleResult,
+    request: ReplanRequest,
+    time_limit_seconds: float = 10.0,
+    *,
+    num_search_workers: int = 2,
+    random_seed: int = 42,
+) -> ScheduleResult:
+    """Re-solve remaining construction from effective_period after a cost shock.
+
+    - All starts in `previous_schedule` with `start_period < effective_period`
+      are frozen with their original configuration, start period, and original cost.
+    - All remaining required blocks must start at `start_period >= effective_period`
+      using increased upfront construction costs.
+    """
+    sc = coerce_scenario(scenario)
+    prev = coerce_schedule_result(previous_schedule)
+    req = coerce_replan_request(request)
+
+    if prev.status not in (SolverStatus.OPTIMAL, SolverStatus.FEASIBLE):
+        raise ValueError(
+            f"Cannot replan from previous schedule with non-feasible status '{prev.status.value}'"
+        )
+
+    effective_period = req.disruption.effective_period
+    increase_bps = req.disruption.increase_basis_points
+
+    if effective_period >= sc.horizon_periods:
+        raise ValueError(
+            f"effective_period ({effective_period}) must be < horizon_periods ({sc.horizon_periods})"
+        )
+
+    fixed_starts: dict[str, tuple[str, int]] = {}
+    for item in prev.schedule:
+        if item.start_period < effective_period:
+            fixed_starts[item.block_id] = (item.configuration_id, item.start_period)
+
+    def shocked_cost_fn(_block: Block, cfg: BlockConfiguration, start_period: int) -> int:
+        if start_period < effective_period:
+            return cfg.total_cost_inr
+        return apply_basis_points_increase(cfg.total_cost_inr, increase_bps)
+
+    result = solve(
+        scenario=sc,
+        preset=req.preset,
+        time_limit_seconds=time_limit_seconds,
+        num_search_workers=num_search_workers,
+        random_seed=random_seed,
+        cost_fn=shocked_cost_fn,
+        fixed_starts=fixed_starts,
+        min_unfixed_start_period=effective_period,
+    )
+
+    if result.status in (SolverStatus.OPTIMAL, SolverStatus.FEASIBLE):
+        econ = summarize_schedule_economics(sc, result.schedule, cost_fn=shocked_cost_fn)
+        result.set_solver_metadata(
+            parent_plan_id=req.plan_id,
+            effective_period=effective_period,
+            increase_basis_points=increase_bps,
+            frozen_blocks=sorted(fixed_starts.keys()),
+            **econ,
+        )
+    else:
+        result.set_solver_metadata(
+            parent_plan_id=req.plan_id,
+            effective_period=effective_period,
+            increase_basis_points=increase_bps,
+            frozen_blocks=sorted(fixed_starts.keys()),
+        )
+    return result

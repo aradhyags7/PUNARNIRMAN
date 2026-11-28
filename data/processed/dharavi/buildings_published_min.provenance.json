@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "dataset": "Open Buildings V3",
+  "source_url": "https://sites.research.google/open-buildings/",
+  "source_data_url": "https://storage.googleapis.com/open-buildings-data/v3",
+  "s2_index_url": "https://storage.googleapis.com/open-buildings-data/v3/score_thresholds_s2_level_4.csv",
+  "retrieved_at": "2026-11-28T20:32:57.698864+00:00",
+  "inference_date": "2023-05",
+  "license": "CC BY 4.0",
+  "attribution": "Google Research, Open Buildings V3",
+  "geometry_crs": "EPSG:4326",
+  "area_calculation_crs": "EPSG:32643",
+  "study_boundary_file": "boundary.geojson",
+  "precision_target": "published_min",
+  "precision_threshold_note": "Cell-specific confidence thresholds are Google's estimated thresholds for the selected precision target, not a guarantee of local precision.",
+  "max_total_download_mb": 1000,
+  "downloaded_and_cached_bytes": 900855746,
+  "selected_s2_shards": [
+    {
+      "s2_token": "3bf",
+      "file": "3bf_buildings.csv.gz",
+      "url": "https://storage.googleapis.com/open-buildings-data/v3/polygons_s2_level_4_gzip/3bf_buildings.csv.gz",
+      "downloaded_bytes": 900855746,
+      "rows_scanned": 9207491,
+      "rows_passing_confidence_threshold": 9207491,
+      "centroid_bbox_candidates": 25907,
+      "clipped_footprint_features": 1785,
+      "confidence_threshold": 0.65,
+      "confidence_threshold_source": "published_minimum"
+    }
+  ],
+  "feature_count": 1785,
+  "output_file": "buildings_published_min.geojson",
+  "limitations": [
+    "Model-inferred building footprints, not cadastral or legal building records",
+    "Coverage and detection quality vary by location",
+    "Building detections are not household counts or occupancy records",
+    "No household identity, tenure, eligibility, income, or livelihood attributes are supplied",
+    "Centroid prefilter uses a 0.01 degree buffer before exact polygon intersection"
+  ]
+}

@@ -5,3 +5,4 @@ shapely==2.2.0
 pyproj==3.7.2
 rasterio==1.4.4
 pystac-client==0.9.1
+Pillow==12.1.0

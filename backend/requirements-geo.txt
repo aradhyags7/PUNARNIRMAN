@@ -1,0 +1,9 @@
+# Geospatial preprocessing dependencies (Python 3.11)
+# Keep separate from production solver requirements.
+geopandas
+shapely
+pyproj
+rasterio
+pystac-client
+requests
+Pillow

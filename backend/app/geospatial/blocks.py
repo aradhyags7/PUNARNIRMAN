@@ -183,7 +183,12 @@ def generate_redevelopment_blocks(
         raise ValueError("metric_crs must be a projected CRS for area calculations")
 
     boundary_frame, boundary_source = _load_polygon_union(Path(boundary_path), "Study boundary")
-    buildings_frame, _ = _load_polygon_union(Path(buildings_path), "Building footprint")
+    buildings_path = Path(buildings_path)
+    if not buildings_path.is_file():
+        raise FileNotFoundError(f"Building footprint file not found: {buildings_path}")
+    buildings_frame = gpd.read_file(buildings_path)
+    if buildings_frame.empty or buildings_frame.crs is None:
+        raise ValueError("Building footprint layer must be non-empty and declare a CRS")
 
     boundary = gpd.GeoSeries([boundary_source], crs=boundary_frame.crs).to_crs(metric_crs).iloc[0]
     if boundary.is_empty or boundary.area <= 0:

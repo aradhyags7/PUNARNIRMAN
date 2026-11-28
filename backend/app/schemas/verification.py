@@ -77,6 +77,10 @@ class VerificationReport(BaseContractModel):
     period_states: list[PeriodState] = Field(default_factory=list)
     financial_summary: FinancialVerificationSummary | None = None
 
+    @property
+    def verified(self) -> bool:
+        return self.verdict is VerificationVerdict.ACCEPTED
+
     @model_validator(mode="after")
     def _verdict_matches_checks(self) -> "VerificationReport":
         check_ids = [c.check_id for c in self.checks]

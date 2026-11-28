@@ -196,20 +196,22 @@ def total_expenditure(events: list[ScheduleEvent]) -> int:
     )
 
 
-def cash_trajectory(scenario: Scenario, events: list[ScheduleEvent]) -> list[int]:
+def cash_trajectory(
+    scenario: Scenario, events: list[ScheduleEvent], *, include_terminal: bool = False
+) -> list[int]:
     """K_t = K_0 + Rev_t - Exp_t for every recorded period (§4.4).
 
     Matches the approved conventions: initial capital lands at period 0
     (``INITIAL_CAPITAL_TIMING``); revenue is credited only at its receipt
     period (``REVENUE_RECEIPT_PERIOD``).
     """
-    horizon = scenario.horizon_periods
-    revenue = revenue_received_by_period(events, horizon)
-    expenditure = expenditure_by_period(events, horizon)
+    length = scenario.horizon_periods + int(include_terminal)
+    revenue = revenue_received_by_period(events, length)
+    expenditure = expenditure_by_period(events, length)
     k0 = scenario.initial_capital_inr
     balance = k0
     series: list[int] = []
-    for t in range(horizon):
+    for t in range(length):
         balance += revenue[t] - expenditure[t]
         series.append(balance)
     return series

@@ -3,6 +3,18 @@
     "ErrorDetail": {
       "additionalProperties": false,
       "properties": {
+        "code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Code"
+        },
         "message": {
           "minLength": 1,
           "title": "Message",

@@ -74,4 +74,4 @@ Each diagnostic reports whether its adjustment is an `optimal` minimum, a `suffi
 
 - `solve(..., enforce_public_bounds=True)` and `replan(..., enforce_public_bounds=True)` apply the MVP model limits at the service boundary. The worker should validate the allowed override fields on the scenario snapshot before invoking the optimizer.
 - Pass candidates from `OPTIMAL` and `FEASIBLE` results to the independent verifier. `UNKNOWN` covers an inconclusive CP-SAT or exhaustive search. Heuristic failures include their own failure code.
-- `benchmarks.run_benchmarks.main(verify_schedule=...)` accepts the backend verifier when available. A rejected candidate is recorded with `verification_status=FAILED`, its economic metrics are omitted, and the run exits nonzero.
+- The benchmark CLI runs each candidate through the independent backend verifier. A rejected candidate is recorded with `verification_status=FAILED`, its economic metrics are omitted, and the run exits nonzero.

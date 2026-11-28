@@ -100,11 +100,11 @@ class TestRevenueTiming:
 class TestPendingRevenueNeverFinancesConstruction:
     def test_receipt_beyond_horizon_never_credited(self):
         scenario = make_scenario(
-            blocks=[make_block(configurations=[make_config(duration_periods=5)])]
+            blocks=[make_block(configurations=[make_config(duration_periods=6)])]
         )
         report = verify_schedule(
             scenario,
-            make_result([make_item(start_period=0, completion_period=5)]),
+            make_result([make_item(start_period=0, completion_period=6)]),
             "PLAN_PEND",
         )
         assert report.verdict is VerificationVerdict.ACCEPTED

@@ -1,0 +1,20 @@
+FROM python:3.11-slim-bookworm
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/srv/punarnirman/backend \
+    PUNARNIRMAN_STATE_DIR=/var/lib/punarnirman
+WORKDIR /srv/punarnirman
+
+COPY backend/requirements.txt backend/requirements-lock.txt /tmp/requirements/
+RUN pip install --no-cache-dir -r /tmp/requirements/requirements.txt \
+    && useradd --system --uid 10001 --no-create-home planner \
+    && install -d -o planner -g planner /var/lib/punarnirman
+
+COPY backend/app backend/app
+COPY data/synthetic data/synthetic
+COPY benchmarks/results/results.json benchmarks/results/results.json
+
+USER planner
+EXPOSE 8000
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

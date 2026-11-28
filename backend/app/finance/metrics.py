@@ -34,9 +34,9 @@ def calculate_metrics(
             "financial input (the cash-flow trajectory) is missing."
         )
     horizon = scenario.horizon_periods
-    if len(period_states) != horizon:
+    if len(period_states) not in (horizon, horizon + 1):
         raise FinanceInputError(
-            f"Expected {horizon} period states (one per horizon period), "
+            f"Expected {horizon} period states, with an optional terminal state, "
             f"got {len(period_states)}."
         )
     for index, state in enumerate(period_states):

@@ -1,0 +1,25 @@
+x-aws-logs: &aws_logs
+  driver: awslogs
+  options:
+    awslogs-region: ${AWS_DEFAULT_REGION:?AWS region is required}
+    awslogs-group: ${PUNARNIRMAN_LOG_GROUP:?CloudWatch log group is required}
+
+services:
+  api:
+    logging: *aws_logs
+  worker:
+    logging: *aws_logs
+  origin:
+    image: nginx:1.28-alpine
+    ports:
+      - "80:8080"
+    environment:
+      PUNARNIRMAN_ORIGIN_SECRET: ${PUNARNIRMAN_ORIGIN_SECRET:?CloudFront origin secret is required}
+      NGINX_ENVSUBST_FILTER: ^PUNARNIRMAN_ORIGIN_SECRET$
+    volumes:
+      - ./infra/nginx/origin.conf.template:/etc/nginx/templates/default.conf.template:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    logging: *aws_logs
+    restart: unless-stopped

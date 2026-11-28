@@ -5,7 +5,7 @@
 - **Compute settings** — 10 s search limit, one search worker, seed 42, OR-Tools `9.15.6755`, Python `3.11.0`, Pydantic `2.14.4`
 - **Raw outputs** — [results.json](../benchmarks/results/results.json), [results.csv](../benchmarks/results/results.csv)
 
-> Candidate schedules are marked `PENDING_INDEPENDENT_VERIFIER`. Cost and cash figures are optimizer summaries. Verified economic comparisons require the backend verifier. The full harness recorded 30 runs on six scenarios.
+> The harness recorded 30 runs on six scenarios. All 24 candidates passed independent event replay. The six heuristic failures produced no schedule to verify.
 
 ---
 
@@ -27,38 +27,51 @@ CP-SAT (`num_search_workers=1`, `random_seed=42`) matched `solve_exhaustive` on 
 
 ---
 
-## 2. Canonical Counterexamples & Synthetic Scalability Suite (`run_benchmarks.py`)
+## 2. Benchmark results
 
-### 2.1 Counterexample Fixtures (A–D)
+CP-SAT found an optimal schedule on all four small fixtures. The financial fixture ended with INR 20,000,000 after scheduling B before A. B1 and B2 deadlocked with no cash left. The solver found feasible schedules on the 10- and 25-block synthetic fixtures within the configured search budget. The synthetic fixtures stress-test the scheduling model and do not represent actual Dharavi costs or demographics.
 
-| Instance | Algorithm | Status | Runtime (ms) | Makespan (periods) | Cost (INR) | Final Cash (INR) | Objective | Notes / Failure Reason |
-|---|---|---|---:|---:|---:|---:|---:|---|
-| `TEST_CASCADE_001` (4 blocks) | `cp_sat` | `OPTIMAL` | 10.120 | 4 | 40,000,000 | 960,000,000 | 1,800,000.0 | Optimal bound = 1,800,000.0 |
-| `TEST_CASCADE_001` (4 blocks) | `B1`–`B4` | `FEASIBLE` | 0.035–0.068 | 4 | 40,000,000 | 960,000,000 | 1,800,000.0 | All finish in four periods |
-| `TEST_FINANCE_001` (2 blocks) | `cp_sat` | `OPTIMAL` | 3.775 | 3 | 100,000,000 | 20,000,000 | 857,142.0 | Selects `B@0 -> A@2` |
-| `TEST_FINANCE_001` (2 blocks) | `B1_smallest_occupied_first` | `HEURISTIC_DEADLOCK` | 0.082 | — | — | — | — | Period 1, cash exhausted, B remaining |
-| `TEST_FINANCE_001` (2 blocks) | `B2_largest_net_capacity_first` | `HEURISTIC_DEADLOCK` | 0.065 | — | — | — | — | Period 1, cash exhausted, B remaining |
-| `TEST_FINANCE_001` (2 blocks) | `B3`, `B4` | `FEASIBLE` | 0.031–0.041 | 3 | 100,000,000 | 20,000,000 | 857,142.0 | Both start with B |
-| `TEST_CREW_001` (5 blocks) | `cp_sat` | `OPTIMAL` | 6.905 | 6 | 50,000,000 | 450,000,000 | 1,285,713.0 | Uses two crews |
-| `TEST_CREW_001` (5 blocks) | `B1`–`B4` | `FEASIBLE` | 0.039–0.084 | 7 | 50,000,000 | 450,000,000 | 1,714,284.0 | All finish in seven periods |
-| `TEST_COMPAT_001` (2 blocks) | `cp_sat` / `B1`–`B4` | `OPTIMAL` / `FEASIBLE` | 0.017–2.170 | 2 | 40,000,000 | 60,000,000 | 1,000,000.0 | All schedule `B@0` before `A@1` |
+### Canonical fixtures
 
-### 2.2 Seeded 10-Block & 25-Block Heterogeneous Synthetic Instances
+| Instance | Algorithm | Status | Replay | Runtime (ms) | Makespan | Cost (INR) | Min cash (INR) | Objective | Best bound |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `TEST_CASCADE_001` | `cp_sat` | OPTIMAL | PASSED | 8.729 | 4 | 40,000,000 | 960,000,000 | 1,800,000 | 1,800,000 |
+| `TEST_CASCADE_001` | `B1_smallest_occupied_first` | FEASIBLE | PASSED | 0.077 | 4 | 40,000,000 | 960,000,000 | 1,800,000 | — |
+| `TEST_CASCADE_001` | `B2_largest_net_capacity_first` | FEASIBLE | PASSED | 0.059 | 4 | 40,000,000 | 960,000,000 | 1,800,000 | — |
+| `TEST_CASCADE_001` | `B3_lowest_cost_first` | FEASIBLE | PASSED | 0.069 | 4 | 40,000,000 | 960,000,000 | 1,800,000 | — |
+| `TEST_CASCADE_001` | `B4_earliest_completion_first` | FEASIBLE | PASSED | 0.064 | 4 | 40,000,000 | 960,000,000 | 1,800,000 | — |
+| `TEST_FINANCE_001` | `cp_sat` | OPTIMAL | PASSED | 3.218 | 3 | 100,000,000 | 20,000,000 | 857,142 | 857,142 |
+| `TEST_FINANCE_001` | `B1_smallest_occupied_first` | HEURISTIC_DEADLOCK | NOT_APPLICABLE | 0.055 | — | — | — | — | — |
+| `TEST_FINANCE_001` | `B2_largest_net_capacity_first` | HEURISTIC_DEADLOCK | NOT_APPLICABLE | 0.048 | — | — | — | — | — |
+| `TEST_FINANCE_001` | `B3_lowest_cost_first` | FEASIBLE | PASSED | 0.026 | 3 | 100,000,000 | 20,000,000 | 857,142 | — |
+| `TEST_FINANCE_001` | `B4_earliest_completion_first` | FEASIBLE | PASSED | 0.030 | 3 | 100,000,000 | 20,000,000 | 857,142 | — |
+| `TEST_CREW_001` | `cp_sat` | OPTIMAL | PASSED | 6.135 | 6 | 50,000,000 | 450,000,000 | 1,285,713 | 1,285,713 |
+| `TEST_CREW_001` | `B1_smallest_occupied_first` | FEASIBLE | PASSED | 0.066 | 7 | 50,000,000 | 450,000,000 | 1,714,284 | — |
+| `TEST_CREW_001` | `B2_largest_net_capacity_first` | FEASIBLE | PASSED | 0.060 | 7 | 50,000,000 | 450,000,000 | 1,714,284 | — |
+| `TEST_CREW_001` | `B3_lowest_cost_first` | FEASIBLE | PASSED | 0.053 | 7 | 50,000,000 | 450,000,000 | 1,714,284 | — |
+| `TEST_CREW_001` | `B4_earliest_completion_first` | FEASIBLE | PASSED | 0.049 | 7 | 50,000,000 | 450,000,000 | 1,714,284 | — |
+| `TEST_COMPAT_001` | `cp_sat` | OPTIMAL | PASSED | 2.144 | 2 | 40,000,000 | 60,000,000 | 1,000,000 | 1,000,000 |
+| `TEST_COMPAT_001` | `B1_smallest_occupied_first` | FEASIBLE | PASSED | 0.033 | 2 | 40,000,000 | 60,000,000 | 1,000,000 | — |
+| `TEST_COMPAT_001` | `B2_largest_net_capacity_first` | FEASIBLE | PASSED | 0.026 | 2 | 40,000,000 | 60,000,000 | 1,000,000 | — |
+| `TEST_COMPAT_001` | `B3_lowest_cost_first` | FEASIBLE | PASSED | 0.024 | 2 | 40,000,000 | 60,000,000 | 1,000,000 | — |
+| `TEST_COMPAT_001` | `B4_earliest_completion_first` | FEASIBLE | PASSED | 0.031 | 2 | 40,000,000 | 60,000,000 | 1,000,000 | — |
 
-> These datasets ([benchmark_10.json](../data/synthetic/benchmark_10.json), [benchmark_25.json](../data/synthetic/benchmark_25.json)) are seeded synthetic stress tests and are **not** statistically representative of Dharavi demographics or construction prices.
+### Seeded synthetic instances
 
-| Instance | Algorithm | Status | Runtime (ms) | Makespan | Total Cost (INR) | Min Cash (INR) | Livelihood Penalty | Objective | Best Bound | Failure / Notes |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|
-| `SYNTH_BENCH_10_S42` | `cp_sat` | `FEASIBLE` | 10,034.457 | 18 | 501,000,000 | 2,000,000 | 31 | 4,506,747.0 | 1,771,522.0 | Reached the 10 s search limit |
-| `SYNTH_BENCH_10_S42` | `B1_smallest_occupied_first` | `HORIZON_EXHAUSTED` | 0.477 | — | — | — | — | — | — | B009 remaining |
-| `SYNTH_BENCH_10_S42` | `B2_largest_net_capacity_first` | `HORIZON_EXHAUSTED` | 0.532 | — | — | — | — | — | — | B002, B004, and B009 remaining |
-| `SYNTH_BENCH_10_S42` | `B3_lowest_cost_first` | `HORIZON_EXHAUSTED` | 0.436 | — | — | — | — | — | — | B002 and B008 remaining |
-| `SYNTH_BENCH_10_S42` | `B4_earliest_completion_first` | `HEURISTIC_DEADLOCK` | 0.452 | — | — | — | — | — | — | Period 17, B007 remaining |
-| `SYNTH_BENCH_25_S101` | `cp_sat` | `FEASIBLE` | 10,320.751 | 28 | 1,379,000,000 | 4,040,000 | 46 | 4,566,332.0 | 1,423,562.0 | Reached the 10 s search limit |
-| `SYNTH_BENCH_25_S101` | `B1_smallest_occupied_first` | `FEASIBLE` | 1.706 | 24 | 1,470,000,000 | 40,000 | 96 | 6,680,541.0 | — | — |
-| `SYNTH_BENCH_25_S101` | `B2_largest_net_capacity_first` | `FEASIBLE` | 1.238 | 22 | 1,463,000,000 | 40,000 | 89 | 6,150,009.0 | — | — |
-| `SYNTH_BENCH_25_S101` | `B3_lowest_cost_first` | `FEASIBLE` | 0.957 | 21 | 1,294,000,000 | 1,040,000 | 125 | 4,929,229.0 | — | — |
-| `SYNTH_BENCH_25_S101` | `B4_earliest_completion_first` | `FEASIBLE` | 1.676 | 26 | 1,610,000,000 | 1,040,000 | 71 | 7,971,538.0 | — | — |
+| Instance | Algorithm | Status | Replay | Runtime (ms) | Makespan | Cost (INR) | Min cash (INR) | Objective | Best bound |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `SYNTH_BENCH_10_S42` | `cp_sat` | FEASIBLE | PASSED | 10,031.095 | 18 | 501,000,000 | 2,000,000 | 4,506,747 | 1,800,408 |
+| `SYNTH_BENCH_10_S42` | `B1_smallest_occupied_first` | HORIZON_EXHAUSTED | NOT_APPLICABLE | 0.446 | — | — | — | — | — |
+| `SYNTH_BENCH_10_S42` | `B2_largest_net_capacity_first` | HORIZON_EXHAUSTED | NOT_APPLICABLE | 0.292 | — | — | — | — | — |
+| `SYNTH_BENCH_10_S42` | `B3_lowest_cost_first` | HORIZON_EXHAUSTED | NOT_APPLICABLE | 0.181 | — | — | — | — | — |
+| `SYNTH_BENCH_10_S42` | `B4_earliest_completion_first` | HEURISTIC_DEADLOCK | NOT_APPLICABLE | 0.191 | — | — | — | — | — |
+| `SYNTH_BENCH_25_S101` | `cp_sat` | FEASIBLE | PASSED | 10,149.159 | 23 | 1,370,000,000 | 2,040,000 | 3,823,562 | 1,543,562 |
+| `SYNTH_BENCH_25_S101` | `B1_smallest_occupied_first` | FEASIBLE | PASSED | 0.900 | 24 | 1,470,000,000 | 40,000 | 6,680,541 | — |
+| `SYNTH_BENCH_25_S101` | `B2_largest_net_capacity_first` | FEASIBLE | PASSED | 1.035 | 22 | 1,463,000,000 | 40,000 | 6,150,009 | — |
+| `SYNTH_BENCH_25_S101` | `B3_lowest_cost_first` | FEASIBLE | PASSED | 0.638 | 21 | 1,294,000,000 | 1,040,000 | 4,929,229 | — |
+| `SYNTH_BENCH_25_S101` | `B4_earliest_completion_first` | FEASIBLE | PASSED | 0.722 | 26 | 1,610,000,000 | 1,040,000 | 7,971,538 | — |
+
+Final cash, livelihood penalties, scenario hashes, and failure reasons are in the raw results.
 
 ---
 

@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.0",
+  "scenario_id": "TEST_FINANCE_001",
+  "name": "Financial deadlock fixture",
+  "dataset_kind": "synthetic",
+  "currency": "INR",
+  "period_months": 6,
+  "horizon_periods": 8,
+  "initial_capital_inr": 60000000,
+  "max_parallel_crews": 1,
+  "starter_housing": {
+    "standard": 3,
+    "accessible": 0,
+    "livelihood": 0
+  },
+  "finance_policy": {
+    "construction_payment": "upfront",
+    "sale_revenue_lag_periods": 1
+  },
+  "blocks": [
+    {
+      "block_id": "A",
+      "geometry_id": null,
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 2,
+        "accessible": 0,
+        "livelihood": 0
+      },
+      "provenance_ref": "SYNTHETIC_001",
+      "configurations": [
+        {
+          "configuration_id": "A1",
+          "duration_periods": 1,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 10,
+            "accessible": 0,
+            "livelihood": 0
+          },
+          "total_cost_inr": 60000000,
+          "sale_revenue_inr": 0,
+          "livelihood_penalty": 0,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTHETIC_001"
+        }
+      ]
+    },
+    {
+      "block_id": "B",
+      "geometry_id": null,
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 3,
+        "accessible": 0,
+        "livelihood": 0
+      },
+      "provenance_ref": "SYNTHETIC_001",
+      "configurations": [
+        {
+          "configuration_id": "B1",
+          "duration_periods": 1,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 5,
+            "accessible": 0,
+            "livelihood": 0
+          },
+          "total_cost_inr": 40000000,
+          "sale_revenue_inr": 60000000,
+          "livelihood_penalty": 0,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "SYNTHETIC_001"
+        }
+      ]
+    }
+  ],
+  "provenance": [
+    {
+      "id": "SYNTHETIC_001",
+      "category": "synthetic",
+      "source_name": "PUNARNIRMAN Optimizer Test Fixture",
+      "source_url": null,
+      "dataset_version": "1.0",
+      "acquisition_date": null,
+      "retrieved_at": null,
+      "license": null,
+      "method": "Manually constructed counterexample",
+      "limitations": [
+        "Synthetic fixture for mathematical and regression verification"
+      ]
+    }
+  ]
+}

@@ -2,12 +2,13 @@
 
 Layout
 ------
-- ``database.py``       SQLite connection, schema v1, explicit transactions.
+- ``database.py``       SQLite connection, schema migration, explicit transactions.
 - ``models.py``         domain records, job lifecycle, error types.
 - ``object_storage.py`` adapter interface, stable keys, local/S3 implementations.
 - ``local_storage.py``  local filesystem adapter (development, tests, CI).
 - ``s3_storage.py``     private-bucket S3 adapter (IAM roles, presigned URLs).
 - ``repositories/``     scenario, job and result repositories.
+- ``job_work.py``       immutable job inputs, queue dispatch and attempt leases.
 
 Lifecycle note
 --------------

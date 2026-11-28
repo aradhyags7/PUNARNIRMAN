@@ -28,7 +28,7 @@ class TestValidSchedulesAccepted:
         assert not _failed_ids(report)
         assert report.discrepancies == []
         assert report.solver_claimed_status is SolverStatus.OPTIMAL
-        assert len(report.period_states) == 6
+        assert len(report.period_states) == valid_scenario.horizon_periods + 1
 
     def test_multi_phase_sequential(self):
         scenario = make_scenario(
@@ -72,14 +72,17 @@ class TestValidSchedulesAccepted:
         report = verify_schedule(scenario, result, "PLAN_PAR")
         assert report.verdict is VerificationVerdict.ACCEPTED
 
-    def test_revenue_after_horizon_valid(self):
+    def test_revenue_due_at_terminal_period_contributes_to_final_cash(self):
         scenario = make_scenario(
             blocks=[make_block(configurations=[make_config(duration_periods=5)])]
         )
         result = make_result([make_item(start_period=0, completion_period=5)])
         report = verify_schedule(scenario, result, "PLAN_PEND")
         assert report.verdict is VerificationVerdict.ACCEPTED
-        assert report.financial_summary.pending_revenue_after_horizon_inr == 57_000_000
+        assert report.financial_summary.pending_revenue_after_horizon_inr == 0
+        assert report.financial_summary.realized_revenue_within_horizon_inr == 57_000_000
+        assert report.financial_summary.final_cash_balance_inr == 117_000_000
+        assert report.period_states[-1].cash_balance_inr == 117_000_000
 
     def test_zero_lag_valid(self):
         scenario = make_scenario(sale_revenue_lag_periods=0)

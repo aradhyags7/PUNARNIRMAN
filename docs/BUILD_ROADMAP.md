@@ -14,10 +14,10 @@
 | 3 | Financial engine | ✅ Done | commit `3856483` |
 | 4 | Independent verification engine | ✅ Done | commit `5613ae6` |
 | 5 | Persistence and storage | ✅ Done | `backend/app/storage/` + `docs/STORAGE.md`; 103 tests |
-| 6 | FastAPI backend | ⏳ Next | `backend/app/api/` is a placeholder |
-| 7 | Worker and queue architecture | ⏳ Planned | `backend/app/workers/` is a placeholder |
-| 8 | AWS deployment | ⏳ Planned | `infra/` scaffolded, no deploy artifacts yet |
-| 9 | Integration and competition-readiness | ⏳ Planned | — |
+| 6 | FastAPI backend | ✅ Implemented | Versioned scenario, job, verified plan, replan, and benchmark routes |
+| 7 | Worker and queue architecture | ✅ Implemented | SQLite polling, SQS adapter, lease recovery, and immutable result publication |
+| 8 | AWS deployment | ⏳ Prepared | Docker Compose, EC2/SQS/S3/CloudFront template, deployment guide |
+| 9 | Integration and competition-readiness | 🔄 In progress | Backend smoke test available. Frontend, Dharavi inputs, and live AWS smoke test remain |
 
 Legend: ✅ done · 🔄 in progress · ⏳ planned · ⛔ blocked
 
@@ -74,44 +74,23 @@ SQLite, job lifecycle, dataset storage and result storage.
 
 ---
 
-## Upcoming
-
 ### Phase 6 — FastAPI backend
 
-Scenario submission, job retrieval, result retrieval and health endpoints.
-
-- [ ] App factory + settings/config
-- [ ] `POST /scenarios` (submit → job)
-- [ ] `GET /jobs/{id}`, `GET /jobs/{id}/result`
-- [ ] `GET /health`
-- [ ] Error envelope per `ErrorResponse`; contract-shaped responses
-- [ ] Tests in `backend/tests/api/`
+The API implements the `/api/v1` scenario, optimization, job, verified plan, replan, and benchmark endpoints. Public limits cover the request body, active jobs, solver time, scenario size, and allowed overrides.
 
 ### Phase 7 — Worker and queue architecture
 
-Local queue adapter, SQS adapter, retries and idempotency.
-
-- [ ] Queue interface with local + SQS adapters
-- [ ] Worker loop: claim → run → persist → ack
-- [ ] Retry/backoff policy and dead-letter handling
-- [ ] Idempotency keys so duplicate deliveries cannot double-write
-- [ ] Graceful shutdown / visibility-timeout behavior
+The worker runs the same solve-and-verify flow in both modes. SQLite protects the input snapshot, attempt lease, outbox, and terminal result reference. Integration tests cover SQS redelivery, failed publication, and expired attempts. Replans are checked against original commitments and revised expenditures.
 
 ### Phase 8 — AWS deployment
 
-S3, CloudFront, worker deployment, configuration and security.
-
-- [ ] S3 buckets (datasets, results, static frontend) + lifecycle rules
-- [ ] CloudFront distribution for frontend/API edge
-- [ ] Worker deployment target (ECS/Lambda — decide) + scaling
-- [ ] Config/secrets handling, least-privilege IAM in `infra/iam/`
-- [ ] Deploy scripts and environment matrix
+The [AWS guide](AWS_BUILD_SUMMARY.md) documents the single-host EC2 deployment and CloudFormation stack. Live provisioning and cloud verification require an approved account, budget, and the integrated frontend build.
 
 ### Phase 9 — Integration and competition-readiness
 
 End-to-end tests, deployment verification, smoke tests and documentation.
 
-- [ ] E2E: submit scenario → queue → worker → result → verification report
+- [x] Backend E2E: submit scenario → queue → worker → result → verification report
 - [ ] Deployed-environment smoke tests
 - [ ] Deployment verification checklist
 - [ ] Demo script + updated README/docs
@@ -126,15 +105,11 @@ Prompts arrive in order; each is logged here and mapped to a phase.
 |---|---|---|---|
 | 2026-11-29 | — | Recap of built phases 2–4 and planned phases 5–9; "keep a track of this" | This roadmap created |
 | 2026-11-29 | 5 | Implement the persistence and storage layer (SQLite, lifecycle, idempotency, local/S3 adapters); no AWS provisioning | Done — `backend/app/storage/`, 103 tests, `docs/STORAGE.md` |
-| _pending_ | 6 | _next prompt (FastAPI backend)_ | — |
+| 2026-11-29 | 6–8 | Build Shrikar's remaining backend and AWS artifacts on the integration branch | API, worker, independent replan replay, and deployment template |
 
 ---
 
 ## Open decisions (to resolve as prompts arrive)
 
-- Worker compute target: ECS Fargate vs Lambda (affects Phase 7/8 design).
-- Production database: SQLite is implemented and confirmed for local/dev; a
-  managed Postgres decision remains open for multi-worker AWS deployment. The
-  repository boundary keeps it replaceable.
-- Whether CloudFront fronts the API, the static frontend, or both.
-- Auth model for the competition build (none / API key / Cognito).
+- Approved AWS account, budget, and deployment region.
+- Geographic scenario publication and location of the integrated frontend build.

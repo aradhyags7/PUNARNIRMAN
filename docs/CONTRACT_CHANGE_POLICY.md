@@ -59,11 +59,11 @@ All models use `extra="forbid"`. Consequence: **a consumer sending an unknown fi
 
 These are documented in the audit §15 and must be settled by the named owners **before** any schema change papers over them:
 
-1. **Preset enum** — frontend sends `'cost' | 'time'`; the frozen contract only accepts `'economic' | 'accelerated' | 'balanced'`. `app.schemas` uses the optimizer's `PresetName` (source of truth). Reconciliation options: change the frontend select values (Mayur) or alias-map in the API layer (Shrikar + Mayur + Aradhya). **Unresolved.**
+1. **Preset enum** — the API normalizes the frontend's `cost` and `time` aliases at ingress. The shared contract and persisted presets retain the optimizer's canonical values.
 2. **Satellite metadata filename** — frontend fetches `satellite_metadata.json`; Harsh writes `satellite_rgb.metadata.json`. **Unresolved** (Harsh + Mayur).
 3. **`diagnostics` union looseness** — `ScheduleResult.diagnostics` is `DiagnosticsResult | dict | None` per the frozen contract; downstream consumers must tolerate all three forms. **Accepted as-is**; do not "fix" the mirror.
-4. **Job linkage for replan** — the API must map `plan_id → (scenario, previous ScheduleResult)`; no linkage schema exists. Backend-internal concern (Shrikar), no wire change.
-5. **`queue_mode` value** — `HealthResponse.queue_mode` is required but its value is UNRESOLVED (in-process vs arq/celery+Redis vs AWS SQS; audit §16 item 1). The API phase must decide and document the value before the demo.
+4. **Job linkage for replan** — the API loads the accepted parent result and its persisted input snapshot. The child job also stores the disruption.
+5. **`queue_mode` value** — the health response reports `local` for the durable SQLite queue and `sqs` for the AWS transport.
 
 ---
 

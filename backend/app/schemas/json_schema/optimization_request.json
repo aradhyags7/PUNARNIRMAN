@@ -29,34 +29,60 @@
     },
     "ScenarioOverrides": {
       "additionalProperties": false,
-      "description": "User override values for ``POST /optimize`` (frontend App.tsx controls).\n\nOnly the protective bound MAX_HORIZON_PERIODS from the optimizer contract\n(Section 10.1) is applied here so the API fails fast on values the solver\nwould refuse; merge semantics against the stored scenario are UNRESOLVED.",
+      "description": "User override values for ``POST /optimize`` (frontend App.tsx controls).\n\nOnly the protective bound MAX_HORIZON_PERIODS from the optimizer contract\n(Section 10.1) is applied here. Omitted fields keep their scenario values.",
       "properties": {
         "horizon_periods": {
-          "exclusiveMinimum": 0,
-          "maximum": 32,
-          "title": "Horizon Periods",
-          "type": "integer"
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 32,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Horizon Periods"
         },
         "initial_capital_inr": {
-          "minimum": 0,
-          "title": "Initial Capital Inr",
-          "type": "integer"
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial Capital Inr"
         },
         "max_parallel_crews": {
-          "exclusiveMinimum": 0,
-          "title": "Max Parallel Crews",
-          "type": "integer"
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Parallel Crews"
         },
         "starter_housing": {
-          "$ref": "#/$defs/HousingCounts"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HousingCounts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
-      "required": [
-        "initial_capital_inr",
-        "max_parallel_crews",
-        "starter_housing",
-        "horizon_periods"
-      ],
       "title": "ScenarioOverrides",
       "type": "object"
     }

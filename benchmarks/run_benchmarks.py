@@ -24,6 +24,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from app.optimizer import Scenario, ScheduleResult, SolverStatus, run_baseline, solve
 from app.optimizer.extraction import summarize_schedule_economics
+from app.verification import verify_schedule as verify_candidate
 from backend.tests.optimizer.fixtures import (
     fixture_a_housing_cascade,
     fixture_b_financial_deadlock,
@@ -116,6 +117,9 @@ def main(verify_schedule: VerifySchedule | None = None) -> int:
     time_limit = 10.0
     seed = 42
     workers = 1  # Single-worker deterministic runs for reproducible comparison
+    if verify_schedule is None:
+        def verify_schedule(scenario: Scenario, result: ScheduleResult) -> VerificationOutcome:
+            return verify_candidate(scenario, result, plan_id=f"benchmark_{scenario.scenario_id}")
 
     for sc in scenarios:
         sc_hash = scenario_sha256(sc)

@@ -222,11 +222,32 @@
       ],
       "title": "SolverStatus",
       "type": "string"
+    },
+    "VerificationVerdict": {
+      "description": "Outcome of independent event-replay verification (mathematical_model.md \u00a75).",
+      "enum": [
+        "ACCEPTED",
+        "REJECTED"
+      ],
+      "title": "VerificationVerdict",
+      "type": "string"
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
+    "best_objective_bound": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Best Objective Bound"
+    },
     "job_id": {
       "minLength": 1,
       "title": "Job Id",
@@ -234,6 +255,31 @@
     },
     "metrics": {
       "$ref": "#/$defs/PlanMetrics"
+    },
+    "objective_gap": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Objective Gap"
+    },
+    "objective_value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Objective Value"
     },
     "parent_plan_id": {
       "anyOf": [
@@ -270,6 +316,19 @@
       "title": "Preset",
       "type": "string"
     },
+    "scenario_hash": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Scenario Hash"
+    },
     "scenario_id": {
       "minLength": 1,
       "title": "Scenario Id",
@@ -288,8 +347,32 @@
       "title": "Schema Version",
       "type": "string"
     },
+    "solver_runtime_ms": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Solver Runtime Ms"
+    },
     "solver_status": {
       "$ref": "#/$defs/SolverStatus"
+    },
+    "verification_status": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/VerificationVerdict"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

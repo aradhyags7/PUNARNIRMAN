@@ -305,7 +305,7 @@ class JobRepository:
     def complete(
         self,
         job_id: str,
-        plan_id: str,
+        plan_id: str | None,
         *,
         solver_status: SolverStatus | str,
         attempt: int | None = None,
@@ -315,7 +315,6 @@ class JobRepository:
         Repeating the exact same completion is idempotent; completing a job
         with a different plan is rejected because COMPLETED is immutable.
         """
-        plan_id = self._require_text(plan_id, "plan_id")
         try:
             solver = (
                 solver_status
@@ -324,6 +323,11 @@ class JobRepository:
             )
         except ValueError as exc:
             raise ValueError(f"invalid solver_status: {solver_status!r}") from exc
+        if plan_id is None:
+            if solver not in (SolverStatus.INFEASIBLE, SolverStatus.UNKNOWN):
+                raise ValueError("Only an inconclusive or infeasible solve can complete without a plan")
+        else:
+            plan_id = self._require_text(plan_id, "plan_id")
         self._validate_attempt(attempt)
 
         with self._db.transaction() as conn:

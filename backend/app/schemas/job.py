@@ -23,9 +23,8 @@ class OptimizationJob(BaseContractModel):
 
     @model_validator(mode="after")
     def _succeeded_job_has_plan(self) -> "OptimizationJob":
-        # Frontend behavior (App.tsx): a SUCCEEDED job without plan_id is
-        # treated as a failed job. Enforce the invariant at the contract.
-        if self.status is JobStatus.SUCCEEDED and not self.plan_id:
+        no_candidate = self.solver_status in (SolverStatus.INFEASIBLE, SolverStatus.UNKNOWN)
+        if self.status is JobStatus.SUCCEEDED and not self.plan_id and not no_candidate:
             raise ValueError("SUCCEEDED job must carry a plan_id")
         return self
 

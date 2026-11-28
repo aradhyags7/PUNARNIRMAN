@@ -3,7 +3,7 @@
     {
       "file": "error_response.json",
       "name": "ErrorResponse",
-      "sha256": "a773687230601c0a1351aa2ffb5699f7282ef3eea3b013c056646a6aaa48bec2"
+      "sha256": "8462db4ed4e5cafebbfc4b147157c2c0db8c597e71bcc4f5b8b87d1206f32a94"
     },
     {
       "file": "financial_verification_summary.json",
@@ -28,7 +28,7 @@
     {
       "file": "optimization_request.json",
       "name": "OptimizationRequest",
-      "sha256": "65c711cbf53f69d764796bf16157b75e190e78ac5e304f9e497e57db968c2c4a"
+      "sha256": "5043483b42253847e5deb8229c57cc63aef002f45031cddc54276ce39ffc5544"
     },
     {
       "file": "period_state.json",
@@ -43,7 +43,7 @@
     {
       "file": "plan_result.json",
       "name": "PlanResult",
-      "sha256": "4cde63ee3571b8717f7849052ce72bdecf86f45a18ebbed3c036038c1ee349b9"
+      "sha256": "ffa50a91dd841f96d7685100b9844053089a72dd350537cd6ed7872c7bc2672b"
     },
     {
       "file": "replan_request.json",

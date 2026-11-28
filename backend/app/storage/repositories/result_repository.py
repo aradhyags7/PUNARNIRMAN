@@ -42,6 +42,7 @@ from ..models import (
     ResultConsistencyError,
     ResultNotFoundError,
     ResultRecord,
+    StaleAttemptError,
     StorageError,
     utc_now_iso,
 )
@@ -79,11 +80,14 @@ class ResultRepository:
         schedule: ScheduleResult | Mapping[str, Any] | Any,
         verification: VerificationReport | Mapping[str, Any] | Any,
         financial_report: Any | None = None,
+        attempt: int | None = None,
     ) -> tuple[ResultRecord, bool]:
-        """Persist a verified result idempotently; returns ``(record, created)``."""
+        """Persist a result idempotently, finalizing the job atomically when attempt is supplied."""
         plan_model = self._coerce(PlanResult, plan)
         schedule_model = self._coerce(ScheduleResult, schedule)
         verification_model = self._coerce(VerificationReport, verification)
+        if attempt is not None and not verification_model.verified:
+            raise ResultConsistencyError("Only independently accepted results can complete a job with a plan")
         self._validate_consistency(
             job_id=job_id,
             plan=plan_model,
@@ -136,6 +140,8 @@ class ResultRepository:
             )
 
         job = self._jobs.get_required(job_id)
+        if attempt is not None and (job.attempts != attempt or job.status is not JobState.VERIFYING):
+            raise StaleAttemptError(f"job {job_id!r} is no longer verifying attempt {attempt}")
         if job.status not in (JobState.VERIFYING, JobState.COMPLETED):
             raise InvalidTransitionError(
                 f"results can only be saved while a job is VERIFYING or "
@@ -188,6 +194,10 @@ class ResultRepository:
 
         try:
             with self._db.transaction() as conn:
+                if attempt is not None:
+                    current = self._jobs.get_required(job_id)
+                    if current.attempts != attempt or current.status is not JobState.VERIFYING:
+                        raise StaleAttemptError(f"job {job_id!r} is no longer verifying attempt {attempt}")
                 row = conn.execute(
                     "SELECT * FROM results WHERE job_id = ?", (job_id,)
                 ).fetchone()
@@ -231,6 +241,11 @@ class ResultRepository:
                         now,
                     ),
                 )
+                if attempt is not None:
+                    self._jobs.complete(
+                        job_id, plan_model.plan_id, solver_status=plan_model.solver_status, attempt=attempt
+                    )
+                    conn.execute("UPDATE job_requests SET lease_expires_at = NULL WHERE job_id = ?", (job_id,))
         except sqlite3.IntegrityError as exc:
             existing = self.get(job_id)
             if existing is not None:

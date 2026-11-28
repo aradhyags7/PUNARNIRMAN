@@ -2,9 +2,8 @@
 
 ``OptimizationRequest`` + ``ScenarioOverrides`` are the exact body the
 frontend submits to ``POST /api/v1/optimize`` (Mayur's ``frontend/src/App.tsx``):
-``{scenario_id, preset, overrides: {...}}``. The MERGE semantics of overrides
-into the stored scenario are an open team decision (audit §15 item 5) — this
-module only defines and validates the wire DTO.
+``{scenario_id, preset, overrides: {...}}``. The planning service merges
+allowed overrides into an immutable per-job snapshot.
 
 ``CostIncreaseDisruption`` and ``ReplanRequest`` are exact mirrors of
 Aradhya's ``app/optimizer/contracts.py`` (schema 1.0) and match the frontend's
@@ -26,14 +25,13 @@ class ScenarioOverrides(BaseContractModel):
     """User override values for ``POST /optimize`` (frontend App.tsx controls).
 
     Only the protective bound MAX_HORIZON_PERIODS from the optimizer contract
-    (Section 10.1) is applied here so the API fails fast on values the solver
-    would refuse; merge semantics against the stored scenario are UNRESOLVED.
+    (Section 10.1) is applied here. Omitted fields keep their scenario values.
     """
 
-    initial_capital_inr: int = Field(ge=0)
-    max_parallel_crews: int = Field(gt=0)
-    starter_housing: HousingCounts
-    horizon_periods: int = Field(gt=0, le=MAX_HORIZON_PERIODS)
+    initial_capital_inr: int | None = Field(default=None, ge=0)
+    max_parallel_crews: int | None = Field(default=None, gt=0)
+    starter_housing: HousingCounts | None = None
+    horizon_periods: int | None = Field(default=None, gt=0, le=MAX_HORIZON_PERIODS)
 
 
 class OptimizationRequest(BaseContractModel):

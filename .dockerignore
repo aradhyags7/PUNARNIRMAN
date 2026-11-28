@@ -1,0 +1,13 @@
+**
+!backend/
+!backend/app/
+!backend/app/**
+!backend/requirements.txt
+!backend/requirements-lock.txt
+!data/
+!data/synthetic/
+!data/synthetic/**
+!benchmarks/
+!benchmarks/results/
+!benchmarks/results/results.json
+**/__pycache__/

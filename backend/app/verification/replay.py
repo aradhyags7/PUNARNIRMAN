@@ -45,7 +45,7 @@ def replay_schedule(
 
 
 def replay_events(
-    scenario: Scenario | dict, events: list[ScheduleEvent]
+    scenario: Scenario | dict, events: list[ScheduleEvent], *, include_terminal: bool = False
 ) -> list[PeriodState]:
     """Replay an event stream into per-period states (§5 step 9 per period)."""
     scenario = coerce_scenario(scenario)
@@ -66,7 +66,7 @@ def replay_events(
 
     states: list[PeriodState] = []
     opening = 0
-    for t in range(horizon):
+    for t in range(horizon + int(include_terminal)):
         inflow = scenario.initial_capital_inr if t == 0 else 0
         expenditure = 0
         received = 0

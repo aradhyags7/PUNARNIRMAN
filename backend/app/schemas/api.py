@@ -3,8 +3,7 @@
 Exact shapes of Mayur's ``frontend/src/services/api.ts`` and App.tsx:
 
 - ``GET /api/v1/health``       -> HealthResponse (demo script requires a real
-  ``queue_mode`` value; the queue technology is UNRESOLVED — see the audit
-  §16 item 1 and docs/CONTRACT_CHANGE_POLICY.md)
+  ``queue_mode`` value, either SQLite polling or SQS)
 - ``GET /api/v1/scenarios``    -> list[ScenarioSummary]
 - error envelope (ApiError)   -> ``{"error": {"message": ...}}``
 """
@@ -20,8 +19,7 @@ from .enums import DatasetKind
 class HealthResponse(BaseContractModel):
     status: str = "ok"
     schema_version: str = SCHEMA_VERSION
-    # Required with no default: the API phase must state the queue mode
-    # explicitly instead of silently hard-coding the unresolved decision.
+    # Required so a caller identifies the configured transport.
     queue_mode: str
 
 
@@ -33,6 +31,7 @@ class ScenarioSummary(BaseContractModel):
 
 class ErrorDetail(BaseContractModel):
     message: str = Field(min_length=1)
+    code: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ErrorResponse(BaseContractModel):

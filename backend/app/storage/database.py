@@ -25,32 +25,10 @@ from typing import Any, Iterator, Sequence
 
 from .models import StorageError
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 """Current schema version stored in ``PRAGMA user_version``."""
 
-_SCHEMA_SQL = """
-CREATE TABLE IF NOT EXISTS datasets (
-    dataset_id       TEXT PRIMARY KEY,
-    kind             TEXT NOT NULL,
-    object_key       TEXT NOT NULL UNIQUE,
-    content_sha256   TEXT NOT NULL,
-    size_bytes       INTEGER NOT NULL CHECK (size_bytes >= 0),
-    metadata_json    TEXT,
-    created_at       TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS scenarios (
-    scenario_id      TEXT PRIMARY KEY,
-    name             TEXT NOT NULL,
-    dataset_kind     TEXT,
-    schema_version   TEXT NOT NULL,
-    content_json     TEXT NOT NULL,
-    content_sha256   TEXT NOT NULL,
-    dataset_id       TEXT REFERENCES datasets(dataset_id) ON DELETE RESTRICT,
-    created_at       TEXT NOT NULL,
-    updated_at       TEXT NOT NULL
-);
-
+_JOBS_SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
     job_id           TEXT PRIMARY KEY,
     scenario_id      TEXT NOT NULL REFERENCES scenarios(scenario_id) ON DELETE RESTRICT,
@@ -76,9 +54,48 @@ CREATE TABLE IF NOT EXISTS jobs (
     finished_at      TEXT,
     CHECK (attempts <= max_attempts),
     CHECK (status <> 'PENDING' OR attempts = 0),
-    CHECK (status <> 'COMPLETED' OR plan_id IS NOT NULL),
     CHECK (status <> 'COMPLETED' OR solver_status IS NOT NULL),
+    CHECK (status <> 'COMPLETED' OR plan_id IS NOT NULL
+           OR solver_status IN ('INFEASIBLE', 'UNKNOWN')),
     CHECK (status <> 'FAILED' OR error_message IS NOT NULL)
+);
+"""
+
+_SCHEMA_SQL = f"""
+CREATE TABLE IF NOT EXISTS datasets (
+    dataset_id       TEXT PRIMARY KEY,
+    kind             TEXT NOT NULL,
+    object_key       TEXT NOT NULL UNIQUE,
+    content_sha256   TEXT NOT NULL,
+    size_bytes       INTEGER NOT NULL CHECK (size_bytes >= 0),
+    metadata_json    TEXT,
+    created_at       TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS scenarios (
+    scenario_id      TEXT PRIMARY KEY,
+    name             TEXT NOT NULL,
+    dataset_kind     TEXT,
+    schema_version   TEXT NOT NULL,
+    content_json     TEXT NOT NULL,
+    content_sha256   TEXT NOT NULL,
+    dataset_id       TEXT REFERENCES datasets(dataset_id) ON DELETE RESTRICT,
+    created_at       TEXT NOT NULL,
+    updated_at       TEXT NOT NULL
+);
+
+{_JOBS_SCHEMA}
+
+CREATE TABLE IF NOT EXISTS job_requests (
+    job_id            TEXT PRIMARY KEY REFERENCES jobs(job_id) ON DELETE CASCADE,
+    scenario_json     TEXT NOT NULL,
+    scenario_hash     TEXT NOT NULL,
+    replan_json       TEXT,
+    available_at      TEXT NOT NULL,
+    published_at      TEXT,
+    lease_expires_at  TEXT,
+    outcome_json      TEXT,
+    verification_json TEXT
 );
 
 CREATE TABLE IF NOT EXISTS results (
@@ -115,6 +132,10 @@ CREATE INDEX IF NOT EXISTS idx_jobs_scenario_created
     ON jobs (scenario_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_jobs_plan
     ON jobs (plan_id);
+CREATE INDEX IF NOT EXISTS idx_job_requests_available
+    ON job_requests (available_at, published_at);
+CREATE INDEX IF NOT EXISTS idx_job_requests_lease
+    ON job_requests (lease_expires_at) WHERE lease_expires_at IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_results_scenario_created
     ON results (scenario_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_results_verification
@@ -184,19 +205,34 @@ class Database:
     # -- schema -----------------------------------------------------------
 
     def initialize(self) -> None:
-        """Create/verify schema v1. Idempotent; cannot run inside a transaction."""
+        """Initialize or migrate the schema under SQLite's cross-process write lock."""
         with self._lock:
             if self._depth:
                 raise StorageError("initialize() cannot run inside a transaction")
-            current = int(self._conn.execute("PRAGMA user_version").fetchone()[0])
-            if current > SCHEMA_VERSION:
-                raise StorageError(
-                    f"database schema version {current} is newer than supported "
-                    f"version {SCHEMA_VERSION}"
-                )
-            self._conn.executescript(_SCHEMA_SQL)
-            if current != SCHEMA_VERSION:
-                self._conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+            # The v1 migration replaces the jobs table and preserves its children.
+            # SQLite requires foreign_keys to be changed outside a transaction.
+            self._conn.execute("PRAGMA foreign_keys = OFF")
+            try:
+                with self.transaction() as conn:
+                    current = int(conn.execute("PRAGMA user_version").fetchone()[0])
+                    if current > SCHEMA_VERSION:
+                        raise StorageError(
+                            f"database schema version {current} is newer than supported "
+                            f"version {SCHEMA_VERSION}"
+                        )
+                    if current == 1:
+                        conn.execute(_JOBS_SCHEMA.replace("IF NOT EXISTS jobs", "jobs_v2", 1))
+                        conn.execute("INSERT INTO jobs_v2 SELECT * FROM jobs")
+                        conn.execute("DROP TABLE jobs")
+                        conn.execute("ALTER TABLE jobs_v2 RENAME TO jobs")
+                    for statement in _SCHEMA_SQL.split(";"):
+                        if statement.strip():
+                            conn.execute(statement)
+                    if current == 1 and conn.execute("PRAGMA foreign_key_check").fetchone():
+                        raise StorageError("Storage migration would violate foreign keys")
+                    conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+            finally:
+                self._conn.execute("PRAGMA foreign_keys = ON")
             self._initialized = True
 
     def ensure_initialized(self) -> None:

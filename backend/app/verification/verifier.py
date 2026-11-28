@@ -15,9 +15,11 @@ never trusted in either direction; its diagnostics are never consulted.
 from __future__ import annotations
 
 from app.schemas import (
+    CostIncreaseDisruption,
     FinancialVerificationSummary,
     ScheduleResult,
     Scenario,
+    VerificationCheck,
     VerificationReport,
     VerificationVerdict,
     coerce_schedule_result,
@@ -40,6 +42,9 @@ def verify_schedule(
     scenario: Scenario | dict,
     schedule_result: ScheduleResult | dict,
     plan_id: str,
+    *,
+    disruption: CostIncreaseDisruption | None = None,
+    previous_schedule: ScheduleResult | dict | None = None,
 ) -> VerificationReport:
     """Independently verify a proposed schedule and report the outcome.
 
@@ -49,10 +54,36 @@ def verify_schedule(
     scenario = coerce_scenario(scenario)
     result = coerce_schedule_result(schedule_result)
 
-    events = parse_schedule_result(scenario, result)
-    period_states = replay_events(scenario, events)
+    if (disruption is None) != (previous_schedule is None):
+        raise ValueError("Verification of a replan requires its disruption and original schedule")
+    events = parse_schedule_result(scenario, result, disruption=disruption)
+    period_states = replay_events(scenario, events, include_terminal=True)
 
-    checks = [scenario_identity_check(scenario, result)] + run_checks(scenario, events)
+    checks = [scenario_identity_check(scenario, result)]
+    if disruption is not None and previous_schedule is not None:
+        parent = coerce_schedule_result(previous_schedule)
+        before = {
+            (item.block_id, item.configuration_id, item.start_period, item.completion_period)
+            for item in parent.schedule
+            if item.start_period < disruption.effective_period
+        }
+        proposed = {
+            (item.block_id, item.configuration_id, item.start_period, item.completion_period)
+            for item in result.schedule
+            if item.start_period < disruption.effective_period
+        }
+        checks.append(VerificationCheck(
+            check_id="pre_disruption_commitments_preserved",
+            constraint_ref="2",
+            passed=(
+                parent.scenario_id == scenario.scenario_id
+                and disruption.effective_period < scenario.horizon_periods
+                and before == proposed
+            ),
+            block_ids=sorted({item[0] for item in before ^ proposed}),
+            message="The replan must preserve the original commitments before the disruption period.",
+        ))
+    checks.extend(run_checks(scenario, events, disruption=disruption))
     failed = [check for check in checks if not check.passed]
     verdict = (
         VerificationVerdict.REJECTED if failed else VerificationVerdict.ACCEPTED
@@ -84,9 +115,9 @@ def build_financial_summary(
     approved convention ({K_0} union closing balances).
     """
     horizon = scenario.horizon_periods
-    realized = sum(revenue_received_by_period(events, horizon))
+    realized = sum(revenue_received_by_period(events, horizon + 1))
     projected = projected_revenue(events)
-    trajectory = cash_trajectory(scenario, events)
+    trajectory = cash_trajectory(scenario, events, include_terminal=True)
     return FinancialVerificationSummary(
         initial_capital_inr=scenario.initial_capital_inr,
         total_cost_inr=total_expenditure(events),

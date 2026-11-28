@@ -25,7 +25,7 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from .base import BaseContractModel
-from .enums import PresetName, SolverStatus
+from .enums import PresetName, SolverStatus, VerificationVerdict
 from .scenario import HousingCounts
 from .schedule import ScheduleItem
 
@@ -85,6 +85,12 @@ class PlanResult(BaseContractModel):
     parent_plan_id: str | None = Field(default=None, min_length=1)
     preset: PresetName = "balanced"
     solver_status: SolverStatus
+    scenario_hash: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    solver_runtime_ms: float | None = Field(default=None, ge=0)
+    objective_value: float | None = None
+    best_objective_bound: float | None = None
+    objective_gap: float | None = Field(default=None, ge=0)
+    verification_status: VerificationVerdict | None = None
     schedule: list[ScheduleItem] = Field(default_factory=list)
     metrics: PlanMetrics
     period_states: list[PeriodState] = Field(default_factory=list)

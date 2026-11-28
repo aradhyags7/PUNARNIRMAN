@@ -28,6 +28,7 @@ from __future__ import annotations
 
 from app.schemas import (
     HOUSING_CATEGORIES,
+    CostIncreaseDisruption,
     ScheduleEvent,
     ScheduleEventType,
     ScheduleResult,
@@ -36,6 +37,7 @@ from app.schemas import (
 )
 
 from . import diagnostics as diag
+from .disruption import expenditure_at
 from .event_parser import CANONICAL_EVENT_ORDER
 from .invariants import (
     MISSING_MODEL_CONVENTIONS,
@@ -46,7 +48,12 @@ from .invariants import (
 )
 
 
-def run_checks(scenario: Scenario, events: list[ScheduleEvent]) -> list[VerificationCheck]:
+def run_checks(
+    scenario: Scenario,
+    events: list[ScheduleEvent],
+    *,
+    disruption: CostIncreaseDisruption | None = None,
+) -> list[VerificationCheck]:
     """Run every applicable check; return one VerificationCheck per constraint."""
     return [
         _check_required_blocks_exactly_once(scenario, events),
@@ -62,7 +69,7 @@ def run_checks(scenario: Scenario, events: list[ScheduleEvent]) -> list[Verifica
         _check_cash_nonnegative(scenario, events),
         _check_revenue_receipt_timing(scenario, events),
         _check_event_ordering(events),
-        _check_event_consistency(scenario, events),
+        _check_event_consistency(scenario, events, disruption),
     ]
 
 
@@ -730,7 +737,9 @@ def _check_event_ordering(events: list[ScheduleEvent]) -> VerificationCheck:
 
 
 def _check_event_consistency(
-    scenario: Scenario, events: list[ScheduleEvent]
+    scenario: Scenario,
+    events: list[ScheduleEvent],
+    disruption: CostIncreaseDisruption | None = None,
 ) -> VerificationCheck:
     grouped = _group_by_key(events)
     problems: list[str] = []
@@ -791,12 +800,13 @@ def _check_event_consistency(
         block = next((b for b in scenario.blocks if b.block_id == key[0]), None)
         cfg = _lookup_config(scenario, starts[0]) if starts else None
         if cfg is not None:
-            if expenditures and expenditures[0].amount_inr != cfg.total_cost_inr:
+            expected_cost = expenditure_at(cfg.total_cost_inr, starts[0].period, disruption)
+            if expenditures and expenditures[0].amount_inr != expected_cost:
                 record(
                     key,
                     expenditures[0],
-                    f"{key[0]} expenditure is {expenditures[0].amount_inr:,} INR but the "
-                    f"configuration cost is {cfg.total_cost_inr:,} INR",
+                    f"{key[0]} expenditure is {expenditures[0].amount_inr} INR but the "
+                    f"configured cost for this start is {expected_cost} INR",
                 )
             if reservations and reservations[0].crew_count != cfg.crew_requirement:
                 record(

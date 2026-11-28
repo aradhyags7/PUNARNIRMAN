@@ -23,6 +23,7 @@ from __future__ import annotations
 from app.schemas import (
     Block,
     BlockConfiguration,
+    CostIncreaseDisruption,
     ScheduleEvent,
     ScheduleEventType,
     ScheduleItem,
@@ -30,6 +31,8 @@ from app.schemas import (
     Scenario,
     coerce_schedule_result,
 )
+
+from .disruption import expenditure_at
 
 CANONICAL_EVENT_ORDER: dict[ScheduleEventType, int] = {
     ScheduleEventType.CONSTRUCTION_COMPLETION: 1,
@@ -45,7 +48,10 @@ CANONICAL_EVENT_ORDER: dict[ScheduleEventType, int] = {
 
 
 def parse_schedule_result(
-    scenario: Scenario, schedule_result: ScheduleResult | dict
+    scenario: Scenario,
+    schedule_result: ScheduleResult | dict,
+    *,
+    disruption: CostIncreaseDisruption | None = None,
 ) -> list[ScheduleEvent]:
     """Reconstruct the §5 event stream from a raw ScheduleResult.
 
@@ -59,12 +65,14 @@ def parse_schedule_result(
     result = coerce_schedule_result(schedule_result)
     events: list[ScheduleEvent] = []
     for item in result.schedule:
-        events.extend(_events_for_item(scenario, item))
+        events.extend(_events_for_item(scenario, item, disruption))
     events.sort(key=_event_sort_key)
     return events
 
 
-def _events_for_item(scenario: Scenario, item: ScheduleItem) -> list[ScheduleEvent]:
+def _events_for_item(
+    scenario: Scenario, item: ScheduleItem, disruption: CostIncreaseDisruption | None
+) -> list[ScheduleEvent]:
     block = next((b for b in scenario.blocks if b.block_id == item.block_id), None)
     cfg = _configuration_of(block, item.configuration_id)
     lag = scenario.finance_policy.sale_revenue_lag_periods
@@ -130,7 +138,7 @@ def _events_for_item(scenario: Scenario, item: ScheduleItem) -> list[ScheduleEve
             event_type=ScheduleEventType.EXPENDITURE_DEDUCTION,
             block_id=item.block_id,
             configuration_id=item.configuration_id,
-            amount_inr=cfg.total_cost_inr if cfg else None,
+            amount_inr=expenditure_at(cfg.total_cost_inr, item.start_period, disruption) if cfg else None,
         ),
         ScheduleEvent(
             period=item.start_period,

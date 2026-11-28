@@ -31,12 +31,20 @@ export function AppShell({
         onToggleTheme={onToggleTheme}
       />
       <WorkspaceNav active={activeWorkspace} onSelect={onSelectWorkspace} />
-      <main className="workspace-main">{children}</main>
-      <footer className="app-footer">
-        <span>PUNARNIRMAN V3.0</span>
-        <span>REBUILD CITIES. PRESERVE COMMUNITIES.</span>
-        <span>PLANNING PERIOD · 6 MONTHS</span>
-      </footer>
+      <main
+        className={`workspace-main ${
+          activeWorkspace === 'spatial' ? 'is-immersive' : ''
+        }`}
+      >
+        {children}
+      </main>
+      {activeWorkspace !== 'spatial' && (
+        <footer className="app-footer">
+          <span>PUNARNIRMAN V3.0</span>
+          <span>REBUILD CITIES. PRESERVE COMMUNITIES.</span>
+          <span>PLANNING PERIOD · 6 MONTHS</span>
+        </footer>
+      )}
     </div>
   );
 }

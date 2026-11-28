@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import MapWorkspace from './components/MapWorkspace';
+import { SpatialWorkspace } from './components/spatial/SpatialWorkspace';
 import { EmptyState } from './components/common/EmptyState';
 import { ErrorBanner } from './components/common/ErrorBanner';
 import { LoadingState } from './components/common/LoadingState';
@@ -497,35 +498,7 @@ export default function App() {
         </>
       )}
 
-      {workspace === 'spatial' && (
-        <>
-          <div className="workspace-header">
-            <div>
-              <span className="workspace-kicker">02 / SPATIAL PLANNING</span>
-              <h1>Dharavi Spatial Workspace</h1>
-              <p className="workspace-subtitle">
-                Source-derived geographic context, building footprints, and
-                redevelopment block boundaries.
-              </p>
-            </div>
-            <ProvenanceBadge kind="unavailable" label="GeoJSON awaiting publication" />
-          </div>
-
-          <div className="spatial-grid">
-            <MapWorkspace theme={theme} />
-            <aside className="stack">
-              <section className="panel">
-                <h2>3D &amp; Basemap Readiness</h2>
-                <EmptyState
-                  title="MapLibre 2.5D ready · 3D datasets unavailable"
-                  description="No building height attributes, DEM terrain, or 3D Tiles are published in the repository yet. MapLibre GL JS is preserved; illustrative geometry is not presented as real Dharavi geometry."
-                  badge={<ProvenanceBadge kind="unavailable" />}
-                />
-              </section>
-            </aside>
-          </div>
-        </>
-      )}
+      {workspace === 'spatial' && <SpatialWorkspace theme={theme} />}
 
       {workspace === 'phasing' && (
         <>

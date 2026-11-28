@@ -115,6 +115,12 @@ A bounded candidate pilot polygon has been selected from three features in the t
 
 The source attributes report a combined feature area of approximately 141,437 m². The source features are preserved without coordinate edits in `data/raw/dharavi_sra_2016_kumbhar_wada.geojson`; their retrieval source, original blob SHA, author attribution, CC BY 4.0 licence and limitations are in the adjacent provenance JSON.
 
+An independent current attribute cross-check is available in the Slum Rehabilitation Authority, BrihanMumbai's **Slum Cluster List 2024**, page 9. It lists all three IDs under Ward G/N, Village Division DHARAVI, Taluka MUMBAI CITY, with the Kumbhar Wada name and shape areas 66,090.26 m², 40,230.34 m² and 35,116.65 m² respectively:
+
+https://media.sra.gov.in/sra-automation/sra-website/content/1731566774802_3204_Slum%20Cluster%202024.pdf
+
+This official list confirms current cluster IDs and tabular area attributes, but does not supply polygon coordinates. The checked-in GeoJSON geometry still comes from the 2016 third-party republished spatial layer. Do not represent the polygon coordinates as an official 2024 survey boundary.
+
 Original dataset repository: https://github.com/sanjanakrishnan/mumbai_spatial_data
 
 Original dataset file: https://github.com/sanjanakrishnan/mumbai_spatial_data/blob/main/SRA_2000_2012_2016/SRAslums_2016.geojson

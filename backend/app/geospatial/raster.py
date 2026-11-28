@@ -54,14 +54,17 @@ def _stretch_uint8(
     low_p, high_p = percentiles
     if not (0 <= low_p < high_p <= 100):
         raise ValueError("percentiles must satisfy 0 <= low < high <= 100")
-    valid = values[valid_mask & np.isfinite(values)]
+    finite_mask = np.isfinite(values)
+    valid = values[valid_mask & finite_mask]
     if valid.size == 0:
         raise ValueError("Cannot stretch a band with no valid pixels")
     low, high = np.percentile(valid, [low_p, high_p])
     if not np.isfinite(low) or not np.isfinite(high) or high <= low:
         return np.zeros(values.shape, dtype=np.uint8)
-    scaled = (values - low) / (high - low)
-    return np.clip(scaled * 255.0, 0, 255).astype(np.uint8)
+    output = np.zeros(values.shape, dtype=np.uint8)
+    scaled = (values[finite_mask] - low) / (high - low)
+    output[finite_mask] = np.clip(scaled * 255.0, 0, 255).astype(np.uint8)
+    return output
 
 
 def _read_cropped_band(

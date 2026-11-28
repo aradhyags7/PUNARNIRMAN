@@ -1,4 +1,5 @@
 from pathlib import Path
+import warnings
 
 import geopandas as gpd
 import numpy as np
@@ -43,6 +44,26 @@ def test_stretch_rejects_invalid_percentiles():
 def test_stretch_rejects_empty_valid_mask():
     with pytest.raises(ValueError, match="no valid pixels"):
         _stretch_uint8(np.ones((2, 2)), np.zeros((2, 2), dtype=bool))
+
+
+def test_stretch_zeros_nan_pixels_without_cast_warning():
+    values = np.array(
+        [[0.0, np.nan, 10.0], [20.0, 30.0, np.nan]],
+        dtype=np.float32,
+    )
+    valid_mask = np.isfinite(values)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        result = _stretch_uint8(values, valid_mask, (0, 100))
+
+    assert result.dtype == np.uint8
+    assert result.shape == values.shape
+    assert result[0, 1] == 0
+    assert result[1, 2] == 0
+    assert result[0, 0] == 0
+    assert result[0, 2] == 85
+    assert result[1, 0] == 170
+    assert result[1, 1] == 255
 
 
 def _write_test_raster(path: Path, array: np.ndarray, transform) -> None:

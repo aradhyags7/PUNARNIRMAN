@@ -84,3 +84,10 @@ Household counts, eligibility categories, FSI, height limits, construction costs
 ## Retrieval log
 
 No external geospatial dataset has yet been downloaded into the repository. Add a dated entry for each actual acquisition, including source URL, acquisition/retrieval date, exact dataset/item ID, licence, processing steps, and known limitations.
+
+
+## Redevelopment block partition
+
+The initial block generator uses a bounded grid clipped to the approved study-area geometry. The generated polygons are computational units for modelling only, not official land parcels, cadastral boundaries, or statutory redevelopment blocks. The grid selection, geometry hashes, coverage, and area checks are written to a block manifest. Each building-footprint feature is assigned to one block using maximum intersection area with a deterministic block-ID tie-break. Footprint area is unioned inside each block to avoid double-counting overlapping detections.
+
+All blocks default to `land_status=unknown`. No visually vacant-looking or merely included parcel is promoted to `scenario_approved`. That status requires an explicit, separately justified scenario authorization from the project team.

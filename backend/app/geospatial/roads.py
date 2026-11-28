@@ -5,6 +5,7 @@ not establish land ownership, legal access, or redevelopment permission.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 import hashlib
 import json
 from datetime import datetime, timezone
@@ -14,7 +15,7 @@ from typing import Any
 import geopandas as gpd
 import requests
 from shapely import make_valid, union_all
-from shapely.geometry import GeometryCollection, LineString, MultiLineString, mapping
+from shapely.geometry import GeometryCollection, LineString, MultiLineString, MultiPolygon, Polygon, mapping
 
 
 OVERPASS_ENDPOINT = "https://overpass-api.de/api/interpreter"
@@ -35,22 +36,50 @@ def _line_parts(geometry: Any) -> list[LineString]:
     return []
 
 
+def _polygon_parts(geometry: Any) -> list[Polygon]:
+    if isinstance(geometry, Polygon):
+        return [geometry] if not geometry.is_empty and geometry.area > 0 else []
+    if isinstance(geometry, MultiPolygon):
+        return [part for part in geometry.geoms if not part.is_empty and part.area > 0]
+    if isinstance(geometry, GeometryCollection):
+        parts: list[Polygon] = []
+        for child in geometry.geoms:
+            parts.extend(_polygon_parts(child))
+        return parts
+    return []
+
+
+def _format_overpass_bbox_clause(bbox: tuple[float, float, float, float]) -> str:
+    west, south, east, north = bbox
+    if not (-180 <= west < east <= 180 and -90 <= south < north <= 90):
+        raise ValueError("bbox must be a valid EPSG:4326 (west, south, east, north) extent")
+    return f'way["highway"]({south:.7f},{west:.7f},{north:.7f},{east:.7f});'
+
+
+def build_overpass_road_union_query(
+    bboxes: Sequence[tuple[float, float, float, float]],
+    *,
+    timeout_seconds: int = 60,
+) -> str:
+    """Build a bounded Overpass query for one or more (west, south, east, north) bboxes."""
+    if not bboxes:
+        raise ValueError("At least one bbox is required to build an Overpass road query")
+    if not 1 <= timeout_seconds <= 180:
+        raise ValueError("timeout_seconds must be between 1 and 180")
+    clauses = [_format_overpass_bbox_clause(bbox) for bbox in bboxes]
+    if len(clauses) == 1:
+        return f"[out:json][timeout:{timeout_seconds}];{clauses[0]}out geom;"
+    joined = "\n".join(f"  {clause}" for clause in clauses)
+    return f"[out:json][timeout:{timeout_seconds}];\n(\n{joined}\n);\nout geom;"
+
+
 def build_overpass_road_query(
     bbox: tuple[float, float, float, float],
     *,
     timeout_seconds: int = 60,
 ) -> str:
     """Build a bounded Overpass query; bbox order is west,south,east,north."""
-    west, south, east, north = bbox
-    if not (-180 <= west < east <= 180 and -90 <= south < north <= 90):
-        raise ValueError("bbox must be a valid EPSG:4326 (west, south, east, north) extent")
-    if not 1 <= timeout_seconds <= 180:
-        raise ValueError("timeout_seconds must be between 1 and 180")
-    return (
-        f"[out:json][timeout:{timeout_seconds}];"
-        f'way["highway"]({south:.7f},{west:.7f},{north:.7f},{east:.7f});'
-        "out geom;"
-    )
+    return build_overpass_road_union_query([bbox], timeout_seconds=timeout_seconds)
 
 
 def download_osm_roads(
@@ -77,9 +106,16 @@ def download_osm_roads(
     if boundary_geometry.is_empty:
         raise ValueError("Study boundary geometry is empty")
 
+    polygon_parts = _polygon_parts(boundary_geometry)
+    if not polygon_parts:
+        raise ValueError("Study boundary geometry contains no valid polygons")
+    component_bboxes = [
+        tuple(float(value) for value in part.bounds)
+        for part in polygon_parts
+    ]
     west, south, east, north = (float(value) for value in boundary_wgs84.total_bounds)
-    query = build_overpass_road_query(
-        (west, south, east, north),
+    query = build_overpass_road_union_query(
+        component_bboxes,
         timeout_seconds=timeout_seconds,
     )
     session = request_session or requests.Session()
@@ -158,7 +194,13 @@ def download_osm_roads(
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "boundary_file": boundary_path.name,
         "query_bbox_epsg4326": [west, south, east, north],
-        "query_scope": "highway ways intersecting the study-area bounding box, then clipped to exact boundary geometry",
+        "query_component_bboxes_epsg4326": [list(bbox) for bbox in component_bboxes],
+        "query_scope": (
+            "highway ways intersecting the study-area per-polygon bounding boxes, "
+            "then clipped to exact boundary geometry"
+            if len(component_bboxes) > 1
+            else "highway ways intersecting the study-area bounding box, then clipped to exact boundary geometry"
+        ),
         "feature_count": len(roads),
         "output_file": output_path.name,
         "limitations": [

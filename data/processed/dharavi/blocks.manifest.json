@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "study_area_id": "STUDY_19DDE809189A",
+  "output_file": "blocks.geojson",
+  "geometry_crs": "EPSG:4326",
+  "metric_crs": "EPSG:32643",
+  "partition_method": "boundary_clipped_grid",
+  "partition_note": "Computational grid cells clipped to the selected study boundary; not official cadastral parcels or statutory redevelopment blocks.",
+  "land_status_default": "unknown",
+  "land_status_note": "No land parcel is deemed legally available or approved from geospatial appearance. Scenario approval must be an explicit external assumption.",
+  "block_count": 15,
+  "building_footprint_feature_count": 1785,
+  "assigned_building_footprint_feature_count": 1785,
+  "unassigned_building_footprint_feature_count": 0,
+  "building_count_semantics": "Distinct source building-footprint features assigned once; not household or resident counts.",
+  "study_area_area_m2": 141437.25219163066,
+  "uncovered_area_m2": 2.6514932249810386e-08,
+  "overlap_excess_area_m2": 0.0,
+  "grid_selection": {
+    "rows": 9,
+    "columns": 3,
+    "target_blocks": 15,
+    "actual_blocks": 15,
+    "selection_score": 0.14941148566152812,
+    "area_uniformity_cv": 0.8136560088367889
+  },
+  "retrieved_at": "2026-11-28T21:07:05.450522+00:00",
+  "limitations": [
+    "Grid cells are computational partitions, not official land parcels",
+    "Building footprint detections are not household counts or occupancy records",
+    "All parcels remain land_status=unknown until separately assessed",
+    "No household eligibility, tenure, legal approval, structural safety, or land ownership is inferred"
+  ]
+}

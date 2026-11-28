@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "dataset": "OpenStreetMap highway ways",
+  "source_url": "https://www.openstreetmap.org/",
+  "query_endpoint": "https://overpass.kumi.systems/api/interpreter",
+  "license": "Open Database License (ODbL) 1.0",
+  "attribution": "\u00a9 OpenStreetMap contributors",
+  "retrieved_at": "2026-11-28T20:52:13.422824+00:00",
+  "boundary_file": "boundary.geojson",
+  "query_bbox_epsg4326": [
+    72.85394039428478,
+    19.03686611860027,
+    72.86238459643693,
+    19.046735478860462
+  ],
+  "query_component_bboxes_epsg4326": [
+    [
+      72.85394039428478,
+      19.03686611860027,
+      72.85740071470411,
+      19.040637445104434
+    ],
+    [
+      72.85582807347669,
+      19.038436705710748,
+      72.85906068190398,
+      19.041920083875905
+    ],
+    [
+      72.85873025745263,
+      19.040758598907406,
+      72.86238459643693,
+      19.046735478860462
+    ]
+  ],
+  "query_scope": "highway ways intersecting the study-area per-polygon bounding boxes, then clipped to exact boundary geometry",
+  "feature_count": 20,
+  "output_file": "roads.geojson",
+  "limitations": [
+    "OSM road completeness and positional accuracy vary by location",
+    "Road geometry does not establish legal right-of-way, parcel access, or land approval",
+    "Only highway-tagged ways returned by the queried Overpass endpoint are included"
+  ]
+}

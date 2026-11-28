@@ -54,7 +54,7 @@ def make_block(
 ) -> Block:
     return Block(
         block_id=block_id,
-        land_status=LandStatus.PRE_REDEVELOPMENT,
+        land_status=LandStatus.SCENARIO_APPROVED,
         required_redevelopment=required_redevelopment,
         existing_households=HousingCounts(standard=20, accessible=5, livelihood=3),
         provenance_ref="PROV-TEST-1",

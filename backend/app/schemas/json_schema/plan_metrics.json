@@ -4,7 +4,6 @@
   "description": "Financial/timeline totals; field names match the optimizer's economics\nsummary exactly (``app/optimizer/extraction.py`` +\n``benchmarks/results/results.json``).",
   "properties": {
     "final_cash_balance_inr": {
-      "minimum": 0,
       "title": "Final Cash Balance Inr",
       "type": "integer"
     },
@@ -14,7 +13,6 @@
       "type": "integer"
     },
     "min_cash_balance_inr": {
-      "minimum": 0,
       "title": "Min Cash Balance Inr",
       "type": "integer"
     },

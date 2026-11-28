@@ -29,15 +29,27 @@
     },
     "PeriodState": {
       "additionalProperties": false,
-      "description": "End-of-period state recorded at \u00a75 step 9 of the mathematical model.\n\nAll monetary values are integer INR; ``cash_balance_inr >= 0`` enforces\nthe \u00a74.4 phase-wise financial feasibility invariant.",
+      "description": "End-of-period state recorded at \u00a75 step 9 of the mathematical model.\n\nAll monetary values are integer INR. ``cash_balance_inr`` is the closing\nbalance and MAY be negative: \u00a74.4 requires non-negative cash for feasible\nplans, but the finance engine must also represent infeasible trajectories\nso deficits can be measured. Optional fields (opening/inflow, recognized/\npending revenue, penalties, completions) default to zero/empty for\nbackward compatibility and are populated by ``app.finance``.",
       "properties": {
         "available_crews": {
           "minimum": 0,
           "title": "Available Crews",
           "type": "integer"
         },
-        "cash_balance_inr": {
+        "blocks_completed": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocks Completed",
+          "type": "array"
+        },
+        "capital_inflow_inr": {
+          "default": 0,
           "minimum": 0,
+          "title": "Capital Inflow Inr",
+          "type": "integer"
+        },
+        "cash_balance_inr": {
           "title": "Cash Balance Inr",
           "type": "integer"
         },
@@ -46,9 +58,32 @@
           "title": "Construction Expenditure Inr",
           "type": "integer"
         },
+        "livelihood_penalty_inr": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Livelihood Penalty Inr",
+          "type": "integer"
+        },
+        "opening_cash_balance_inr": {
+          "default": 0,
+          "title": "Opening Cash Balance Inr",
+          "type": "integer"
+        },
+        "pending_revenue_inr": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Pending Revenue Inr",
+          "type": "integer"
+        },
         "period": {
           "minimum": 0,
           "title": "Period",
+          "type": "integer"
+        },
+        "revenue_recognized_inr": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Revenue Recognized Inr",
           "type": "integer"
         },
         "sale_revenue_inr": {
@@ -76,7 +111,6 @@
       "description": "Financial/timeline totals; field names match the optimizer's economics\nsummary exactly (``app/optimizer/extraction.py`` +\n``benchmarks/results/results.json``).",
       "properties": {
         "final_cash_balance_inr": {
-          "minimum": 0,
           "title": "Final Cash Balance Inr",
           "type": "integer"
         },
@@ -86,7 +120,6 @@
           "type": "integer"
         },
         "min_cash_balance_inr": {
-          "minimum": 0,
           "title": "Min Cash Balance Inr",
           "type": "integer"
         },

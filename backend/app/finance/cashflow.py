@@ -88,6 +88,7 @@ def _vacant_housing_for(scenario: Scenario) -> HousingCounts:
     per-period values as the verified replay advances.
     """
     return HousingCounts(
-        starter_housing=scenario.starter_housing,
-        total_housing=scenario.starter_housing,
+        standard=scenario.starter_housing.standard,
+        accessible=scenario.starter_housing.accessible,
+        livelihood=scenario.starter_housing.livelihood,
     )

@@ -36,6 +36,7 @@ from backend.app.geospatial.footprints import download_google_open_buildings
 from backend.app.geospatial.geometry import prepare_study_area
 from backend.app.geospatial.imagery import search_sentinel2_scenes
 from backend.app.geospatial.raster import download_sentinel2_rgb
+from backend.app.geospatial.roads import download_osm_roads
 
 
 def parse_args() -> argparse.Namespace:
@@ -99,6 +100,15 @@ def parse_args() -> argparse.Namespace:
     blocks.add_argument("--max-blocks", type=int, default=25)
     blocks.add_argument("--metric-crs", default="EPSG:32643")
 
+    roads = commands.add_parser(
+        "download-roads",
+        help="Download OpenStreetMap highway ways and clip them to the study boundary.",
+    )
+    roads.add_argument("--boundary", type=Path, required=True)
+    roads.add_argument("--output", type=Path, default=Path("data/processed/dharavi/roads.geojson"))
+    roads.add_argument("--endpoint", default="https://overpass-api.de/api/interpreter")
+    roads.add_argument("--timeout-seconds", type=int, default=60)
+
     return parser.parse_args()
 
 
@@ -136,6 +146,16 @@ def main() -> None:
         }
         args.output.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         print(f"Saved {len(scenes)} scene metadata records to {args.output}")
+        return
+
+    if args.command == "download-roads":
+        manifest = download_osm_roads(
+            args.boundary,
+            args.output,
+            endpoint=args.endpoint,
+            timeout_seconds=args.timeout_seconds,
+        )
+        print(json.dumps(manifest, indent=2))
         return
 
     if args.command == "generate-blocks":

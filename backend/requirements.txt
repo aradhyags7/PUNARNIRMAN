@@ -1,0 +1,17 @@
+# Shared backend requirements (Shrikar-owned).
+# Geospatial dependencies live in requirements-geo.txt (Harsh) — do not merge.
+#
+# To be added in later phases (worker/API work, per docs/SHRIKAR_ARCHITECTURE_AUDIT.md):
+#   fastapi, uvicorn[standard]   — API server (Phase 8)
+#   ortools==9.15.6755           — solver runtime in the worker (Phase 4)
+#   httpx, pytest-asyncio        — API test client (Phase 9)
+
+# Shared contract runtime (schema layer)
+pydantic>=2.10,<3
+
+# Object storage (Phase 5). The S3 adapter imports boto3 lazily, so local
+# development and tests run without it.
+boto3>=1.34,<2
+
+# Test tooling
+pytest>=8

@@ -1,0 +1,271 @@
+{
+  "$defs": {
+    "DiagnosticsResult": {
+      "additionalProperties": false,
+      "properties": {
+        "additional_initial_capital_inr": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Additional Initial Capital Inr"
+        },
+        "additional_starter_housing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HousingCounts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "capital_status": {
+          "default": "not_applicable",
+          "enum": [
+            "minimum",
+            "sufficient",
+            "infeasible",
+            "unknown",
+            "not_applicable"
+          ],
+          "title": "Capital Status",
+          "type": "string"
+        },
+        "checks": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Checks",
+          "type": "array"
+        },
+        "explanations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Explanations",
+          "type": "array"
+        },
+        "solver_runtime_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Solver Runtime Ms"
+        },
+        "starter_housing_status": {
+          "default": "not_applicable",
+          "enum": [
+            "minimum",
+            "sufficient",
+            "infeasible",
+            "unknown",
+            "not_applicable"
+          ],
+          "title": "Starter Housing Status",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "OPTIMAL",
+            "FEASIBLE",
+            "INFEASIBLE",
+            "UNKNOWN",
+            "NOT_NEEDED",
+            "ERROR"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "summary"
+      ],
+      "title": "DiagnosticsResult",
+      "type": "object"
+    },
+    "HousingCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "accessible": {
+          "minimum": 0,
+          "title": "Accessible",
+          "type": "integer"
+        },
+        "livelihood": {
+          "minimum": 0,
+          "title": "Livelihood",
+          "type": "integer"
+        },
+        "standard": {
+          "minimum": 0,
+          "title": "Standard",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "standard",
+        "accessible",
+        "livelihood"
+      ],
+      "title": "HousingCounts",
+      "type": "object"
+    },
+    "ScheduleItem": {
+      "additionalProperties": false,
+      "properties": {
+        "block_id": {
+          "minLength": 1,
+          "title": "Block Id",
+          "type": "string"
+        },
+        "completion_period": {
+          "exclusiveMinimum": 0,
+          "title": "Completion Period",
+          "type": "integer"
+        },
+        "configuration_id": {
+          "minLength": 1,
+          "title": "Configuration Id",
+          "type": "string"
+        },
+        "start_period": {
+          "minimum": 0,
+          "title": "Start Period",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "block_id",
+        "configuration_id",
+        "start_period",
+        "completion_period"
+      ],
+      "title": "ScheduleItem",
+      "type": "object"
+    },
+    "SolverStatus": {
+      "enum": [
+        "OPTIMAL",
+        "FEASIBLE",
+        "INFEASIBLE",
+        "UNKNOWN",
+        "MODEL_INVALID",
+        "ERROR"
+      ],
+      "title": "SolverStatus",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "best_objective_bound": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Best Objective Bound"
+    },
+    "diagnostics": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DiagnosticsResult"
+        },
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Diagnostics"
+    },
+    "objective_value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Objective Value"
+    },
+    "preset": {
+      "default": "balanced",
+      "enum": [
+        "economic",
+        "accelerated",
+        "balanced"
+      ],
+      "title": "Preset",
+      "type": "string"
+    },
+    "scenario_id": {
+      "minLength": 1,
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "schedule": {
+      "items": {
+        "$ref": "#/$defs/ScheduleItem"
+      },
+      "title": "Schedule",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "solver_runtime_ms": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Solver Runtime Ms"
+    },
+    "status": {
+      "$ref": "#/$defs/SolverStatus"
+    }
+  },
+  "required": [
+    "scenario_id",
+    "status"
+  ],
+  "title": "ScheduleResult",
+  "type": "object"
+}

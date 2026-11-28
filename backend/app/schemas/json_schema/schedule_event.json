@@ -1,0 +1,135 @@
+{
+  "$defs": {
+    "HousingCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "accessible": {
+          "minimum": 0,
+          "title": "Accessible",
+          "type": "integer"
+        },
+        "livelihood": {
+          "minimum": 0,
+          "title": "Livelihood",
+          "type": "integer"
+        },
+        "standard": {
+          "minimum": 0,
+          "title": "Standard",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "standard",
+        "accessible",
+        "livelihood"
+      ],
+      "title": "HousingCounts",
+      "type": "object"
+    },
+    "ScheduleEventType": {
+      "description": "Event steps of mathematical_model.md \u00a75 'Event Ordering Within Period t'.\n\nUsed by the independent verifier's replay; order_index within a period\nfollows the numbering of \u00a75 (1..9).",
+      "enum": [
+        "construction_completion",
+        "crew_release",
+        "housing_capacity_credit",
+        "sale_revenue_credit",
+        "construction_start",
+        "housing_allocation",
+        "expenditure_deduction",
+        "crew_reservation",
+        "period_state_record"
+      ],
+      "title": "ScheduleEventType",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One step of the period replay, per mathematical_model.md \u00a75 ordering.\n\n``order_index`` follows the step numbering of \u00a75 (1 = construction\ncompletion, ... 9 = record end-of-period state). Monetary events\n(sale revenue credit, expenditure deduction) carry ``amount_inr``; housing\nevents (capacity credit, allocation) carry ``housing``; crew events\n(release, reservation) carry ``crew_count``.",
+  "properties": {
+    "amount_inr": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Amount Inr"
+    },
+    "block_id": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Block Id"
+    },
+    "configuration_id": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Configuration Id"
+    },
+    "crew_count": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Crew Count"
+    },
+    "event_type": {
+      "$ref": "#/$defs/ScheduleEventType"
+    },
+    "housing": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/HousingCounts"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "order_index": {
+      "minimum": 0,
+      "title": "Order Index",
+      "type": "integer"
+    },
+    "period": {
+      "minimum": 0,
+      "title": "Period",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "period",
+    "order_index",
+    "event_type"
+  ],
+  "title": "ScheduleEvent",
+  "type": "object"
+}

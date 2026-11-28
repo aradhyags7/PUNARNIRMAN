@@ -1,0 +1,65 @@
+{
+  "$defs": {
+    "CostIncreaseDisruption": {
+      "additionalProperties": false,
+      "properties": {
+        "effective_period": {
+          "minimum": 0,
+          "title": "Effective Period",
+          "type": "integer"
+        },
+        "increase_basis_points": {
+          "minimum": 0,
+          "title": "Increase Basis Points",
+          "type": "integer"
+        },
+        "type": {
+          "const": "construction_cost_increase",
+          "default": "construction_cost_increase",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "effective_period",
+        "increase_basis_points"
+      ],
+      "title": "CostIncreaseDisruption",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "disruption": {
+      "$ref": "#/$defs/CostIncreaseDisruption"
+    },
+    "plan_id": {
+      "minLength": 1,
+      "title": "Plan Id",
+      "type": "string"
+    },
+    "preset": {
+      "default": "balanced",
+      "enum": [
+        "economic",
+        "accelerated",
+        "balanced"
+      ],
+      "title": "Preset",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "plan_id",
+    "disruption"
+  ],
+  "title": "ReplanRequest",
+  "type": "object"
+}

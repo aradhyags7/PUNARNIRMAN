@@ -1,0 +1,99 @@
+{
+  "$defs": {
+    "HousingCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "accessible": {
+          "minimum": 0,
+          "title": "Accessible",
+          "type": "integer"
+        },
+        "livelihood": {
+          "minimum": 0,
+          "title": "Livelihood",
+          "type": "integer"
+        },
+        "standard": {
+          "minimum": 0,
+          "title": "Standard",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "standard",
+        "accessible",
+        "livelihood"
+      ],
+      "title": "HousingCounts",
+      "type": "object"
+    },
+    "ScenarioOverrides": {
+      "additionalProperties": false,
+      "description": "User override values for ``POST /optimize`` (frontend App.tsx controls).\n\nOnly the protective bound MAX_HORIZON_PERIODS from the optimizer contract\n(Section 10.1) is applied here so the API fails fast on values the solver\nwould refuse; merge semantics against the stored scenario are UNRESOLVED.",
+      "properties": {
+        "horizon_periods": {
+          "exclusiveMinimum": 0,
+          "maximum": 32,
+          "title": "Horizon Periods",
+          "type": "integer"
+        },
+        "initial_capital_inr": {
+          "minimum": 0,
+          "title": "Initial Capital Inr",
+          "type": "integer"
+        },
+        "max_parallel_crews": {
+          "exclusiveMinimum": 0,
+          "title": "Max Parallel Crews",
+          "type": "integer"
+        },
+        "starter_housing": {
+          "$ref": "#/$defs/HousingCounts"
+        }
+      },
+      "required": [
+        "initial_capital_inr",
+        "max_parallel_crews",
+        "starter_housing",
+        "horizon_periods"
+      ],
+      "title": "ScenarioOverrides",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "overrides": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ScenarioOverrides"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "preset": {
+      "default": "balanced",
+      "enum": [
+        "economic",
+        "accelerated",
+        "balanced"
+      ],
+      "title": "Preset",
+      "type": "string"
+    },
+    "scenario_id": {
+      "minLength": 1,
+      "title": "Scenario Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "scenario_id"
+  ],
+  "title": "OptimizationRequest",
+  "type": "object"
+}

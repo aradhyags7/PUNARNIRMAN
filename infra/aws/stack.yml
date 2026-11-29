@@ -22,6 +22,10 @@ Parameters:
     NoEcho: true
     AllowedPattern: "[A-Za-z0-9]{32,128}"
     ConstraintDescription: Use 32 to 128 random alphanumeric characters
+  GitRepoUrl:
+    Type: String
+    Default: ""
+    Description: "HTTPS URL of the Git repository to clone (leave empty to skip auto-clone)"
 
 Resources:
   ResultsBucket:
@@ -118,6 +122,9 @@ Resources:
 
   Host:
     Type: AWS::EC2::Instance
+    CreationPolicy:
+      ResourceSignal:
+        Timeout: PT15M
     Properties:
       ImageId: !Ref LinuxAmi
       InstanceType: !Ref InstanceType
@@ -137,6 +144,44 @@ Resources:
             VolumeSize: 20
             Encrypted: true
             DeleteOnTermination: false
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euo pipefail
+          # Install Docker
+          dnf install -y docker git
+          systemctl enable --now docker
+          usermod -aG docker ec2-user
+          # Install Docker Compose plugin
+          COMPOSE_DIR=/usr/local/lib/docker/cli-plugins
+          mkdir -p "$COMPOSE_DIR"
+          curl -SL "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64" \
+            -o "$COMPOSE_DIR/docker-compose"
+          chmod +x "$COMPOSE_DIR/docker-compose"
+          # Clone application (skipped if GitRepoUrl is not set)
+          GIT_REPO="${GitRepoUrl}"
+          if [ -n "$GIT_REPO" ]; then
+            git clone --branch final-merge --depth 1 "$GIT_REPO" /opt/punarnirman
+          fi
+          # Write environment variables from CloudFormation outputs
+          cat > /opt/punarnirman/.env <<EOF
+          PUNARNIRMAN_QUEUE_MODE=sqs
+          PUNARNIRMAN_SQS_QUEUE_URL=${JobsQueue}
+          PUNARNIRMAN_OBJECT_STORAGE=s3
+          PUNARNIRMAN_S3_BUCKET=${ResultsBucket}
+          PUNARNIRMAN_S3_PREFIX=backend
+          AWS_REGION=${AWS::Region}
+          PUNARNIRMAN_ORIGIN_SECRET=${OriginSecret}
+          EOF
+          chmod 600 /opt/punarnirman/.env
+          # Start application
+          cd /opt/punarnirman
+          docker compose -f infra/aws/compose.aws.yml up -d --build
+          # Signal success to CloudFormation
+          /opt/aws/bin/cfn-signal -e $? \
+            --stack ${AWS::StackName} \
+            --resource Host \
+            --region ${AWS::Region}
       Tags:
         - Key: Name
           Value: PUNARNIRMAN demo
@@ -174,6 +219,45 @@ Resources:
             - Idempotency-Key
             - CloudFront-Viewer-Address
 
+  SpaRewriteFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub ${AWS::StackName}-spa-rewrite
+      AutoPublish: true
+      FunctionConfig:
+        Comment: >-
+          Rewrite extensionless frontend routes to /index.html for React Router SPA.
+          Never rewrites /api or /api/* paths. Static assets (paths with file
+          extensions) pass through unchanged. Applied only to the website (S3)
+          viewer-request; the /api/* behavior never sees this function.
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          var uri = request.uri;
+
+          // Already targeting index — pass through
+          if (uri === '/index.html') {
+            return request;
+          }
+
+          // API path — never rewrite (defence-in-depth: /api/* CacheBehavior
+          // takes precedence, so this branch is not normally reached)
+          if (uri === '/api' || uri.indexOf('/api/') === 0) {
+            return request;
+          }
+
+          // Static asset — path ends with a file extension (2-5 alnum chars)
+          // e.g. .js .css .png .svg .ico .woff2 .webp .json .txt .map .gz
+          if (/\.[a-z0-9]{2,5}$/i.test(uri)) {
+            return request;
+          }
+
+          // SPA client-side route — rewrite to /index.html, preserve querystring
+          request.uri = '/index.html';
+          return request;
+        }
+
   Edge:
     Type: AWS::CloudFront::Distribution
     DependsOn: HostAddress
@@ -202,7 +286,17 @@ Resources:
           ViewerProtocolPolicy: redirect-to-https
           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
           Compress: true
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt SpaRewriteFunction.FunctionARN
         CacheBehaviors:
+          - PathPattern: /api
+            TargetOriginId: API
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachedMethods: [GET, HEAD]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: !Ref ApiOriginRequest
           - PathPattern: /api/*
             TargetOriginId: API
             ViewerProtocolPolicy: https-only

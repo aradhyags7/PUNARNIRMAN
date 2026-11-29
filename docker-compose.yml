@@ -6,13 +6,21 @@ x-backend: &backend
   environment:
     PUNARNIRMAN_QUEUE_MODE: ${PUNARNIRMAN_QUEUE_MODE:-local}
     PUNARNIRMAN_SQS_QUEUE_URL: ${PUNARNIRMAN_SQS_QUEUE_URL:-}
+    PUNARNIRMAN_SQS_ENDPOINT_URL: ${PUNARNIRMAN_SQS_ENDPOINT_URL:-}
     PUNARNIRMAN_OBJECT_STORAGE: ${PUNARNIRMAN_OBJECT_STORAGE:-local}
     PUNARNIRMAN_S3_BUCKET: ${PUNARNIRMAN_S3_BUCKET:-}
     PUNARNIRMAN_S3_PREFIX: ${PUNARNIRMAN_S3_PREFIX:-backend}
+    PUNARNIRMAN_S3_ENDPOINT_URL: ${PUNARNIRMAN_S3_ENDPOINT_URL:-}
     PUNARNIRMAN_SCENARIOS_DIR: ${PUNARNIRMAN_SCENARIOS_DIR:-/srv/punarnirman/data/synthetic}
     PUNARNIRMAN_ASSETS_DIR: ${PUNARNIRMAN_ASSETS_DIR:-}
+    PUNARNIRMAN_ALLOWED_ORIGINS: ${PUNARNIRMAN_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
     PUNARNIRMAN_SOLVE_SECONDS: ${PUNARNIRMAN_SOLVE_SECONDS:-10}
+    PUNARNIRMAN_LEASE_SECONDS: ${PUNARNIRMAN_LEASE_SECONDS:-120}
+    PUNARNIRMAN_MAX_ACTIVE_JOBS: ${PUNARNIRMAN_MAX_ACTIVE_JOBS:-12}
+    PUNARNIRMAN_MAX_ATTEMPTS: ${PUNARNIRMAN_MAX_ATTEMPTS:-3}
+    PUNARNIRMAN_MAX_REQUEST_BYTES: ${PUNARNIRMAN_MAX_REQUEST_BYTES:-16384}
     AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-}
+    AWS_REGION: ${AWS_REGION:-}
   volumes:
     - state:/var/lib/punarnirman
   init: true
@@ -32,6 +40,11 @@ services:
     <<: *backend
     command: ["python", "-m", "app.workers.worker"]
     stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD", "python", "-c", "from app.config import Settings; Settings.from_env()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     depends_on:
       api:
         condition: service_healthy

@@ -40,6 +40,8 @@ export default function App() {
   const [tool, setTool] = useState<'scenario' | 'layers'>('scenario');
   const [selected, setSelected] = useState<Selection | null>(null);
   const [status, setStatus] = useState('Connecting to planning service');
+  const [connectionFailed, setConnectionFailed] = useState(false);
+  const [connectionAttempt, setConnectionAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [issue, setIssue] = useState('');
   const [diagnostics, setDiagnostics] = useState<Diagnostics | null>(null);
@@ -64,19 +66,23 @@ export default function App() {
   useEffect(() => {
     const controller = new AbortController();
     void loadStudy(controller.signal).then((data) => { if (!controller.signal.aborted) setStudy(data); });
-    api.scenarios().then((entries) => {
+    setConnectionFailed(false);
+    setIssue('');
+    setStatus('Connecting to planning service');
+    api.health().then(() => api.scenarios()).then((entries) => {
       if (controller.signal.aborted) return;
       setScenarios(entries);
       setScenarioId(entries.find((entry) => entry.scenario_id === DHARAVI_SCENARIO)?.scenario_id ?? entries[0]?.scenario_id ?? '');
       setStatus(entries.length ? 'Loading scenario' : 'No published scenarios');
-    }).catch(() => {
+    }).catch((error: unknown) => {
       if (!controller.signal.aborted) {
+        setConnectionFailed(true);
         setStatus('API unavailable');
-        setIssue('Start the local API and optimization worker to load planning scenarios.');
+        setIssue((error instanceof Error ? error.message : String(error)) + ' Start the local services with python scripts/dev.py --smoke, then retry.');
       }
     });
     return () => { controller.abort(); request.current?.abort(); };
-  }, []);
+  }, [connectionAttempt]);
 
   useEffect(() => {
     if (!scenarioId) return;
@@ -363,7 +369,7 @@ export default function App() {
               period={period} monthSize={monthSize} orderedIds={orderedIds} selection={selected}
               twin={twin} sceneView={sceneView} onSelect={selectFeature} onReport={() => navigate('report')} />}
           </div>
-          {issue && <div className="workspace-issue" role="alert">{issue} <button className="text-action" onClick={() => navigate('report')}>View report</button></div>}
+          {issue && <div className="workspace-issue" role="alert">{issue} {connectionFailed ? <button className="text-action" onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>Retry connection</button> : <button className="text-action" onClick={() => navigate('report')}>View report</button>}</div>}
           <Timeline plan={plan} period={period} monthSize={monthSize} playing={playing} speed={speed}
             selected={selected} orderedIds={orderedIds} onPeriod={changePeriod} onPlay={() => {
               if (!playing && period >= last) setPeriod(0);

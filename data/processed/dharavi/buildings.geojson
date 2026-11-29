@@ -1,0 +1,8 @@
+{
+"type": "FeatureCollection",
+"name": "buildings",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { "building_id": "GBV3_3bf_7JFJ2VQ3+4X69_d2e5beb18feb4986", "source": "Google Open Buildings V3", "s2_token": "3bf", "confidence": 0.9124, "source_area_m2": 583.0996, "full_plus_code": "7JFJ2VQ3+4X69", "clipped_area_m2": 581.58804898877293 }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 72.854905594668594, 19.037621250403198 ], [ 72.854748072866002, 19.037713361414301 ], [ 72.854896665536899, 19.037943179825401 ], [ 72.855054187500798, 19.0378510687028 ], [ 72.854905594668594, 19.037621250403198 ] ] ] } }
+]
+}

@@ -1,19 +1,82 @@
+import type { PlanResult } from '../../domain/planning';
 import { EmptyState } from '../common/EmptyState';
 import { ProvenanceBadge } from '../common/ProvenanceBadge';
 import {
   VerificationGate,
   type VerificationStatus,
 } from '../common/VerificationGate';
+import {
+  formatSocialMetric,
+  type FormattedSocialMetric,
+} from './socialPresentation';
 
 interface SocialWorkspaceProps {
   verificationStatus: VerificationStatus;
   activeJobId?: string | null;
+  plan?: PlanResult | null;
+}
+
+function MetricMetadata({ lines }: { lines: string[] }) {
+  if (lines.length === 0) return null;
+  return (
+    <div className="kpi-sub">
+      {lines.map((line, idx) => (
+        <div key={idx}>{line}</div>
+      ))}
+    </div>
+  );
+}
+
+function SocialKpiCard({
+  label,
+  fallbackSub,
+  metric,
+}: {
+  label: string;
+  fallbackSub: string;
+  metric: FormattedSocialMetric;
+}) {
+  return (
+    <div className="kpi-card">
+      <div className="kpi-head">
+        <span className="kpi-label">{label}</span>
+        <ProvenanceBadge kind={metric.badge.kind} label={metric.badge.label} />
+      </div>
+      <div className="kpi-value">
+        {metric.displayValue}
+        {metric.unit ? ` ${metric.unit}` : ''}
+      </div>
+      {metric.metadataLines.length > 0 ? (
+        <MetricMetadata lines={metric.metadataLines} />
+      ) : (
+        <div className="kpi-sub">
+          {metric.isUnavailable ? fallbackSub : 'No additional metadata'}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function SocialWorkspace({
   verificationStatus,
   activeJobId,
+  plan = null,
 }: SocialWorkspaceProps) {
+  const rehabilitationCoverage = formatSocialMetric(
+    plan?.social.rehabilitationCoverage
+  );
+  const livelihoodUnits = formatSocialMetric(plan?.social.livelihoodUnits);
+  const accessibleUnits = formatSocialMetric(plan?.social.accessibleUnits);
+  const waterDemand = formatSocialMetric(plan?.infrastructure.waterDemand);
+  const sanitationCapacity = formatSocialMetric(
+    plan?.infrastructure.sanitationCapacity
+  );
+  const openSpaceRatio = formatSocialMetric(
+    plan?.infrastructure.openSpaceRatio
+  );
+
+  const hasPlan = Boolean(plan);
+
   return (
     <>
       <div className="workspace-header">
@@ -28,7 +91,17 @@ export function SocialWorkspace({
           </p>
         </div>
         <div className="workspace-header-meta">
-          <ProvenanceBadge kind="unavailable" label="Social data unavailable" />
+          {hasPlan ? (
+            <span className="kpi-sub">Plan {plan?.planId}</span>
+          ) : null}
+          <ProvenanceBadge
+            kind="unavailable"
+            label={
+              hasPlan
+                ? 'Overall provenance unavailable'
+                : 'Social data unavailable'
+            }
+          />
         </div>
       </div>
 
@@ -38,39 +111,46 @@ export function SocialWorkspace({
           title={activeJobId ? `Job ${activeJobId}` : 'No verified plan loaded'}
           message={
             verificationStatus === 'unavailable'
-              ? 'Household relocation, livelihood allocation, and infrastructure capacity metrics remain unavailable until canonical PlanResult and VerificationReport contracts are published and verified.'
+              ? 'Summary metrics render from a validated PlanResult when supplied; detailed household relocation, livelihood allocation, and infrastructure breakdowns remain unavailable until canonical backend contracts are published and verified.'
               : undefined
           }
         />
       </section>
 
-      <section className="kpi-grid" aria-label="Social and infrastructure summary">
-        <div className="kpi-card">
-          <div className="kpi-head">
-            <span className="kpi-label">Rehabilitation Coverage</span>
-            <ProvenanceBadge kind="unavailable" />
-          </div>
-          <div className="kpi-value">—</div>
-          <div className="kpi-sub">Awaiting verified household records</div>
-        </div>
+      <section className="kpi-grid" aria-label="Social impact summary">
+        <SocialKpiCard
+          label="Rehabilitation Coverage"
+          fallbackSub="Awaiting verified household records"
+          metric={rehabilitationCoverage}
+        />
+        <SocialKpiCard
+          label="Livelihood Units"
+          fallbackSub="Awaiting verified unit allocation"
+          metric={livelihoodUnits}
+        />
+        <SocialKpiCard
+          label="Accessible Units"
+          fallbackSub="Awaiting verified unit allocation"
+          metric={accessibleUnits}
+        />
+      </section>
 
-        <div className="kpi-card">
-          <div className="kpi-head">
-            <span className="kpi-label">Livelihood / Accessible Units</span>
-            <ProvenanceBadge kind="unavailable" />
-          </div>
-          <div className="kpi-value">—</div>
-          <div className="kpi-sub">Awaiting verified unit allocation</div>
-        </div>
-
-        <div className="kpi-card">
-          <div className="kpi-head">
-            <span className="kpi-label">Infrastructure Capacity</span>
-            <ProvenanceBadge kind="unavailable" />
-          </div>
-          <div className="kpi-value">—</div>
-          <div className="kpi-sub">Awaiting verified utility demand</div>
-        </div>
+      <section className="kpi-grid" aria-label="Infrastructure summary">
+        <SocialKpiCard
+          label="Water Demand"
+          fallbackSub="Awaiting verified utility demand"
+          metric={waterDemand}
+        />
+        <SocialKpiCard
+          label="Sanitation Capacity"
+          fallbackSub="Awaiting verified utility capacity"
+          metric={sanitationCapacity}
+        />
+        <SocialKpiCard
+          label="Open Space Ratio"
+          fallbackSub="Awaiting verified open-space metric"
+          metric={openSpaceRatio}
+        />
       </section>
 
       <section className="panel" aria-label="Household relocation and coverage">
@@ -79,8 +159,8 @@ export function SocialWorkspace({
           <ProvenanceBadge kind="unavailable" />
         </div>
         <EmptyState
-          title="Household relocation metrics unavailable"
-          description="Household relocation and transit-coverage metrics will render only from verified backend responses with explicit assumption provenance."
+          title="Detailed household relocation breakdown unavailable"
+          description="Household-level relocation and transit-coverage breakdowns are not yet supported in PlanResult and remain unavailable."
           badge={<ProvenanceBadge kind="unavailable" />}
         />
       </section>
@@ -92,8 +172,8 @@ export function SocialWorkspace({
             <ProvenanceBadge kind="unavailable" />
           </div>
           <EmptyState
-            title="Livelihood unit allocation unavailable"
-            description="Ground-floor commercial, micro-enterprise, and accessible unit allocations require a verified optimization plan."
+            title="Detailed livelihood allocation breakdown unavailable"
+            description="Block-level commercial, micro-enterprise, and accessible unit breakdowns are not yet supported in PlanResult."
             badge={<ProvenanceBadge kind="unavailable" />}
           />
         </section>
@@ -104,8 +184,8 @@ export function SocialWorkspace({
             <ProvenanceBadge kind="unavailable" />
           </div>
           <EmptyState
-            title="Infrastructure capacity unavailable"
-            description="Water, sanitation, open-space, and social amenity capacity checks will appear once verified plan outputs are available."
+            title="Detailed infrastructure breakdown unavailable"
+            description="Per-block water, sanitation, open-space, and social amenity capacity breakdowns are not yet supported in PlanResult."
             badge={<ProvenanceBadge kind="unavailable" />}
           />
         </section>

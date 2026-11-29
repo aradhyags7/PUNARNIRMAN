@@ -130,6 +130,17 @@ const backendProxy = {
 
 export default defineConfig({
   plugins: [react(), dharaviAssetsPlugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/three') || id.includes('node_modules\\three')) {
+            return 'three';
+          }
+        },
+      },
+    },
+  },
   server: { proxy: backendProxy },
   preview: { proxy: backendProxy },
 });

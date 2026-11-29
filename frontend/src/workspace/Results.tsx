@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { BenchmarkComparison } from '../components/comparison/BenchmarkComparison';
 import type { StudyData } from './StudyMap';
+import { ABOUT_3D_ILLUSTRATIVE_DATA, ABOUT_3D_SURVEYED_DATA, USE_THREE_BUILDINGS } from './three/config';
 import type { SceneView, TwinPlan } from './twinModel';
 import {
   blockName, number, phaseAt, rupees, totalHousing, type Diagnostics, type Housing,
@@ -234,6 +235,32 @@ export function PlanOverview(props: InspectorProps & { report: Report | null; sc
           <p className="subtle">Expenditure is committed at start. Revenue is credited after the scenario’s sale lag.</p>
         </section>
       </>}
+      {USE_THREE_BUILDINGS && <section className="rail-section">
+        <details className="source-details about-3d-panel">
+          <summary>About the 3D model</summary>
+          <p>Published datasets paired with deterministic procedural styling:</p>
+          <table className="about-3d-table">
+            <thead>
+              <tr><th>Layer / attribute</th><th>Surveyed / Published</th></tr>
+            </thead>
+            <tbody>
+              {ABOUT_3D_SURVEYED_DATA.map(([item, source]) => (
+                <tr key={item}><td>{item}</td><td>{source}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <table className="about-3d-table">
+            <thead>
+              <tr><th>3D visualization</th><th>Procedural / Illustrative</th></tr>
+            </thead>
+            <tbody>
+              {ABOUT_3D_ILLUSTRATIVE_DATA.map(([item, note]) => (
+                <tr key={item}><td>{item}</td><td>{note}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      </section>}
     </aside>
   );
 }

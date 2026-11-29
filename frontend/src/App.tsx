@@ -4,12 +4,26 @@ import { Comparison, Feasibility, PlanOverview } from './workspace/Results';
 import { defaultLayers, layerLabels, loadStudy, StudyMap, type Layer, type StudyData } from './workspace/StudyMap';
 import { Timeline } from './workspace/Timeline';
 import { planGeometry, sceneModes, type SceneMode, type SceneView } from './workspace/twinModel';
+import {
+  DEFAULT_SUN_TIME_HOURS, isLowQualityRequested, parseThreeLayerToggles, USE_THREE_BUILDINGS,
+  writeThreeLayerTogglesToSearch, type ThreeLayerToggles,
+} from './workspace/three/config';
+import type { QualityTier } from './workspace/three/autoQuality';
+import { formatSolarTime } from './workspace/three/solar';
 import { markPeriodRequested } from './workspace/sceneProfile';
 import { DemoGuide } from './workspace/DemoGuide';
 import {
   DHARAVI_SCENARIO, number, phaseAt, readVerifiedPlan, rupees, totalHousing,
   type Diagnostics, type Housing, type Phase, type Plan, type Report, type ScenarioData, type Selection, type VerifiedPlan,
 } from './workspace/model';
+
+const threeToggleLabels: Record<keyof ThreeLayerToggles, string> = {
+  shadows: 'Shadows',
+  facadeDetail: 'Facade detail',
+  roofProps: 'Roof props',
+  landscaping: 'Concept landscaping',
+  groundShading: 'Ground shading',
+};
 
 const housingFields = ['standard', 'accessible', 'livelihood'] as const;
 type View = 'workspace' | 'compare' | 'report';
@@ -35,6 +49,11 @@ export default function App() {
   const [sceneView, setSceneView] = useState<SceneView>('before');
   const [guideStep, setGuideStep] = useState<number | null>(null);
   const [layers, setLayers] = useState(defaultLayers);
+  const [threeToggles, setThreeToggles] = useState<ThreeLayerToggles>(() =>
+    parseThreeLayerToggles(typeof window !== 'undefined' ? window.location.search : ''),
+  );
+  const [sunTimeHours, setSunTimeHours] = useState(DEFAULT_SUN_TIME_HOURS);
+  const lowQualityMode = isLowQualityRequested();
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
   const [tool, setTool] = useState<'scenario' | 'layers'>('scenario');
@@ -131,6 +150,22 @@ export default function App() {
   }
 
   function navigate(next: View) { setPlaying(false); setView(next); }
+  function updateThreeToggles(next: ThreeLayerToggles) {
+    setThreeToggles(next);
+    if (typeof window !== 'undefined' && window.history?.replaceState) {
+      const nextSearch = writeThreeLayerTogglesToSearch(next, window.location.search);
+      window.history.replaceState(null, '', `${window.location.pathname}${nextSearch}`);
+    }
+  }
+  function handleThreeAutoQuality(tier: QualityTier) {
+    if (tier === 'no_shadows') {
+      setThreeToggles((cur) => ({ ...cur, shadows: false }));
+    } else if (tier === 'minimal') {
+      setThreeToggles({
+        shadows: false, facadeDetail: false, roofProps: false, landscaping: false, groundShading: false,
+      });
+    }
+  }
   function changePeriod(next: number) {
     if (next !== period) markPeriodRequested();
     setPlaying(false); setSceneView('phase'); setPeriod(next);
@@ -344,6 +379,33 @@ export default function App() {
                     <span>{layerLabels[key]}{missing && <small> · unavailable</small>}</span>
                   </label>;
                 })}
+                {USE_THREE_BUILDINGS && <>
+                  <h2>3D details</h2>
+                  {(Object.keys(threeToggleLabels) as (keyof ThreeLayerToggles)[]).map((key) => (
+                    <label className="toggle" key={key}>
+                      <input
+                        type="checkbox"
+                        checked={!lowQualityMode && threeToggles[key]}
+                        disabled={lowQualityMode}
+                        onChange={() => updateThreeToggles({ ...threeToggles, [key]: !threeToggles[key] })}
+                      />
+                      <span>{threeToggleLabels[key]}{lowQualityMode && <small> · low quality</small>}</span>
+                    </label>
+                  ))}
+                  <h2>Sun time</h2>
+                  <label className="field sun-slider-row">
+                    Time of day <span>{formatSolarTime(sunTimeHours)}</span>
+                    <input
+                      type="range"
+                      min={6}
+                      max={18}
+                      step={0.25}
+                      value={sunTimeHours}
+                      disabled={lowQualityMode}
+                      onChange={(event) => setSunTimeHours(Number(event.target.value))}
+                    />
+                  </label>
+                </>}
                 <details className="source-details"><summary>Sources and limitations</summary>
                   <p>Historical Kumbhar Wada cluster geometry defines this provisional study area. Redevelopment blocks are computational partitions.</p>
                   <p>Contains modified Copernicus Sentinel data. Building detections come from Google Open Buildings V3. Existing heights use an illustrative 4 m assumption. Road geometry is © OpenStreetMap contributors.</p>
@@ -358,6 +420,7 @@ export default function App() {
             </aside>}
             <StudyMap study={study} mode={sceneMode} view={sceneView} period={period} speed={speed}
               twinPlan={twin} planReady={!!plan} layers={layers} phases={phases} modelled={modelled}
+              threeToggles={threeToggles} sunTimeHours={sunTimeHours} onThreeAutoQuality={handleThreeAutoQuality}
               selected={selected} onSelect={selectFeature} onMode={setSceneMode} onView={changeSceneView} />
             {rightOpen && <PlanOverview study={study} scenario={scenario} plan={plan} report={displayed?.report ?? null}
               period={period} monthSize={monthSize} orderedIds={orderedIds} selection={selected}

@@ -48,3 +48,9 @@ Submit a 25% construction-cost increase at a selected period using a verified or
 - [ ] No console errors; recording is under three minutes.
 
 If the live optimizer fails, do not substitute a scripted successful result. Show the actual failure and disclose it.
+
+## 3D Scene Tour & Interactive Controls (Optional Walkthrough)
+
+1. Open **Map layers** in the left rail to adjust the **Sun time** slider (default `15:00` Mumbai solar azimuth/elevation) from early-morning sunrise shadows (`06:30`) across midday to warm sunset lighting (`17:45`), and toggle individual 3D layers (`Shadows`, `Facade detail`, `Roof props`, `Concept landscaping`, `Ground shading`).
+2. Use the top-right camera preset buttons (**Overview**, **Aerial**, **Street level**) to inspect roofscapes, active block clearance (`#d4923a` warm orange pavers under rising podium frames), and completed concept towers (`#62a796` teal pavers with plaza trees), or start the looping **Fly-through** (click **Stop** or drag the map to regain manual control).
+3. Switch between **Existing**, **Timeline**, and **Final** across **Massing**, **Construction**, and **Satellite** modes (note how tilted Satellite views soften the 10 m raster cleanly while preserving 0° top-down alignment), and expand **About the 3D model** in the right rail when presenting source provenance.

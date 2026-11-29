@@ -84,6 +84,7 @@ def build_plan(
             rehab_capacity=config.rehab_capacity, crew_requirement=config.crew_requirement,
             construction_expenditure_inr=expenditure_at(config.total_cost_inr, item.start_period, disruption),
             provenance_ref=config.provenance_ref,
+            height_m=config.height_m, gross_floor_area_m2=config.gross_floor_area_m2,
         )
     return PlanResult(
         plan_id=verification.plan_id, scenario_id=scenario.scenario_id,

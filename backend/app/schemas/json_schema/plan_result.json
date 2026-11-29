@@ -156,6 +156,32 @@
           "default": null,
           "title": "Geometry Id"
         },
+        "gross_floor_area_m2": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gross Floor Area M2"
+        },
+        "height_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height M"
+        },
         "provenance_ref": {
           "title": "Provenance Ref",
           "type": "string"

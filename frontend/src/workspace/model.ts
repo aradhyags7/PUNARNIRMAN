@@ -74,6 +74,7 @@ export interface Plan {
   block_details?: Record<string, {
     geometry_id: string | null; existing_households: Housing; rehab_capacity: Housing;
     construction_expenditure_inr: number; crew_requirement: number; provenance_ref: string;
+    height_m?: number | null; gross_floor_area_m2?: number | null;
   }>;
 }
 export interface Check {
@@ -103,7 +104,7 @@ export interface Diagnostics {
 }
 
 export interface VerifiedPlan { plan: Plan; report: Report }
-export type Selection = { kind: 'block' | 'building'; id: string; blockId?: string };
+export type Selection = { kind: 'block' | 'building' | 'proposed'; id: string; blockId?: string };
 
 export function readVerifiedPlan(plan: unknown, report: unknown, planId: string, scenarioId: string): VerifiedPlan {
   const p = plan as Plan | null;

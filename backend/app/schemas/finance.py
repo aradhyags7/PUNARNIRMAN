@@ -86,6 +86,8 @@ class PlanBlockDetails(BaseContractModel):
     construction_expenditure_inr: int = Field(ge=0)
     crew_requirement: int = Field(gt=0)
     provenance_ref: str
+    height_m: float | None = Field(default=None, gt=0)
+    gross_floor_area_m2: float | None = Field(default=None, gt=0)
 
 
 class PlanResult(BaseContractModel):

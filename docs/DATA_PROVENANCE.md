@@ -96,6 +96,8 @@ All blocks default to `land_status=unknown`. No visually vacant-looking or merel
 
 The published set contains 15 computational blocks. The [Dharavi spatial demonstration](../data/synthetic/dharavi_spatial_demo.json) links eight blocks by their stable GeoJSON IDs. The demonstration assumes eligibility for these eight blocks within the model only. Household counts, starter homes, construction configurations, crews, costs and revenue are synthetic. Starter housing has no published location. The published GIS retains its recorded land status.
 
+The [digital twin notes](DIGITAL_TWIN.md) document the 4 m existing-building height assumption, proposed envelope generation and validation, and local browser measurements.
+
 
 ## Roads and street network
 

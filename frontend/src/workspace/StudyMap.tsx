@@ -6,6 +6,9 @@ import {
   SPATIAL_ASSET_PATHS, type GeoJsonResult,
 } from '../components/spatial/spatialData';
 import type { Phase, Selection } from './model';
+import { addTwinLayers, drawTwin, enrichFootprints, setTwinGeometry, twinLayerIds, type SceneFrame } from './TwinLayers';
+import { loadTwinCatalog, sceneModes, type SceneMode, type SceneView, type TwinPlan } from './twinModel';
+import { profileEnabled, startSceneProfile } from './sceneProfile';
 
 setWorkerUrl(mapWorkerUrl);
 
@@ -21,21 +24,22 @@ export const defaultLayers: Layers = {
   buildings: true, blocks: true, roads: true, approved: true, restricted: false,
   existing: true, active: true, complete: true, facilities: false,
 };
-export type Basemap = 'satellite' | 'street';
 export type StudyData = Awaited<ReturnType<typeof loadStudy>>;
 
 export async function loadStudy(signal: AbortSignal) {
-  const [boundary, blocks, buildings, roads, satellite] = await Promise.all([
+  const [boundary, blocks, buildings, roads, satellite, twin] = await Promise.all([
     fetchGeoJsonLayer(SPATIAL_ASSET_PATHS.boundary, signal),
     fetchGeoJsonLayer(SPATIAL_ASSET_PATHS.blocks, signal),
     fetchGeoJsonLayer(SPATIAL_ASSET_PATHS.buildings, signal),
     fetchGeoJsonLayer(SPATIAL_ASSET_PATHS.roads, signal),
     fetchSatelliteMetadata(SPATIAL_ASSET_PATHS.satelliteMetadata, signal),
+    loadTwinCatalog(signal),
   ]);
-  return { boundary, blocks, buildings, roads, satellite };
+  return { boundary, blocks, buildings, roads, satellite, twin };
 }
 
-const phaseColors: Record<Phase, string> = { existing: '#72a7c6', active: '#efa64d', complete: '#48b998' };
+const phaseColors: Record<Phase, string> = { existing: '#c4bbac', active: '#c88a38', complete: '#64a797' };
+const heightView = { pitch: 48, bearing: -10 };
 const phaseLayers = ['existing', 'active', 'complete'] as const;
 const visibilityLayers: Record<Layer, string[]> = {
   buildings: ['footprints', 'selected-building'], blocks: ['block-fill', 'block-line', 'selected-block'],
@@ -45,12 +49,19 @@ const visibilityLayers: Record<Layer, string[]> = {
 
 interface Props {
   study: StudyData | null;
-  basemap: Basemap;
+  mode: SceneMode;
+  view: SceneView;
+  twinPlan: TwinPlan;
+  planReady: boolean;
+  period: number;
+  speed: number;
   layers: Layers;
   phases: ReadonlyMap<string, Phase>;
   modelled: ReadonlySet<string>;
   selected: Selection | null;
   onSelect: (selection: Selection | null) => void;
+  onMode: (mode: SceneMode) => void;
+  onView: (view: SceneView) => void;
 }
 
 function addVector(map: MapInstance, source: string, result: GeoJsonResult, promoteId?: string) {
@@ -66,13 +77,15 @@ function addStudyLayers(map: MapInstance, study: StudyData) {
   }
   addVector(map, 'boundary', study.boundary);
   addVector(map, 'blocks', study.blocks, 'block_id');
-  addVector(map, 'buildings', study.buildings, 'building_id');
+  const existing = study.buildings.status === 'loaded'
+    ? { status: 'loaded' as const, data: enrichFootprints(study.buildings.data, study.twin) } : study.buildings;
+  addVector(map, 'buildings', existing, 'building_id');
   addVector(map, 'roads', study.roads);
 
   if (map.getSource('boundary')) {
     map.addLayer({
       id: 'study-fill', type: 'fill', source: 'boundary',
-      paint: { 'fill-color': '#dfe9e8', 'fill-opacity': 0.12 },
+      paint: { 'fill-color': '#c1b7a7', 'fill-opacity': 0.19 },
     });
   }
   if (map.getSource('blocks')) {
@@ -81,15 +94,15 @@ function addStudyLayers(map: MapInstance, study: StudyData) {
       paint: { 'fill-color': '#426e77', 'fill-opacity': 0.05 },
     });
     map.addLayer({
-      id: 'restricted-area', type: 'fill', source: 'blocks',
+      id: 'restricted-area', type: 'line', source: 'blocks',
       filter: ['in', ['get', 'land_status'], ['literal', ['restricted', 'unknown']]],
-      paint: { 'fill-color': '#af655d', 'fill-opacity': 0.20 },
+      paint: { 'line-color': '#a8584b', 'line-width': 1.8, 'line-dasharray': [2, 1] },
     });
     map.addLayer({
       id: 'model-area', type: 'fill', source: 'blocks',
       paint: {
         'fill-color': '#74bca2',
-        'fill-opacity': ['case', ['boolean', ['feature-state', 'modelled'], false], 0.18, 0],
+        'fill-opacity': ['case', ['boolean', ['feature-state', 'modelled'], false], 0.09, 0],
       },
     });
     for (const phase of phaseLayers) {
@@ -97,7 +110,7 @@ function addStudyLayers(map: MapInstance, study: StudyData) {
         id: `phase-${phase}`, type: 'fill', source: 'blocks',
         paint: {
           'fill-color': phaseColors[phase],
-          'fill-opacity': ['case', ['==', ['feature-state', 'phase'], phase], phase === 'existing' ? 0.29 : 0.65, 0],
+          'fill-opacity': ['case', ['==', ['feature-state', 'phase'], phase], phase === 'existing' ? 0.04 : 0.28, 0],
           'fill-opacity-transition': { duration: 180 },
         },
       });
@@ -138,21 +151,22 @@ function addStudyLayers(map: MapInstance, study: StudyData) {
       });
     }
   }
+  addTwinLayers(map);
 }
 
-function updateStyle(map: MapInstance, { basemap, layers }: Props) {
-  const satellite = basemap === 'satellite' && !!map.getLayer('imagery');
+function updateStyle(map: MapInstance, { mode, layers }: Props) {
+  const satellite = mode === 'satellite' && !!map.getLayer('imagery');
   const update = (id: string, property: Parameters<MapInstance['setPaintProperty']>[1], value: string | number) => {
     if (map.getLayer(id)) map.setPaintProperty(id, property, value);
   };
   if (map.getLayer('imagery')) map.setLayoutProperty('imagery', 'visibility', satellite ? 'visible' : 'none');
-  update('background', 'background-color', satellite ? '#cbd1c8' : '#e7eeef');
-  update('footprints', 'fill-color', satellite ? '#e7e9dd' : '#91a3a5');
-  update('footprints', 'fill-outline-color', satellite ? '#3a4140' : '#71898a');
-  update('footprints', 'fill-opacity', satellite ? 0.22 : 0.65);
-  update('road-lines', 'line-color', satellite ? '#eee4c8' : '#fbfcf8');
-  update('block-line', 'line-color', satellite ? '#f3f7ee' : '#587578');
-  update('study-outline', 'line-color', satellite ? '#def7e8' : '#437060');
+  update('background', 'background-color', satellite ? '#cbd1c8' : '#ebe9e3');
+  update('footprints', 'fill-color', satellite ? '#e7e9dd' : '#b7afa0');
+  update('footprints', 'fill-outline-color', satellite ? '#444943' : '#ad9f8c');
+  update('footprints', 'fill-opacity', satellite ? 0.18 : 0.3);
+  update('road-lines', 'line-color', satellite ? '#eee4c8' : '#fdfcf6');
+  update('block-line', 'line-color', satellite ? '#f3f7ee' : '#8c8a77');
+  update('study-outline', 'line-color', satellite ? '#def7e8' : '#837e69');
   for (const id of Object.keys(visibilityLayers) as Layer[]) {
     for (const layer of visibilityLayers[id]) {
       if (map.getLayer(layer)) map.setLayoutProperty(layer, 'visibility', layers[id] ? 'visible' : 'none');
@@ -174,6 +188,14 @@ function updateBlockStates(map: MapInstance, { study, phases, modelled, selected
   }
 }
 
+function cameraMode(mode: SceneMode) {
+  return mode === 'satellite' ? { pitch: 0, bearing: 0 } : heightView;
+}
+
+function motionTime(duration: number) {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : duration;
+}
+
 export function StudyMap(props: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapInstance | null>(null);
@@ -181,19 +203,52 @@ export function StudyMap(props: Props) {
   latest.current = props;
   const [error, setError] = useState('');
   const [sourceError, setSourceError] = useState(false);
+  const [contextLost, setContextLost] = useState(false);
   const [ready, setReady] = useState(false);
   const bounds = useRef<[[number, number], [number, number]] | null>(null);
+  const profileOutput = useRef<HTMLOutputElement>(null);
+  const profile = useRef<ReturnType<typeof startSceneProfile>>();
   const fitted = useRef(true);
+  const lastFrame = useRef<SceneFrame | null>(null);
+  const lastMode = useRef(props.mode);
   const satellite = props.study?.satellite.status === 'loaded' ? props.study.satellite.metadata : undefined;
   const date = satellite?.acquisition_datetime ? new Date(satellite.acquisition_datetime) : null;
   const acquisition = date && !Number.isNaN(date.valueOf())
     ? new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'UTC' }).format(date) : '';
 
-  function fit(duration: number) {
+  function fit(duration: number, reset = false) {
     if (bounds.current && mapRef.current) {
+      const map = mapRef.current;
       fitted.current = true;
-      mapRef.current.fitBounds(bounds.current, { padding: { top: 42, bottom: 60, left: 35, right: 35 }, duration, maxZoom: 17.2 });
+      const orientation = reset ? cameraMode(latest.current.mode) : { pitch: map.getPitch(), bearing: map.getBearing() };
+      const camera = map.cameraForBounds(bounds.current, {
+        ...orientation, padding: { top: 49, bottom: 46, left: 32, right: 32 }, maxZoom: 17.5,
+      });
+      if (camera?.zoom !== undefined) {
+        const oblique = orientation.pitch > 10 && map.getContainer().clientWidth > 540;
+        map.easeTo({
+          ...camera, ...orientation, zoom: camera.zoom + (oblique ? 0.56 : 0),
+          offset: oblique ? [12, -20] : [0, 0], duration: motionTime(duration),
+        });
+      }
     }
+  }
+
+  function focusBlock() {
+    const selected = latest.current.selected;
+    const blocks = latest.current.study?.blocks;
+    const id = selected?.kind === 'block' ? selected.id : selected?.blockId;
+    const feature = id && blocks?.status === 'loaded'
+      ? blocks.data.features.find((item) => item.properties?.block_id === id) : undefined;
+    const map = mapRef.current;
+    if (!feature || !map) return;
+    const extent = computeGeoJsonBounds({ type: 'FeatureCollection', features: [feature] });
+    if (!extent) return;
+    fitted.current = false;
+    map.fitBounds(extent, {
+      pitch: map.getPitch(), bearing: map.getBearing(), duration: motionTime(560), linear: true,
+      maxZoom: 18.5, padding: { left: 44, right: 44, top: 104, bottom: 82 },
+    });
   }
 
   useEffect(() => {
@@ -203,7 +258,8 @@ export function StudyMap(props: Props) {
     try {
       map = new MapLibreMap({
         container: container.current, center: DHARAVI_CENTER, zoom: 15, maxZoom: 20,
-        minZoom: 12, dragRotate: false, touchPitch: false,
+        minZoom: 13, maxPitch: 62, ...cameraMode(latest.current.mode),
+        maxTileCacheSize: 48,
         style: {
           version: 8, sources: {},
           layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#d5ded8' } }],
@@ -214,7 +270,13 @@ export function StudyMap(props: Props) {
       return;
     }
     mapRef.current = map;
-    map.on('error', () => setSourceError(true));
+    if (profileOutput.current) profile.current = startSceneProfile(map, profileOutput.current);
+    map.on('error', (event) => {
+      console.warn('Dharavi map rendering:', event.error);
+      setSourceError(true);
+    });
+    map.on('webglcontextlost', () => setContextLost(true));
+    map.on('webglcontextrestored', () => setContextLost(false));
     map.on('movestart', (event) => { if (event.originalEvent) fitted.current = false; });
     map.addControl(new NavigationControl({ showCompass: true }), 'top-right');
     map.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-left');
@@ -230,52 +292,105 @@ export function StudyMap(props: Props) {
         if (data.boundary.status === 'loaded') bounds.current = computeGeoJsonBounds(data.boundary.data);
         updateStyle(map, latest.current);
         updateBlockStates(map, latest.current);
-        fit(0);
+        fit(0, true);
         setReady(true);
       } catch {
         setError('The published study layers could not be rendered.');
       }
     });
     map.on('click', (event) => {
-      const layerIds = ['footprints', 'block-fill', ...phaseLayers.map((phase) => `phase-${phase}`)]
+      const layerIds = [...twinLayerIds, 'footprints', 'block-fill', ...phaseLayers.map((phase) => `phase-${phase}`)]
         .filter((id) => map.getLayer(id));
       const features = layerIds.length ? map.queryRenderedFeatures(event.point, { layers: layerIds }) : [];
-      const buildingId = features.find((f) => f.source === 'buildings')?.properties?.building_id;
+      const proposed = features.find((f) => f.source === 'proposed')?.properties;
+      const building = features.find((f) => f.source === 'buildings')?.properties;
       const blockId = features.find((f) => f.source === 'blocks')?.properties?.block_id;
-      latest.current.onSelect(typeof buildingId === 'string'
-        ? { kind: 'building', id: buildingId, blockId }
-        : typeof blockId === 'string' ? { kind: 'block', id: blockId } : null);
+      const selection: Selection | null = typeof proposed?.building_id === 'string'
+        ? { kind: 'proposed', id: proposed.building_id, blockId: proposed.geometry_id }
+        : typeof building?.building_id === 'string'
+          ? { kind: 'building', id: building.building_id, blockId: building.block_id ?? blockId }
+          : typeof blockId === 'string' ? { kind: 'block', id: blockId } : null;
+      latest.current.onSelect(selection);
     });
     return () => {
       observer.disconnect();
+      profile.current?.dispose();
+      profile.current = undefined;
       map.remove();
       mapRef.current = null;
+      lastFrame.current = null;
     };
   }, [props.study]);
 
   useEffect(() => {
-    if (ready && mapRef.current) updateStyle(mapRef.current, latest.current);
-  }, [props.basemap, props.layers, ready]);
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    updateStyle(map, latest.current);
+    if ((props.mode === 'satellite') !== (lastMode.current === 'satellite')) {
+      map.easeTo({ ...cameraMode(props.mode), duration: motionTime(580) });
+    }
+    lastMode.current = props.mode;
+  }, [props.mode, props.layers, ready]);
   useEffect(() => {
     if (ready && mapRef.current) updateBlockStates(mapRef.current, latest.current);
   }, [props.phases, props.modelled, props.selected, ready]);
+  useEffect(() => {
+    if (ready && mapRef.current) setTwinGeometry(mapRef.current, props.twinPlan);
+  }, [props.twinPlan, ready]);
+  useEffect(() => {
+    if (!ready || !mapRef.current?.getLayer('proposed-volumes') || contextLost) return;
+    const frame: SceneFrame = {
+      plan: props.twinPlan, period: props.view === 'before' ? -1 : props.period, phases: props.phases,
+      mode: props.mode, selected: props.selected, speed: props.speed, showBuildings: props.layers.buildings,
+      showActive: props.layers.active, showComplete: props.layers.complete,
+    };
+    const animate = motionTime(1) !== 0;
+    const previous = lastFrame.current;
+    const stop = drawTwin(mapRef.current, frame, previous, animate);
+    if (previous?.period !== frame.period && frame.period >= 0) {
+      const animated = animate && !!previous && (previous.plan === frame.plan || previous.period === -1)
+        && previous.period + 1 === frame.period;
+      profile.current?.periodChange(animated, animated ? 700 / frame.speed : 0);
+    }
+    lastFrame.current = frame;
+    return stop;
+  }, [props.twinPlan, props.period, props.phases, props.view, props.mode, props.selected, props.speed, props.layers, ready, contextLost]);
 
   return (
     <section className="map-stage" aria-label="Dharavi planning map">
       <div className="map-container" ref={container} />
-      <div className="map-study-label"><strong>Kumbhar Wada</strong><span>Dharavi study area</span></div>
-      <div className="map-fit"><button type="button" className="map-button" disabled={!ready} onClick={() => fit(280)}>Fit study area</button></div>
+      {profileEnabled() && <output hidden ref={profileOutput} data-testid="map-performance" />}
+      <div className="map-study-label"><strong>Kumbhar Wada</strong><span>Dharavi · Urban digital twin</span></div>
+      <div className="map-view-tools">
+        <div className="map-switcher" role="group" aria-label="Scene view">
+          <button aria-pressed={props.view === 'before'} onClick={() => props.onView('before')}>Existing</button>
+          <button aria-pressed={props.view === 'phase'} disabled={!props.planReady} onClick={() => props.onView('phase')}>Timeline</button>
+          <button aria-pressed={props.view === 'final'} disabled={!props.planReady} onClick={() => props.onView('final')}>Final</button>
+        </div>
+        <div className="map-switcher" role="group" aria-label="Rendering mode">
+          {(Object.keys(sceneModes) as SceneMode[]).map((mode) => (
+            <button key={mode} aria-pressed={props.mode === mode} disabled={mode === 'satellite' && !satellite}
+              onClick={() => props.onMode(mode)}>{sceneModes[mode]}</button>
+          ))}
+        </div>
+      </div>
+      <div className="map-fit">
+        <button type="button" className="map-button" disabled={!ready} onClick={() => fit(340, true)}>Fit study area</button>
+        {props.selected && <button type="button" className="map-button" disabled={!ready || (props.selected.kind !== 'block' && !props.selected.blockId)}
+          onClick={focusBlock}>Focus block</button>}
+      </div>
       {!ready && <div className="map-notice" role="status">{error || 'Loading published Dharavi geography…'}</div>}
       {sourceError && ready && <div className="map-notice" role="status">A published map layer could not be rendered.</div>}
-      {ready && props.phases.size > 0 && <ul className="map-legend" aria-label="Construction phases">
-        {phaseLayers.filter((phase) => props.layers[phase]).map((phase) => (
-          <li key={phase}><span style={{ background: phaseColors[phase] }} />{layerLabels[phase]}</li>
-        ))}
+      {contextLost && <div className="map-notice" role="status">The graphics context was interrupted. The map will resume when it is restored.</div>}
+      {ready && <ul className="map-legend" aria-label="Building provenance and phases">
+        {props.layers.buildings && <li><span style={{ background: phaseColors.existing }} />Existing · illustrative 4 m</li>}
+        {props.phases.size > 0 && props.layers.active && <li><span style={{ background: phaseColors.active }} />Construction</li>}
+        {props.phases.size > 0 && props.layers.complete && <li><span style={{ background: phaseColors.complete }} />Rehabilitation · concept</li>}
       </ul>}
       <div className="map-source">
-        {props.basemap === 'satellite' && satellite
+        {props.mode === 'satellite' && satellite
           ? ['Copernicus Sentinel-2', satellite.source_resolution_m ? `${satellite.source_resolution_m} m` : '', acquisition, satellite.attribution].filter(Boolean).join(' · ')
-          : 'Local street view · published Dharavi vectors'}
+          : 'Published Dharavi vectors'}
         {' · Google Open Buildings V3 · © OpenStreetMap contributors'}
       </div>
     </section>

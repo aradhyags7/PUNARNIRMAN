@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { api, type Preset, type ScenarioSummary } from './services/api';
 import { Comparison, Feasibility, PlanOverview } from './workspace/Results';
-import { defaultLayers, layerLabels, loadStudy, StudyMap, type Basemap, type Layer, type StudyData } from './workspace/StudyMap';
+import { defaultLayers, layerLabels, loadStudy, StudyMap, type Layer, type StudyData } from './workspace/StudyMap';
 import { Timeline } from './workspace/Timeline';
+import { planGeometry, sceneModes, type SceneMode, type SceneView } from './workspace/twinModel';
+import { markPeriodRequested } from './workspace/sceneProfile';
+import { DemoGuide } from './workspace/DemoGuide';
 import {
   DHARAVI_SCENARIO, number, phaseAt, readVerifiedPlan, rupees, totalHousing,
   type Diagnostics, type Housing, type Phase, type Plan, type Report, type ScenarioData, type Selection, type VerifiedPlan,
@@ -28,7 +31,9 @@ export default function App() {
   const [config, setConfig] = useState<Config | null>(null);
   const [preset, setPreset] = useState<Preset>('balanced');
   const [study, setStudy] = useState<StudyData | null>(null);
-  const [basemap, setBasemap] = useState<Basemap>('satellite');
+  const [sceneMode, setSceneMode] = useState<SceneMode>('massing');
+  const [sceneView, setSceneView] = useState<SceneView>('before');
+  const [guideStep, setGuideStep] = useState<number | null>(null);
   const [layers, setLayers] = useState(defaultLayers);
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
@@ -48,8 +53,10 @@ export default function App() {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const request = useRef<AbortController>();
+  const configurationForm = useRef<HTMLFormElement>(null);
   const displayed = showRevised && revised ? revised : original;
   const plan = displayed?.plan ?? null;
+  const twin = useMemo(() => planGeometry(plan, study?.twin ?? null), [plan, study?.twin]);
   const last = (plan?.period_states.length ?? 1) - 1;
   const monthSize = plan?.period_months ?? scenario?.period_months ?? 6;
   const blocks = study?.blocks.status === 'loaded' ? study.blocks.data.features : undefined;
@@ -90,7 +97,7 @@ export default function App() {
   useEffect(() => {
     if (!playing || !plan) return;
     if (period >= last) { setPlaying(false); return; }
-    const timer = window.setTimeout(() => setPeriod(period + 1), 1120 / speed);
+    const timer = window.setTimeout(() => { markPeriodRequested(); setPeriod(period + 1); }, 1120 / speed);
     return () => window.clearTimeout(timer);
   }, [playing, period, last, plan, speed]);
 
@@ -100,20 +107,21 @@ export default function App() {
     block.land_status === 'scenario_approved' && block.geometry_id ? [block.geometry_id] : []) ?? []), [scenario]);
   const phases = useMemo(() => {
     const result = new Map<string, Phase>();
-    if (!plan) return result;
+    if (!plan || sceneView === 'before') return result;
     for (const item of plan.schedule) {
       const geometryId = plan.block_details?.[item.block_id]?.geometry_id ??
         scenario?.blocks.find((block) => block.block_id === item.block_id)?.geometry_id;
       if (geometryId) result.set(geometryId, phaseAt(item, period));
     }
     return result;
-  }, [plan, period, scenario]);
+  }, [plan, period, scenario, sceneView]);
 
   function selectScenario(next: string) {
     request.current?.abort();
     setScenarioId(next); setScenario(null); setConfig(null); setSelected(null);
     setOriginal(null); setRevised(null); setShowRevised(false);
     setPlaying(false); setPeriod(0); setIssue(''); setRejected(null); setDiagnostics(null);
+    setSceneView('before');
     setStatus('Loading scenario');
   }
 
@@ -123,7 +131,35 @@ export default function App() {
   }
 
   function navigate(next: View) { setPlaying(false); setView(next); }
-  function changePeriod(next: number) { setPlaying(false); setPeriod(next); }
+  function changePeriod(next: number) {
+    if (next !== period) markPeriodRequested();
+    setPlaying(false); setSceneView('phase'); setPeriod(next);
+  }
+
+  function changeSceneView(next: SceneView) {
+    setPlaying(false);
+    setSceneView(next);
+    if (next === 'final' && plan) setPeriod(Math.min(plan.metrics.makespan_periods, last));
+    if (next === 'before' && selected?.kind === 'proposed') setSelected(null);
+  }
+
+  function changeGuideStep(index: number) {
+    setGuideStep(index);
+    navigate(index === 8 ? 'report' : 'workspace');
+    if (index === 0 || index === 1) {
+      setSceneMode(index === 0 && study?.satellite.status === 'loaded' ? 'satellite' : 'massing');
+      changeSceneView('before');
+    } else if (index === 2 || index === 3 || index === 7) {
+      setLeftOpen(true);
+      setTool('scenario');
+    } else if (index === 4 && plan) {
+      setSceneMode('construction');
+      changePeriod(0);
+    } else if ((index === 5 || index === 6) && plan) {
+      setSceneMode('massing');
+      changeSceneView('final');
+    }
+  }
 
   async function solvePlan(replan?: Replan) {
     if (!scenario || !config || busy) return;
@@ -135,6 +171,7 @@ export default function App() {
     setBusy(true); setPlaying(false); setStatus('Submitting');
     if (!replan) {
       setOriginal(null); setRevised(null); setShowRevised(false); setPeriod(0);
+      setSceneView('before');
     }
     try {
       const submitted = replan ? await api.replan(replan.original.plan.plan_id, {
@@ -183,6 +220,7 @@ export default function App() {
           setOriginal(verified);
           setShockPeriod(Math.min(2, verified.plan.period_states.length - 2));
         }
+        setSceneView('phase');
         setStatus(verified.plan.solver_status === 'OPTIMAL' ? 'Optimal · independently verified' : 'Feasible · independently verified');
         setPeriod(0);
         return;
@@ -200,6 +238,13 @@ export default function App() {
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void solvePlan(); }
+  const guideAction = guideStep === 3
+    ? { label: 'Run optimizer', disabled: !scenario || busy, invoke: () => configurationForm.current?.requestSubmit() }
+    : guideStep === 4
+      ? { label: 'Play timeline', disabled: !plan || playing, invoke: () => { setSceneView('phase'); setPlaying(true); } }
+      : guideStep === 7
+        ? { label: 'Run cost shock', disabled: !original || busy, invoke: () => { if (original) void solvePlan({ original, effective: shockPeriod }); } }
+        : undefined;
 
   return (
     <div className="application">
@@ -210,8 +255,13 @@ export default function App() {
           <button aria-current={view === 'compare' ? 'page' : undefined} onClick={() => navigate('compare')}>Compare</button>
           <button aria-current={view === 'report' ? 'page' : undefined} onClick={() => navigate('report')}>Report</button>
         </nav>
-        <div className="header-status" role="status"><i className={busy ? 'working' : plan ? 'positive' : ''} />{status}</div>
+        <div className="header-actions">
+          <div className="header-status" role="status"><i className={busy ? 'working' : plan ? 'positive' : ''} />{status}</div>
+          <button className="quiet" aria-expanded={guideStep !== null}
+            onClick={() => guideStep !== null ? setGuideStep(null) : changeGuideStep(0)}>Demo guide</button>
+        </div>
       </header>
+      {guideStep !== null && <DemoGuide index={guideStep} action={guideAction} onChange={changeGuideStep} onClose={() => setGuideStep(null)} />}
       <main className="app-body">
         <div hidden={view !== 'workspace'} className="workspace">
           <div className="study-strip">
@@ -239,7 +289,7 @@ export default function App() {
                   {scenario?.dataset_kind === 'synthetic' && <p className="subtle scenario-note">Synthetic planning inputs{scenarioId === DHARAVI_SCENARIO ? ' · published Dharavi geography' : ' · no Dharavi map linkage'}</p>}
                   {scenarioId === DHARAVI_SCENARIO && <p className="subtle">Eligibility is hypothetical. Starter housing has no published location.</p>}
                 </section>
-                {scenario && config && <form id="planning-config" onSubmit={onSubmit} className="rail-section options">
+                {scenario && config && <form ref={configurationForm} id="planning-config" onSubmit={onSubmit} className="rail-section options">
                   <h2>Planning parameters</h2>
                   <label className="field">Initial capital <span>{rupees(config.capital)}</span>
                     <input type="number" min="0" max="1000000000000000" step="1" value={config.capital} required disabled={busy}
@@ -276,10 +326,12 @@ export default function App() {
                   </label>
                 </section>}
               </> : <section className="rail-section layer-controls">
-                <h2>Basemap</h2>
+                <h2>Rendering mode</h2>
                 <div className="segmented">
-                  <button aria-pressed={basemap === 'satellite'} disabled={study?.satellite.status !== 'loaded'} onClick={() => setBasemap('satellite')}>Satellite</button>
-                  <button aria-pressed={basemap === 'street'} onClick={() => setBasemap('street')}>Street</button>
+                  {(Object.keys(sceneModes) as SceneMode[]).map((mode) => (
+                    <button key={mode} aria-pressed={sceneMode === mode} disabled={mode === 'satellite' && study?.satellite.status !== 'loaded'}
+                      onClick={() => setSceneMode(mode)}>{sceneModes[mode]}</button>
+                  ))}
                 </div>
                 {study?.satellite.status === 'loaded' ? <p className="subtle">Sentinel-2 at 10 m resolution. Footprint detail comes from the vector layer.</p> : <p className="subtle">Satellite imagery unavailable. Published street and footprint layers are used.</p>}
                 <h2>Overlays</h2>
@@ -294,7 +346,8 @@ export default function App() {
                 })}
                 <details className="source-details"><summary>Sources and limitations</summary>
                   <p>Historical Kumbhar Wada cluster geometry defines this provisional study area. Redevelopment blocks are computational partitions.</p>
-                  <p>Contains modified Copernicus Sentinel data. Building detections come from Google Open Buildings V3. Road geometry is © OpenStreetMap contributors.</p>
+                  <p>Contains modified Copernicus Sentinel data. Building detections come from Google Open Buildings V3. Existing heights use an illustrative 4 m assumption. Road geometry is © OpenStreetMap contributors.</p>
+                  <p>Proposed envelopes use the selected configuration’s height and floor area. Setbacks, spacing and road buffers are concept rules.</p>
                 </details>
               </section>}
               </div>
@@ -303,22 +356,26 @@ export default function App() {
                 {original && <button className="secondary" disabled={busy} onClick={() => void solvePlan({ original, effective: shockPeriod })}>Replan with +25% cost</button>}
               </div>}
             </aside>}
-            <StudyMap study={study} basemap={basemap} layers={layers} phases={phases} modelled={modelled} selected={selected} onSelect={selectFeature} />
+            <StudyMap study={study} mode={sceneMode} view={sceneView} period={period} speed={speed}
+              twinPlan={twin} planReady={!!plan} layers={layers} phases={phases} modelled={modelled}
+              selected={selected} onSelect={selectFeature} onMode={setSceneMode} onView={changeSceneView} />
             {rightOpen && <PlanOverview study={study} scenario={scenario} plan={plan} report={displayed?.report ?? null}
               period={period} monthSize={monthSize} orderedIds={orderedIds} selection={selected}
-              onSelect={selectFeature} onReport={() => navigate('report')} />}
+              twin={twin} sceneView={sceneView} onSelect={selectFeature} onReport={() => navigate('report')} />}
           </div>
           {issue && <div className="workspace-issue" role="alert">{issue} <button className="text-action" onClick={() => navigate('report')}>View report</button></div>}
           <Timeline plan={plan} period={period} monthSize={monthSize} playing={playing} speed={speed}
             selected={selected} orderedIds={orderedIds} onPeriod={changePeriod} onPlay={() => {
               if (!playing && period >= last) setPeriod(0);
+              setSceneView('phase');
               setPlaying(!playing);
             }} onSpeed={setSpeed} onSelect={selectFeature} />
         </div>
         {view === 'compare' && <Comparison original={original?.plan ?? null} revised={revised?.plan ?? null}
           orderedIds={orderedIds}
           shockPeriod={appliedShockPeriod} onExplore={(entry: Plan) => {
-            setShowRevised(entry.plan_id === revised?.plan.plan_id); setPeriod(0);
+            setShowRevised(entry.plan_id === revised?.plan.plan_id);
+            setPeriod(0); setSceneView('phase'); setSelected(null);
             setIssue(''); setDiagnostics(null); setRejected(null);
             setStatus(entry.solver_status === 'OPTIMAL' ? 'Optimal · independently verified' : 'Feasible · independently verified');
             navigate('workspace');

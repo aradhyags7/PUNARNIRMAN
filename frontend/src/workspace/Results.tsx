@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { BenchmarkComparison } from '../components/comparison/BenchmarkComparison';
 import type { StudyData } from './StudyMap';
+import type { SceneView, TwinPlan } from './twinModel';
 import {
   blockName, number, phaseAt, rupees, totalHousing, type Diagnostics, type Housing,
   type Plan, type Report, type ScenarioData, type Selection,
@@ -60,20 +61,42 @@ interface InspectorProps {
   period: number;
   monthSize: number;
   orderedIds: string[];
+  twin: TwinPlan;
   onSelect: (selection: Selection | null) => void;
 }
 
-function Inspector({ selection, study, scenario, plan, period, monthSize, orderedIds, onSelect }: InspectorProps) {
+function Inspector({ selection, study, scenario, plan, period, monthSize, orderedIds, twin, onSelect }: InspectorProps) {
   if (!selection) return null;
+  if (selection.kind === 'proposed') {
+    const feature = twin.byBuilding.get(selection.id);
+    if (!feature) return null;
+    return <section className="rail-section" aria-label="Selected proposed building">
+      <div className="section-title"><h2>Rehabilitation envelope</h2><button className="quiet" onClick={() => onSelect(null)}>Clear</button></div>
+      <p className="subtle">{blockName(feature.geometry_id, orderedIds)} · {feature.configuration_id}</p>
+      <dl className="data-rows">
+        <Row label="Concept height" value={`${number(feature.height_m)} m`} />
+        <Row label="Assumed floors" value={number(feature.floors)} />
+        <Row label="Footprint area" value={`${number(feature.footprint_area_m2)} m²`} />
+        <Row label="Gross floor area" value={`${number(feature.gross_floor_area_m2)} m²`} />
+        <Row label="Phase" value={period < feature.start_period ? 'Scheduled' : period >= feature.completion_period ? 'Completed' : 'In construction'} />
+        <Row label="Start → completion" value={`Month ${feature.start_period * monthSize} → ${feature.completion_period * monthSize}`} />
+      </dl>
+      <p className="subtle">The conceptual envelope represents building mass. Housing is assigned at block level.</p>
+      <button className="secondary" onClick={() => onSelect({ kind: 'block', id: feature.geometry_id })}>Inspect containing block</button>
+    </section>;
+  }
   if (selection.kind === 'building') {
     const feature = study?.buildings.status === 'loaded' ? study.buildings.data.features.find((f) => f.properties?.building_id === selection.id) : undefined;
     const properties = feature?.properties;
+    const massing = study?.twin?.existing[selection.id];
     return <section className="rail-section" aria-label="Selected footprint">
       <div className="section-title"><h2>Building footprint</h2><button className="quiet" onClick={() => onSelect(null)}>Clear</button></div>
       <dl className="data-rows">
         <Row label="Clipped area" value={typeof properties?.clipped_area_m2 === 'number' ? `${number(properties.clipped_area_m2)} m²` : '—'} />
         <Row label="Detection confidence" value={typeof properties?.confidence === 'number' ? number(properties.confidence) : '—'} />
         <Row label="Source" value="Google Open Buildings V3" />
+        <Row label="Height shown" value={`${number(massing?.height_m ?? 4)} m`} />
+        <Row label="Height source" value={massing?.height_source ?? 'Illustrative assumption'} />
       </dl>
       <p className="subtle">Occupancy and household count unavailable.</p>
       {selection.blockId && <button className="secondary" onClick={() => onSelect({ kind: 'block', id: selection.blockId! })}>Inspect containing block</button>}
@@ -87,6 +110,8 @@ function Inspector({ selection, study, scenario, plan, period, monthSize, ordere
   const item = plan?.schedule.find((entry) => (plan.block_details?.[entry.block_id]?.geometry_id ?? entry.block_id) === id);
   const details = item ? plan?.block_details?.[item.block_id] : undefined;
   const afterStart = item ? plan?.period_states[item.start_period] : undefined;
+  const spatial = twin.byBlock.get(id);
+  const validation = spatial?.layout?.validation;
   const homes = totalHousing(details?.existing_households ?? input?.existing_households);
   const coverage = properties?.building_coverage_ratio;
   return <section className="rail-section" aria-label="Selected redevelopment block">
@@ -102,6 +127,13 @@ function Inspector({ selection, study, scenario, plan, period, monthSize, ordere
         <Row label="Configuration" value={item.configuration_id} />
         <Row label="Current phase" value={phases[phaseAt(item, period)]} />
         <Row label="Rehabilitation capacity" value={number(totalHousing(details?.rehab_capacity))} />
+        <Row label="Configured height" value={details?.height_m ? `${number(details.height_m)} m` : '—'} />
+        <Row label="Configured floor area" value={details?.gross_floor_area_m2 ? `${number(details.gross_floor_area_m2)} m²` : '—'} />
+        {validation?.status === 'validated' && <>
+          <Row label="Validated envelopes" value={number(spatial?.layout?.features.length)} />
+          <Row label="Ground coverage" value={`${number(validation.coverage_percent)}%`} />
+          <Row label="Floor area variance" value={`${number(validation.gfa_difference_m2)} m²`} />
+        </>}
         <Row label="Committed expenditure" value={rupees(details?.construction_expenditure_inr)} />
         <Row label="Crews reserved" value={number(details?.crew_requirement)} />
         <Row label="Start → completion" value={`Month ${item.start_period * monthSize} → ${item.completion_period * monthSize}`} />
@@ -109,11 +141,12 @@ function Inspector({ selection, study, scenario, plan, period, monthSize, ordere
         <Row label="Compatible homes vacant after start period" value={number(totalHousing(afterStart?.vacant_housing))} />
       </>}
     </dl>
+    {spatial?.issue && <p className="notice negative">Concept layout unavailable. {spatial.issue}</p>}
     <p className="subtle">{input ? 'Model inputs are scenario assumptions. Map geometry is published source data.' : 'No model input is published for this block.'}</p>
   </section>;
 }
 
-export function PlanOverview(props: InspectorProps & { report: Report | null; onReport: () => void }) {
+export function PlanOverview(props: InspectorProps & { report: Report | null; sceneView: SceneView; onReport: () => void }) {
   const { plan, report, period, monthSize, study } = props;
   const state = plan?.period_states[period];
   const total = plan?.metrics.total_modelled_households;
@@ -126,6 +159,11 @@ export function PlanOverview(props: InspectorProps & { report: Report | null; on
   const previous = totalHousing(plan?.period_states[Math.max(0, period - 1)]?.housing_capacity);
   const delivered = completed !== undefined && previous !== undefined ? completed - previous : undefined;
   const crews = state && plan?.max_parallel_crews != null ? plan.max_parallel_crews - state.available_crews : undefined;
+  const layouts = [...props.twin.byBlock.values()].flatMap((item) => item.layout?.validation.status === 'validated' ? [item.layout] : []);
+  const unavailableLayouts = [...props.twin.byBlock.values()].filter((item) => item.issue).length;
+  const configuredFloorArea = layouts.reduce((area, layout) => area + (layout.target_gfa_m2 ?? 0), 0);
+  const proposedCapacity = layouts.reduce((homes, layout) => homes + (totalHousing(layout.rehab_capacity) ?? 0), 0);
+  const heights = layouts.flatMap((layout) => layout.height_m ? [layout.height_m] : []);
   return (
     <aside className="rail right-rail" aria-label="Plan overview and block inspector">
       {props.selection && <Inspector {...props} />}
@@ -149,6 +187,17 @@ export function PlanOverview(props: InspectorProps & { report: Report | null; on
           </dl>
         </>}
       </section>
+      {plan && (layouts.length > 0 || unavailableLayouts > 0) && <section className="rail-section">
+        <h2>Concept masterplan</h2>
+        {props.sceneView === 'before' && <p className="subtle">Map shows existing buildings. The figures below describe the selected plan.</p>}
+        <dl className="data-rows">
+          <Row label="Planned envelopes" value={number(props.twin.byBuilding.size)} />
+          <Row label="Proposed rehabilitation units" value={number(proposedCapacity)} />
+          {heights.length > 0 && <Row label="Configured concept heights" value={`${number(Math.min(...heights))}–${number(Math.max(...heights))} m`} />}
+          <Row label="Configured floor area" value={`${number(configuredFloorArea)} m²`} />
+        </dl>
+        {unavailableLayouts > 0 && <p className="subtle">{unavailableLayouts} scheduled blocks lack a validated envelope. The verified schedule still applies.</p>}
+      </section>}
       {plan && state && <>
         <section className="rail-section">
           <div className="section-title"><h2>Housing at month {period * monthSize}</h2></div>

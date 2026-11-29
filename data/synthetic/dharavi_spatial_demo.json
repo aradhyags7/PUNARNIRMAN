@@ -28,7 +28,7 @@
         "accessible": 3,
         "livelihood": 6
       },
-      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1",
+      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
       "configurations": [
         {
           "configuration_id": "Standard",
@@ -42,9 +42,9 @@
           "total_cost_inr": 42000000,
           "sale_revenue_inr": 54000000,
           "livelihood_penalty": 1,
-          "height_m": null,
-          "gross_floor_area_m2": null,
-          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+          "height_m": 19.2,
+          "gross_floor_area_m2": 3016.0,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
         },
         {
           "configuration_id": "Accelerated",
@@ -58,9 +58,9 @@
           "total_cost_inr": 51000000,
           "sale_revenue_inr": 54000000,
           "livelihood_penalty": 2,
-          "height_m": null,
-          "gross_floor_area_m2": null,
-          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+          "height_m": 22.4,
+          "gross_floor_area_m2": 3016.0,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
         }
       ]
     },
@@ -74,7 +74,7 @@
         "accessible": 4,
         "livelihood": 8
       },
-      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1",
+      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
       "configurations": [
         {
           "configuration_id": "Standard",
@@ -88,9 +88,9 @@
           "total_cost_inr": 56000000,
           "sale_revenue_inr": 70000000,
           "livelihood_penalty": 1,
-          "height_m": null,
-          "gross_floor_area_m2": null,
-          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+          "height_m": 22.4,
+          "gross_floor_area_m2": 3796.0,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
         },
         {
           "configuration_id": "Accelerated",
@@ -104,9 +104,9 @@
           "total_cost_inr": 65000000,
           "sale_revenue_inr": 70000000,
           "livelihood_penalty": 2,
-          "height_m": null,
-          "gross_floor_area_m2": null,
-          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+          "height_m": 25.6,
+          "gross_floor_area_m2": 3796.0,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
         }
       ]
     },
@@ -120,7 +120,7 @@
         "accessible": 5,
         "livelihood": 7
       },
-      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1",
+      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
       "configurations": [
         {
           "configuration_id": "Standard",
@@ -134,9 +134,9 @@
           "total_cost_inr": 49000000,
           "sale_revenue_inr": 59000000,
           "livelihood_penalty": 1,
-          "height_m": null,
-          "gross_floor_area_m2": null,
-          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+          "height_m": 25.6,
+          "gross_floor_area_m2": 3588.0,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
         },
         {
           "configuration_id": "Accelerated",
@@ -150,9 +150,9 @@
           "total_cost_inr": 58000000,
           "sale_revenue_inr": 59000000,
           "livelihood_penalty": 2,
-          "height_m": null,
-          "gross_floor_area_m2": null,
-          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+          "height_m": 28.8,
+          "gross_floor_area_m2": 3588.0,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
         }
       ]
     },
@@ -166,7 +166,7 @@
         "accessible": 2,
         "livelihood": 5
       },
-      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1",
+      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
       "configurations": [
         {
           "configuration_id": "Standard",
@@ -180,9 +180,9 @@
           "total_cost_inr": 45000000,
           "sale_revenue_inr": 60000000,
           "livelihood_penalty": 1,
-          "height_m": null,
-          "gross_floor_area_m2": null,
-          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+          "height_m": 19.2,
+          "gross_floor_area_m2": 2860.0,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
         },
         {
           "configuration_id": "Accelerated",
@@ -196,9 +196,9 @@
           "total_cost_inr": 54000000,
           "sale_revenue_inr": 60000000,
           "livelihood_penalty": 2,
-          "height_m": null,
-          "gross_floor_area_m2": null,
-          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+          "height_m": 22.4,
+          "gross_floor_area_m2": 2860.0,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
         }
       ]
     },
@@ -212,7 +212,7 @@
         "accessible": 5,
         "livelihood": 8
       },
-      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1",
+      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
       "configurations": [
         {
           "configuration_id": "Standard",
@@ -226,9 +226,9 @@
           "total_cost_inr": 60000000,
           "sale_revenue_inr": 73000000,
           "livelihood_penalty": 1,
-          "height_m": null,
-          "gross_floor_area_m2": null,
-          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+          "height_m": 51.2,
+          "gross_floor_area_m2": 3952.0,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
         },
         {
           "configuration_id": "Accelerated",
@@ -242,9 +242,9 @@
           "total_cost_inr": 69000000,
           "sale_revenue_inr": 73000000,
           "livelihood_penalty": 2,
-          "height_m": null,
-          "gross_floor_area_m2": null,
-          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+          "height_m": 54.4,
+          "gross_floor_area_m2": 3952.0,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
         }
       ]
     },
@@ -258,7 +258,7 @@
         "accessible": 2,
         "livelihood": 6
       },
-      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1",
+      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
       "configurations": [
         {
           "configuration_id": "Standard",
@@ -272,9 +272,9 @@
           "total_cost_inr": 48000000,
           "sale_revenue_inr": 59000000,
           "livelihood_penalty": 1,
-          "height_m": null,
-          "gross_floor_area_m2": null,
-          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+          "height_m": 25.6,
+          "gross_floor_area_m2": 3224.0,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
         },
         {
           "configuration_id": "Accelerated",
@@ -288,9 +288,9 @@
           "total_cost_inr": 57000000,
           "sale_revenue_inr": 59000000,
           "livelihood_penalty": 2,
-          "height_m": null,
-          "gross_floor_area_m2": null,
-          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+          "height_m": 28.8,
+          "gross_floor_area_m2": 3224.0,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
         }
       ]
     },
@@ -304,7 +304,7 @@
         "accessible": 4,
         "livelihood": 7
       },
-      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1",
+      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
       "configurations": [
         {
           "configuration_id": "Standard",
@@ -318,9 +318,9 @@
           "total_cost_inr": 56000000,
           "sale_revenue_inr": 68000000,
           "livelihood_penalty": 1,
-          "height_m": null,
-          "gross_floor_area_m2": null,
-          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+          "height_m": 19.2,
+          "gross_floor_area_m2": 3640.0,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
         },
         {
           "configuration_id": "Accelerated",
@@ -334,9 +334,9 @@
           "total_cost_inr": 65000000,
           "sale_revenue_inr": 68000000,
           "livelihood_penalty": 2,
-          "height_m": null,
-          "gross_floor_area_m2": null,
-          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+          "height_m": 22.4,
+          "gross_floor_area_m2": 3640.0,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
         }
       ]
     },
@@ -350,7 +350,7 @@
         "accessible": 3,
         "livelihood": 6
       },
-      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1",
+      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
       "configurations": [
         {
           "configuration_id": "Standard",
@@ -364,9 +364,9 @@
           "total_cost_inr": 44000000,
           "sale_revenue_inr": 55000000,
           "livelihood_penalty": 1,
-          "height_m": null,
-          "gross_floor_area_m2": null,
-          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+          "height_m": 22.4,
+          "gross_floor_area_m2": 3172.0,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
         },
         {
           "configuration_id": "Accelerated",
@@ -380,16 +380,16 @@
           "total_cost_inr": 53000000,
           "sale_revenue_inr": 55000000,
           "livelihood_penalty": 2,
-          "height_m": null,
-          "gross_floor_area_m2": null,
-          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+          "height_m": 25.6,
+          "gross_floor_area_m2": 3172.0,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
         }
       ]
     }
   ],
   "provenance": [
     {
-      "id": "DHARAVI_DEMO_ASSUMPTIONS_V1",
+      "id": "DHARAVI_DEMO_ASSUMPTIONS_V2",
       "category": "synthetic",
       "source_name": "PUNARNIRMAN demonstration assumptions",
       "source_url": null,
@@ -397,12 +397,13 @@
       "acquisition_date": null,
       "retrieved_at": null,
       "license": null,
-      "method": "Eight identifiers sampled from published blocks. Household, cost, sale and capacity inputs are invented scenario parameters for testing the model.",
+      "method": "Eight identifiers sampled from published blocks. Household, cost, sale and capacity values are synthetic. Concept envelopes assume 52 m² gross floor area per rehabilitation unit and a 3.2 m floor-to-floor height.",
       "limitations": [
         "Scope is the provisional Kumbhar Wada study area. Geometry is sourced independently.",
         "Values are not household observations, construction quotations, or estimates of real Dharavi conditions.",
         "Scenario approval is hypothetical and creates no legal eligibility, land access, or resident consent.",
-        "Starter housing is assumed to be available. Its actual locations are unknown."
+        "Starter housing is assumed to be available. Its actual locations are unknown.",
+        "Concept heights and floor area are scenario inputs. No commercial allotment, floor plan, structural or statutory constraint is inferred."
       ]
     }
   ]

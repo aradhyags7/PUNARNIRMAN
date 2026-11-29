@@ -129,6 +129,16 @@ def test_dharavi_verified_schedule_links_to_published_blocks_and_preserves_commi
         original = solve("/api/v1/optimize", {"scenario_id": DHARAVI_ID})
         assert original["dataset_kind"] == "synthetic"
         assert original["period_months"] == 6
+        scenario = client.get(f"/api/v1/scenarios/{DHARAVI_ID}").json()
+        configurations = {
+            (block["block_id"], config["configuration_id"]): config
+            for block in scenario["blocks"] for config in block["configurations"]
+        }
+        for entry in original["schedule"]:
+            key = (entry["block_id"], entry["configuration_id"])
+            details = original["block_details"][entry["block_id"]]
+            assert details["height_m"] == configurations[key]["height_m"]
+            assert details["gross_floor_area_m2"] == configurations[key]["gross_floor_area_m2"]
         assert {entry["block_id"] for entry in original["schedule"]} == set(original["block_details"])
         assert all(block_id == block["geometry_id"] in mapped_blocks for block_id, block in original["block_details"].items())
         assert original["period_states"][-1]["period"] == original["horizon_periods"]
@@ -141,6 +151,7 @@ def test_dharavi_verified_schedule_links_to_published_blocks_and_preserves_commi
         assert revised["metrics"]["total_cost_inr"] > original["metrics"]["total_cost_inr"]
         early = [entry for entry in original["schedule"] if entry["start_period"] < 2]
         assert early and early == [entry for entry in revised["schedule"] if entry["start_period"] < 2]
+        assert all(original["block_details"][entry["block_id"]] == revised["block_details"][entry["block_id"]] for entry in early)
         for before, after in zip(original["period_states"][:2], revised["period_states"][:2], strict=True):
             for key in ("cash_balance_inr", "construction_expenditure_inr", "vacant_housing", "available_crews"):
                 assert before[key] == after[key]

@@ -15,6 +15,7 @@ const ALLOWED_DHARAVI_FILES: Record<string, string> = {
   'roads.geojson': 'application/geo+json; charset=utf-8',
   'satellite_rgb.metadata.json': 'application/json; charset=utf-8',
   'satellite_rgb.png': 'image/png',
+  'digital_twin.json': 'application/json; charset=utf-8',
 };
 
 function dharaviAssetsPlugin(): Plugin {

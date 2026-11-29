@@ -12,7 +12,15 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pytest backend/tests
 ```
 
-Use two terminals from the repository root:
+After installing Python and frontend dependencies, use the single-command local launcher from the repository root:
+
+```powershell
+python scripts/dev.py --smoke
+```
+
+Open http://127.0.0.1:5173. The launcher starts the API, worker and frontend, checks the same-origin proxy, then submits live optimization and cost-shock jobs for both financial and Dharavi fixtures. Ctrl+C stops its services. For a finite integration check use `python scripts/dev.py --check`; it exits after the smoke checks. If ports are already occupied, stop the previous services or pass `--api-port 8001 --web-port 5174`. It uses an isolated local development database, not the existing default jobs database. No AWS resources are provisioned.
+
+For manual startup instead, use two terminals from the repository root:
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn --app-dir backend app.main:app --host 127.0.0.1 --port 8000

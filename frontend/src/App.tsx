@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import MapWorkspace from './components/MapWorkspace';
+import { PhasingWorkspace } from './components/phasing/PhasingWorkspace';
+import { FinanceWorkspace } from './components/finance/FinanceWorkspace';
 import { SpatialWorkspace } from './components/spatial/SpatialWorkspace';
 import { EmptyState } from './components/common/EmptyState';
 import { ErrorBanner } from './components/common/ErrorBanner';
@@ -501,49 +503,11 @@ export default function App() {
       {workspace === 'spatial' && <SpatialWorkspace theme={theme} />}
 
       {workspace === 'phasing' && (
-        <>
-          <div className="workspace-header">
-            <div>
-              <span className="workspace-kicker">03 / REDEVELOPMENT PHASING</span>
-              <h1>Phasing &amp; Schedule Timeline</h1>
-              <p className="workspace-subtitle">
-                Period-by-period block transitions, crew allocation, and
-                rehabilitation housing delivery.
-              </p>
-            </div>
-          </div>
-          <section className="panel">
-            <VerificationGate status={verificationStatus} />
-            <EmptyState
-              title="Phasing timeline unavailable"
-              description="Period-by-period schedule rendering will activate once canonical PlanResult and VerificationReport schemas are published and verified."
-              badge={<ProvenanceBadge kind="unavailable" />}
-            />
-          </section>
-        </>
+        <PhasingWorkspace verificationStatus={verificationStatus} />
       )}
 
       {workspace === 'finance' && (
-        <>
-          <div className="workspace-header">
-            <div>
-              <span className="workspace-kicker">04 / FINANCIAL FEASIBILITY</span>
-              <h1>Cash Flow &amp; Cost-Shock Analysis</h1>
-              <p className="workspace-subtitle">
-                Backend-derived capital expenditure, sale revenue lag, and
-                stress-test deltas.
-              </p>
-            </div>
-          </div>
-          <section className="panel">
-            <VerificationGate status={verificationStatus} />
-            <EmptyState
-              title="Financial model outputs unavailable"
-              description="Cash-flow curves and cost-shock deltas will render strictly from verified backend PlanResult responses."
-              badge={<ProvenanceBadge kind="unavailable" />}
-            />
-          </section>
-        </>
+        <FinanceWorkspace verificationStatus={verificationStatus} />
       )}
 
       {workspace === 'social' && (

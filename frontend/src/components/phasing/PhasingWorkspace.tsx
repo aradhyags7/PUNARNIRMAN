@@ -1,19 +1,59 @@
+import type { PlanResult } from '../../domain/planning';
 import { EmptyState } from '../common/EmptyState';
 import { ProvenanceBadge } from '../common/ProvenanceBadge';
 import {
   VerificationGate,
   type VerificationStatus,
 } from '../common/VerificationGate';
+import {
+  formatPhasingPeriods,
+  formatPhasingSummary,
+  formatPhasingTransitions,
+  type FormattedPhasingMetric,
+} from './phasingPresentation';
 
 interface PhasingWorkspaceProps {
   verificationStatus: VerificationStatus;
   activeJobId?: string | null;
+  plan?: PlanResult | null;
+}
+
+function renderKpiCard(
+  label: string,
+  metric: FormattedPhasingMetric,
+  unavailableSub: string
+) {
+  return (
+    <div className="kpi-card">
+      <div className="kpi-head">
+        <span className="kpi-label">{label}</span>
+        <ProvenanceBadge kind={metric.badge.kind} label={metric.badge.label} />
+      </div>
+      <div className="kpi-value">
+        <span>{metric.displayValue}</span>
+        {metric.unit ? <span> {metric.unit}</span> : null}
+      </div>
+      <div className="kpi-sub">
+        {metric.metadataLines.length > 0 ? (
+          metric.metadataLines.map((line, idx) => <div key={idx}>{line}</div>)
+        ) : (
+          <span>{metric.isUnavailable ? unavailableSub : 'Supplied'}</span>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export function PhasingWorkspace({
   verificationStatus,
   activeJobId,
+  plan = null,
 }: PhasingWorkspaceProps) {
+  const hasPlan = Boolean(plan);
+  const summary = formatPhasingSummary(plan);
+  const periodRows = formatPhasingPeriods(plan);
+  const transitionRows = formatPhasingTransitions(plan);
+
   return (
     <>
       <div className="workspace-header">
@@ -21,12 +61,21 @@ export function PhasingWorkspace({
           <span className="workspace-kicker">03 / REDEVELOPMENT PHASING</span>
           <h1>Phasing &amp; Schedule Timeline</h1>
           <p className="workspace-subtitle">
-            Period-by-period block transitions, rehabilitation housing delivery,
-            and construction crew allocation.
+            Display supplied period-by-period block transitions, rehabilitation
+            housing delivery, and construction crew allocation with per-metric
+            provenance.
           </p>
         </div>
         <div className="workspace-header-meta">
-          <ProvenanceBadge kind="unavailable" label="Plan data unavailable" />
+          {hasPlan ? (
+            <span className="kpi-sub">Plan {plan?.planId}</span>
+          ) : null}
+          <ProvenanceBadge
+            kind="unavailable"
+            label={
+              hasPlan ? 'Overall provenance unavailable' : 'Plan data unavailable'
+            }
+          />
         </div>
       </div>
 
@@ -36,63 +85,171 @@ export function PhasingWorkspace({
           title={activeJobId ? `Job ${activeJobId}` : 'No verified plan loaded'}
           message={
             verificationStatus === 'unavailable'
-              ? 'Schedule, block transitions, and crew allocations remain unavailable until canonical PlanResult and VerificationReport contracts are published and verified.'
+              ? 'Schedule, block transitions, and crew allocations reflect supplied plan data; backend verification remains unavailable.'
               : undefined
           }
         />
       </section>
 
       <section className="kpi-grid" aria-label="Phasing summary">
-        <div className="kpi-card">
-          <div className="kpi-head">
-            <span className="kpi-label">Planning Horizon</span>
-            <ProvenanceBadge kind="unavailable" />
-          </div>
-          <div className="kpi-value">—</div>
-          <div className="kpi-sub">Periods not yet available</div>
-        </div>
-
-        <div className="kpi-card">
-          <div className="kpi-head">
-            <span className="kpi-label">Scheduled Blocks</span>
-            <ProvenanceBadge kind="unavailable" />
-          </div>
-          <div className="kpi-value">—</div>
-          <div className="kpi-sub">Awaiting verified block sequence</div>
-        </div>
-
-        <div className="kpi-card">
-          <div className="kpi-head">
-            <span className="kpi-label">Housing Delivery</span>
-            <ProvenanceBadge kind="unavailable" />
-          </div>
-          <div className="kpi-value">—</div>
-          <div className="kpi-sub">Awaiting verified unit delivery</div>
-        </div>
+        {renderKpiCard(
+          'Planning Horizon',
+          summary.horizonPeriods,
+          'Periods not yet available'
+        )}
+        {renderKpiCard(
+          'Scheduled Blocks',
+          summary.scheduledBlocks,
+          'Awaiting block sequence'
+        )}
+        {renderKpiCard(
+          'Housing Delivery',
+          summary.totalHousingDelivered,
+          'Awaiting unit delivery'
+        )}
       </section>
 
       <section className="panel" aria-label="Period-based timeline">
         <div className="panel-head">
           <h2>Period-Based Timeline</h2>
-          <ProvenanceBadge kind="unavailable" />
+          {periodRows.length > 0 ? (
+            <span className="kpi-sub">
+              {periodRows.length} period{periodRows.length === 1 ? '' : 's'}
+            </span>
+          ) : (
+            <ProvenanceBadge kind="unavailable" />
+          )}
         </div>
-        <EmptyState
-          title="Period timeline unavailable"
-          description="Period-by-period schedule rendering will activate once canonical PlanResult and VerificationReport schemas are published and verified."
-          badge={<ProvenanceBadge kind="unavailable" />}
-        />
+        {periodRows.length > 0 ? (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr>
+                  <th scope="col" style={{ textAlign: 'left', padding: '8px' }}>
+                    Period
+                  </th>
+                  <th scope="col" style={{ textAlign: 'left', padding: '8px' }}>
+                    Transitions
+                  </th>
+                  <th scope="col" style={{ textAlign: 'left', padding: '8px' }}>
+                    Housing Delivered
+                  </th>
+                  <th scope="col" style={{ textAlign: 'left', padding: '8px' }}>
+                    Crew Allocated
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {periodRows.map((row) => (
+                  <tr key={row.period}>
+                    <th scope="row" style={{ textAlign: 'left', padding: '8px' }}>
+                      {row.label ? `${row.period} (${row.label})` : row.period}
+                    </th>
+                    <td style={{ padding: '8px' }}>{row.transitionCount}</td>
+                    <td style={{ padding: '8px' }}>
+                      <div>
+                        <span>{row.housingDelivered.displayValue}</span>
+                        {row.housingDelivered.unit ? (
+                          <span> {row.housingDelivered.unit}</span>
+                        ) : null}{' '}
+                        <ProvenanceBadge
+                          kind={row.housingDelivered.badge.kind}
+                          label={row.housingDelivered.badge.label}
+                        />
+                      </div>
+                      {row.housingDelivered.metadataLines.length > 0 ? (
+                        <div className="kpi-sub">
+                          {row.housingDelivered.metadataLines.map((line, idx) => (
+                            <div key={idx}>{line}</div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </td>
+                    <td style={{ padding: '8px' }}>
+                      <div>
+                        <span>{row.crewAllocated.displayValue}</span>
+                        {row.crewAllocated.unit ? (
+                          <span> {row.crewAllocated.unit}</span>
+                        ) : null}{' '}
+                        <ProvenanceBadge
+                          kind={row.crewAllocated.badge.kind}
+                          label={row.crewAllocated.badge.label}
+                        />
+                      </div>
+                      {row.crewAllocated.metadataLines.length > 0 ? (
+                        <div className="kpi-sub">
+                          {row.crewAllocated.metadataLines.map((line, idx) => (
+                            <div key={idx}>{line}</div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState
+            title="Period timeline unavailable"
+            description="No period-by-period schedule data is currently loaded."
+            badge={<ProvenanceBadge kind="unavailable" />}
+          />
+        )}
       </section>
 
       <section className="panel" aria-label="Block transition schedule">
         <div className="panel-head">
           <h2>Block Transitions</h2>
-          <ProvenanceBadge kind="unavailable" />
+          {transitionRows.length > 0 ? (
+            <span className="kpi-sub">
+              {transitionRows.length} transition
+              {transitionRows.length === 1 ? '' : 's'}
+            </span>
+          ) : (
+            <ProvenanceBadge kind="unavailable" />
+          )}
         </div>
-        <EmptyState
-          title="Block transition sequence unavailable"
-          description="Block-level staging, demolition, and handover transitions require a verified optimization plan."
-          badge={<ProvenanceBadge kind="unavailable" />}
-        />
+        {transitionRows.length > 0 ? (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr>
+                  <th scope="col" style={{ textAlign: 'left', padding: '8px' }}>
+                    Period
+                  </th>
+                  <th scope="col" style={{ textAlign: 'left', padding: '8px' }}>
+                    Block ID
+                  </th>
+                  <th scope="col" style={{ textAlign: 'left', padding: '8px' }}>
+                    From State
+                  </th>
+                  <th scope="col" style={{ textAlign: 'left', padding: '8px' }}>
+                    To State
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {transitionRows.map((row, idx) => (
+                  <tr key={`${row.period}-${row.blockId}-${idx}`}>
+                    <th scope="row" style={{ textAlign: 'left', padding: '8px' }}>
+                      {row.label ? `${row.period} (${row.label})` : row.period}
+                    </th>
+                    <td style={{ padding: '8px' }}>{row.blockId}</td>
+                    <td style={{ padding: '8px' }}>{row.fromState}</td>
+                    <td style={{ padding: '8px' }}>{row.toState}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState
+            title="Block transition sequence unavailable"
+            description="No block-level staging, demolition, or handover transitions are currently loaded."
+            badge={<ProvenanceBadge kind="unavailable" />}
+          />
+        )}
       </section>
 
       <div className="overview-grid">
@@ -103,7 +260,7 @@ export function PhasingWorkspace({
           </div>
           <EmptyState
             title="Housing delivery schedule unavailable"
-            description="Cumulative and per-period rehabilitation housing units will appear once verified plan outputs are available."
+            description="Cumulative vs. target rehabilitation housing curves are not supported by the current schedule contract."
             badge={<ProvenanceBadge kind="unavailable" />}
           />
         </section>
@@ -115,7 +272,7 @@ export function PhasingWorkspace({
           </div>
           <EmptyState
             title="Crew allocation unavailable"
-            description="Per-period crew capacity and block assignments require a verified schedule."
+            description="Detailed crew capacity and block-assignment breakdowns are not supported by the current schedule contract."
             badge={<ProvenanceBadge kind="unavailable" />}
           />
         </section>

@@ -33,13 +33,13 @@ function renderKpiCard(
         <span>{metric.displayValue}</span>
         {metric.unit ? <span> {metric.unit}</span> : null}
       </div>
-      <div className="kpi-sub">
-        {metric.metadataLines.length > 0 ? (
-          metric.metadataLines.map((line, idx) => <div key={idx}>{line}</div>)
-        ) : (
-          <span>{metric.isUnavailable ? unavailableSub : 'Supplied'}</span>
-        )}
-      </div>
+      {metric.metadataLines.length > 0 ? (
+        <div className="kpi-sub">
+          {metric.metadataLines.map((line, idx) => (
+            <div key={idx}>{line}</div>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -58,13 +58,7 @@ export function PhasingWorkspace({
     <>
       <div className="workspace-header">
         <div>
-          <span className="workspace-kicker">03 / REDEVELOPMENT PHASING</span>
           <h1>Phasing &amp; Schedule Timeline</h1>
-          <p className="workspace-subtitle">
-            Display supplied period-by-period block transitions, rehabilitation
-            housing delivery, and construction crew allocation with per-metric
-            provenance.
-          </p>
         </div>
         <div className="workspace-header-meta">
           {hasPlan ? (
@@ -83,11 +77,6 @@ export function PhasingWorkspace({
         <VerificationGate
           status={verificationStatus}
           title={activeJobId ? `Job ${activeJobId}` : 'No verified plan loaded'}
-          message={
-            verificationStatus === 'unavailable'
-              ? 'Schedule, block transitions, and crew allocations reflect supplied plan data; backend verification remains unavailable.'
-              : undefined
-          }
         />
       </section>
 

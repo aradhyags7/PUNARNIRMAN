@@ -229,14 +229,7 @@ export default function App() {
         <>
           <div className="workspace-header">
             <div>
-              <span className="workspace-kicker">
-                URBAN SYSTEMS / PLANNING WORKSPACE
-              </span>
               <h1>Rebuild cities. Preserve communities.</h1>
-              <p className="workspace-subtitle">
-                Model the sequence, resources, and financial constraints behind
-                occupied-neighbourhood redevelopment.
-              </p>
             </div>
           </div>
 

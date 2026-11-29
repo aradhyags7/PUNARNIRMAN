@@ -38,13 +38,6 @@ export function AppShell({
       >
         {children}
       </main>
-      {activeWorkspace !== 'spatial' && (
-        <footer className="app-footer">
-          <span>PUNARNIRMAN V3.0</span>
-          <span>REBUILD CITIES. PRESERVE COMMUNITIES.</span>
-          <span>PLANNING PERIOD · 6 MONTHS</span>
-        </footer>
-      )}
     </div>
   );
 }

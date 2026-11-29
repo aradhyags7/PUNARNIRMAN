@@ -59,7 +59,12 @@ export function FeatureInspector({
                     }`}
                     onClick={() => onSelectCandidate(c)}
                   >
-                    {c.layerId === 'blocks' ? 'Block' : 'Building'} {c.id}
+                    {c.layerId === 'blocks'
+                      ? 'Block'
+                      : c.layerId === 'proposed-massing'
+                        ? 'Proposed'
+                        : 'Building'}{' '}
+                    {c.id}
                   </button>
                 ))}
               </div>
@@ -92,6 +97,28 @@ export function FeatureInspector({
                 does not imply approval.
               </p>
             </>
+          ) : selected.layerId === 'proposed-massing' ? (
+            <>
+              <div className="inspector-type">Proposed Massing (Conceptual)</div>
+              <dl className="inspector-dl">
+                <dt>massing_id</dt>
+                <dd>{fmt(selected.properties.massing_id)}</dd>
+                <dt>height_m</dt>
+                <dd>{fmt(selected.properties.height_m)}</dd>
+                <dt>base_height_m</dt>
+                <dd>{fmt(selected.properties.base_height_m ?? 0)}</dd>
+                <dt>phase</dt>
+                <dd>{fmt(selected.properties.phase)}</dd>
+                <dt>status</dt>
+                <dd>{fmt(selected.properties.status)}</dd>
+                <dt>evidence_class</dt>
+                <dd>{fmt(selected.properties.evidence_class)}</dd>
+              </dl>
+              <p className="inspector-note">
+                Scenario-derived conceptual massing only. Not surveyed or
+                verified existing reality.
+              </p>
+            </>
           ) : (
             <>
               <div className="inspector-type">Building Footprint</div>
@@ -102,6 +129,8 @@ export function FeatureInspector({
                 <dd>{fmt(selected.properties.confidence)}</dd>
                 <dt>clipped_area_m2</dt>
                 <dd>{fmt(selected.properties.clipped_area_m2)}</dd>
+                <dt>height_m</dt>
+                <dd>{fmt(selected.properties.height_m)}</dd>
                 <dt>source</dt>
                 <dd>{fmt(selected.properties.source)}</dd>
               </dl>

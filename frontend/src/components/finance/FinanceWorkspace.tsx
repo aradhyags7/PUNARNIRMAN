@@ -59,12 +59,7 @@ export function FinanceWorkspace({
     <>
       <div className="workspace-header">
         <div>
-          <span className="workspace-kicker">04 / FINANCIAL FEASIBILITY</span>
           <h1>Cost, Revenue &amp; Viability</h1>
-          <p className="workspace-subtitle">
-            Period-by-period cash flow, rehabilitation cost breakdown, and
-            project funding viability.
-          </p>
         </div>
         <div className="workspace-header-meta">
           {hasPlan ? (

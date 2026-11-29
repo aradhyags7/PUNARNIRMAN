@@ -6,8 +6,13 @@ import {
   DHARAVI_CENTER,
   DHARAVI_DEFAULT_ZOOM,
   SPATIAL_ASSET_PATHS,
+  buildSelectionHighlightFilter,
+  computeGeoJsonBounds,
   fetchGeoJsonLayer,
   fetchSatelliteMetadata,
+  partitionBuildingFeatures,
+  resolveStableFeatureId,
+  validateProposedMassingCollection,
 } from './spatialData';
 import type {
   CameraPreset,
@@ -23,6 +28,7 @@ interface SpatialCanvasProps {
   resetSignal: number;
   layers: SpatialLayerState[];
   selected: SelectedFeature | null;
+  proposedMassing?: unknown;
   onLayerUpdate: (
     id: SpatialLayerId,
     patch: Partial<SpatialLayerState>
@@ -44,7 +50,16 @@ const LAYER_MAP_IDS: Record<SpatialLayerId, string[]> = {
   boundary: ['boundary-outline'],
   roads: ['roads-line'],
   blocks: ['blocks-fill', 'blocks-outline', 'blocks-selected'],
-  buildings: ['buildings-fill', 'buildings-selected'],
+  buildings: [
+    'buildings-fill',
+    'buildings-selected',
+    'buildings-extrusion',
+    'buildings-extrusion-selected',
+  ],
+  'proposed-massing': [
+    'proposed-massing-extrusion',
+    'proposed-massing-selected',
+  ],
 };
 
 export function SpatialCanvas({
@@ -53,12 +68,14 @@ export function SpatialCanvas({
   resetSignal,
   layers,
   selected,
+  proposedMassing,
   onLayerUpdate,
   onSelectFeatures,
   onViewportChange,
 }: SpatialCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapInstance | null>(null);
+  const boundaryBoundsRef = useRef<[[number, number], [number, number]] | null>(null);
   const cameraPresetRef = useRef(cameraPreset);
   const layersRef = useRef(layers);
   const onLayerUpdateRef = useRef(onLayerUpdate);
@@ -80,10 +97,18 @@ export function SpatialCanvas({
       container,
       center: DHARAVI_CENTER,
       zoom: DHARAVI_DEFAULT_ZOOM,
+      minZoom: 12,
+      maxZoom: 20,
       pitch: 0,
       bearing: 0,
+      maxPitch: 75,
       style: {
         version: 8,
+        light: {
+          anchor: 'viewport',
+          color: '#ffffff',
+          intensity: 0.35,
+        },
         sources: {},
         layers: [
           {
@@ -97,7 +122,10 @@ export function SpatialCanvas({
 
     mapRef.current = instance;
     instance.addControl(
-      new maplibregl.NavigationControl({ showCompass: true }),
+      new maplibregl.NavigationControl({
+        showCompass: true,
+        visualizePitch: true,
+      }),
       'top-right'
     );
 
@@ -116,6 +144,12 @@ export function SpatialCanvas({
         bearing: instance.getBearing(),
       });
     };
+
+    if (import.meta.env.DEV) {
+      instance.on('error', (e) => {
+        console.error('[SpatialCanvas:MapLibreError]', e?.error ?? e);
+      });
+    }
 
     instance.on('moveend', emitViewport);
 
@@ -139,271 +173,487 @@ export function SpatialCanvas({
         return found?.visible === false ? 'none' : 'visible';
       };
 
-      // 1. Satellite (optional raster background, inserted below first vector layer if present)
-      void (async () => {
-        const satRes = await fetchSatelliteMetadata(
-          SPATIAL_ASSET_PATHS.satelliteMetadata,
-          controller.signal
+      const CANONICAL_LAYER_ORDER = [
+        'satellite-layer',
+        'roads-line',
+        'blocks-fill',
+        'blocks-outline',
+        'blocks-selected',
+        'buildings-fill',
+        'buildings-selected',
+        'buildings-extrusion',
+        'buildings-extrusion-selected',
+        'boundary-outline',
+        'proposed-massing-extrusion',
+        'proposed-massing-selected',
+      ];
+
+      const getBeforeId = (targetId: string): string | undefined => {
+        const idx = CANONICAL_LAYER_ORDER.indexOf(targetId);
+        if (idx === -1) return undefined;
+        for (let i = idx + 1; i < CANONICAL_LAYER_ORDER.length; i++) {
+          const candidate = CANONICAL_LAYER_ORDER[i];
+          if (instance.getLayer(candidate)) return candidate;
+        }
+        return undefined;
+      };
+
+      let pendingLoaders = 5;
+      let diagnosticsEmitted = false;
+      let fallbackTimer: number | undefined;
+
+      const VECTOR_SOURCES = ['roads', 'blocks', 'buildings', 'boundary'] as const;
+
+      const cleanupDiag = () => {
+        instance.off('render', checkAndEmit);
+        instance.off('sourcedata', checkAndEmit);
+        if (fallbackTimer !== undefined) {
+          window.clearTimeout(fallbackTimer);
+          fallbackTimer = undefined;
+        }
+      };
+
+      const emitDiagnostics = (reason: 'sources-loaded' | 'timeout-fallback') => {
+        if (diagnosticsEmitted || controller.signal.aborted) return;
+        diagnosticsEmitted = true;
+        cleanupDiag();
+        const styleLayers = instance.getStyle()?.layers ?? [];
+        const sources = ['satellite', 'roads', 'blocks', 'buildings', 'boundary'].map(
+          (id) => ({
+            id,
+            exists: Boolean(instance.getSource(id)),
+            loaded: instance.getSource(id) ? instance.isSourceLoaded(id) : false,
+          })
         );
-        if (controller.signal.aborted) return;
-        if (satRes.status !== 'loaded') {
-          onLayerUpdateRef.current('satellite', {
-            status: satRes.status,
-            error: satRes.error,
-          });
+        const layerInfo = CANONICAL_LAYER_ORDER.map((id) => ({
+          id,
+          exists: Boolean(instance.getLayer(id)),
+          styleIndex: styleLayers.findIndex((l) => l.id === id),
+          visibility: instance.getLayer(id)
+            ? (instance.getLayoutProperty(id, 'visibility') ?? 'visible')
+            : null,
+        }));
+        const baseLayers = ['roads-line', 'blocks-fill', 'buildings-fill', 'boundary-outline'];
+        const renderedCounts: Record<string, number> = {};
+        let totalRendered = 0;
+        for (const id of baseLayers) {
+          const count = instance.getLayer(id)
+            ? instance.queryRenderedFeatures({ layers: [id] }).length
+            : 0;
+          renderedCounts[id] = count;
+          totalRendered += count;
+        }
+        const canvas = instance.getCanvas();
+        console.info('[SpatialCanvas:Diagnostics]', {
+          reason,
+          sources,
+          layers: layerInfo,
+          renderedCounts,
+          totalRendered,
+          center: instance.getCenter(),
+          zoom: instance.getZoom(),
+          pitch: instance.getPitch(),
+          bounds: instance.getBounds().toArray(),
+          canvas: { width: canvas.width, height: canvas.height },
+          container: {
+            width: container.clientWidth,
+            height: container.clientHeight,
+          },
+        });
+      };
+
+      const checkAndEmit = () => {
+        if (diagnosticsEmitted || controller.signal.aborted) {
+          cleanupDiag();
           return;
         }
+        const allVectorsLoaded = VECTOR_SOURCES.every(
+          (id) => Boolean(instance.getSource(id)) && instance.isSourceLoaded(id)
+        );
+        if (allVectorsLoaded) {
+          emitDiagnostics('sources-loaded');
+        }
+      };
+
+      controller.signal.addEventListener('abort', cleanupDiag, { once: true });
+
+      const markLoaderDone = () => {
+        pendingLoaders -= 1;
+        if (
+          pendingLoaders !== 0 ||
+          diagnosticsEmitted ||
+          !import.meta.env.DEV ||
+          controller.signal.aborted
+        ) {
+          return;
+        }
+        instance.on('render', checkAndEmit);
+        instance.on('sourcedata', checkAndEmit);
+        fallbackTimer = window.setTimeout(() => {
+          emitDiagnostics('timeout-fallback');
+        }, 3000);
+        checkAndEmit();
+        instance.triggerRepaint();
+      };
+
+      // 1. Satellite (optional raster background, inserted below first vector layer if present)
+      void (async () => {
         try {
-          instance.addSource('satellite', {
-            type: 'image',
-            url: satRes.imageUrl,
-            coordinates: satRes.metadata.coordinates,
-          });
-          const beforeId = [
-            'roads-line',
-            'blocks-fill',
-            'buildings-fill',
-            'boundary-outline',
-          ].find((id) => Boolean(instance.getLayer(id)));
-          instance.addLayer(
-            {
-              id: 'satellite-layer',
-              type: 'raster',
-              source: 'satellite',
-              layout: { visibility: getVisibility('satellite') },
-              paint: { 'raster-opacity': 0.85 },
-            },
-            beforeId
+          const satRes = await fetchSatelliteMetadata(
+            SPATIAL_ASSET_PATHS.satelliteMetadata,
+            controller.signal
           );
-          onLayerUpdateRef.current('satellite', {
-            status: 'loaded',
-            attribution: satRes.metadata.attribution,
-          });
-        } catch {
-          rollbackLayer('satellite', ['satellite-layer']);
-          onLayerUpdateRef.current('satellite', {
-            status: 'invalid',
-            error: 'Failed to add satellite raster source.',
-          });
+          if (controller.signal.aborted) return;
+          if (satRes.status !== 'loaded') {
+            onLayerUpdateRef.current('satellite', {
+              status: satRes.status,
+              error: satRes.error,
+            });
+            return;
+          }
+          try {
+            instance.addSource('satellite', {
+              type: 'image',
+              url: satRes.imageUrl,
+              coordinates: satRes.metadata.coordinates,
+            });
+            instance.addLayer(
+              {
+                id: 'satellite-layer',
+                type: 'raster',
+                source: 'satellite',
+                layout: { visibility: getVisibility('satellite') },
+                paint: { 'raster-opacity': 0.55 },
+              },
+              getBeforeId('satellite-layer')
+            );
+            onLayerUpdateRef.current('satellite', {
+              status: 'loaded',
+              attribution: satRes.metadata.attribution,
+            });
+          } catch {
+            rollbackLayer('satellite', ['satellite-layer']);
+            onLayerUpdateRef.current('satellite', {
+              status: 'invalid',
+              error: 'Failed to add satellite raster source.',
+            });
+          }
+        } finally {
+          markLoaderDone();
         }
       })();
 
       // 2. Roads (subdued contextual line layer)
       void (async () => {
-        const roadsRes = await fetchGeoJsonLayer(
-          SPATIAL_ASSET_PATHS.roads,
-          controller.signal
-        );
-        if (controller.signal.aborted) return;
-        if (roadsRes.status !== 'loaded') {
-          onLayerUpdateRef.current('roads', {
-            status: roadsRes.status,
-            error: roadsRes.error,
-          });
-          return;
-        }
         try {
-          instance.addSource('roads', { type: 'geojson', data: roadsRes.data });
-          instance.addLayer({
-            id: 'roads-line',
-            type: 'line',
-            source: 'roads',
-            layout: { visibility: getVisibility('roads') },
-            paint: {
-              'line-color': '#8b9890',
-              'line-width': 1.2,
-              'line-opacity': 0.55,
-            },
-          });
-          onLayerUpdateRef.current('roads', {
-            status: 'loaded',
-            featureCount: roadsRes.data.features.length,
-          });
-        } catch {
-          rollbackLayer('roads', ['roads-line']);
-          onLayerUpdateRef.current('roads', {
-            status: 'invalid',
-            error: 'Failed to add roads layer.',
-          });
+          const roadsRes = await fetchGeoJsonLayer(
+            SPATIAL_ASSET_PATHS.roads,
+            controller.signal
+          );
+          if (controller.signal.aborted) return;
+          if (roadsRes.status !== 'loaded') {
+            onLayerUpdateRef.current('roads', {
+              status: roadsRes.status,
+              error: roadsRes.error,
+            });
+            return;
+          }
+          try {
+            instance.addSource('roads', { type: 'geojson', data: roadsRes.data });
+            instance.addLayer(
+              {
+                id: 'roads-line',
+                type: 'line',
+                source: 'roads',
+                layout: { visibility: getVisibility('roads') },
+                paint: {
+                  'line-color': '#CBD5CE',
+                  'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1.5, 17, 3],
+                  'line-opacity': 0.85,
+                },
+              },
+              getBeforeId('roads-line')
+            );
+            onLayerUpdateRef.current('roads', {
+              status: 'loaded',
+              featureCount: roadsRes.data.features.length,
+            });
+          } catch {
+            rollbackLayer('roads', ['roads-line']);
+            onLayerUpdateRef.current('roads', {
+              status: 'invalid',
+              error: 'Failed to add roads layer.',
+            });
+          }
+        } finally {
+          markLoaderDone();
         }
       })();
 
       // 3. Computational blocks
       void (async () => {
-        const blocksRes = await fetchGeoJsonLayer(
-          SPATIAL_ASSET_PATHS.blocks,
-          controller.signal
-        );
-        if (controller.signal.aborted) return;
-        if (blocksRes.status !== 'loaded') {
-          onLayerUpdateRef.current('blocks', {
-            status: blocksRes.status,
-            error: blocksRes.error,
-          });
-          return;
-        }
         try {
-          const vis = getVisibility('blocks');
-          instance.addSource('blocks', { type: 'geojson', data: blocksRes.data });
-          instance.addLayer({
-            id: 'blocks-fill',
-            type: 'fill',
-            source: 'blocks',
-            layout: { visibility: vis },
-            paint: {
-              'fill-color': '#76977C',
-              'fill-opacity': 0.18,
-            },
-          });
-          instance.addLayer({
-            id: 'blocks-outline',
-            type: 'line',
-            source: 'blocks',
-            layout: { visibility: vis },
-            paint: {
-              'line-color': '#263A32',
-              'line-width': 1.5,
-            },
-          });
-          instance.addLayer({
-            id: 'blocks-selected',
-            type: 'line',
-            source: 'blocks',
-            layout: { visibility: vis },
-            filter: ['==', ['get', 'block_id'], ''],
-            paint: {
-              'line-color': '#D3A46D',
-              'line-width': 3,
-            },
-          });
-          onLayerUpdateRef.current('blocks', {
-            status: 'loaded',
-            featureCount: blocksRes.data.features.length,
-          });
-        } catch {
-          rollbackLayer('blocks', [
-            'blocks-selected',
-            'blocks-outline',
-            'blocks-fill',
-          ]);
-          onLayerUpdateRef.current('blocks', {
-            status: 'invalid',
-            error: 'Failed to add blocks layer.',
-          });
+          const blocksRes = await fetchGeoJsonLayer(
+            SPATIAL_ASSET_PATHS.blocks,
+            controller.signal
+          );
+          if (controller.signal.aborted) return;
+          if (blocksRes.status !== 'loaded') {
+            onLayerUpdateRef.current('blocks', {
+              status: blocksRes.status,
+              error: blocksRes.error,
+            });
+            return;
+          }
+          try {
+            const vis = getVisibility('blocks');
+            instance.addSource('blocks', { type: 'geojson', data: blocksRes.data });
+            instance.addLayer(
+              {
+                id: 'blocks-fill',
+                type: 'fill',
+                source: 'blocks',
+                layout: { visibility: vis },
+                paint: {
+                  'fill-color': '#5B8A68',
+                  'fill-opacity': 0.24,
+                },
+              },
+              getBeforeId('blocks-fill')
+            );
+            instance.addLayer(
+              {
+                id: 'blocks-outline',
+                type: 'line',
+                source: 'blocks',
+                layout: { visibility: vis },
+                paint: {
+                  'line-color': '#D9E5DC',
+                  'line-width': 2,
+                  'line-opacity': 0.9,
+                },
+              },
+              getBeforeId('blocks-outline')
+            );
+            instance.addLayer(
+              {
+                id: 'blocks-selected',
+                type: 'line',
+                source: 'blocks',
+                layout: { visibility: vis },
+                filter: ['==', ['get', 'block_id'], ''],
+                paint: {
+                  'line-color': '#D3A46D',
+                  'line-width': 3,
+                },
+              },
+              getBeforeId('blocks-selected')
+            );
+            onLayerUpdateRef.current('blocks', {
+              status: 'loaded',
+              featureCount: blocksRes.data.features.length,
+            });
+          } catch {
+            rollbackLayer('blocks', [
+              'blocks-selected',
+              'blocks-outline',
+              'blocks-fill',
+            ]);
+            onLayerUpdateRef.current('blocks', {
+              status: 'invalid',
+              error: 'Failed to add blocks layer.',
+            });
+          }
+        } finally {
+          markLoaderDone();
         }
       })();
 
       // 4. Building footprints (ground-level polygons, confidence-shaded)
       void (async () => {
-        const buildingsRes = await fetchGeoJsonLayer(
-          SPATIAL_ASSET_PATHS.buildings,
-          controller.signal
-        );
-        if (controller.signal.aborted) return;
-        if (buildingsRes.status !== 'loaded') {
-          onLayerUpdateRef.current('buildings', {
-            status: buildingsRes.status,
-            error: buildingsRes.error,
-          });
-          return;
-        }
         try {
-          const vis = getVisibility('buildings');
-          instance.addSource('buildings', {
-            type: 'geojson',
-            data: buildingsRes.data,
-          });
-          instance.addLayer({
-            id: 'buildings-fill',
-            type: 'fill',
-            source: 'buildings',
-            layout: { visibility: vis },
-            paint: {
-              'fill-color': '#9fb78e',
-              'fill-opacity': [
-                'interpolate',
-                ['linear'],
-                ['coalesce', ['get', 'confidence'], 0.7],
-                0.5,
-                0.3,
-                0.95,
-                0.75,
-              ],
-              'fill-outline-color': '#4A5A52',
-            },
-          });
-          instance.addLayer({
-            id: 'buildings-selected',
-            type: 'line',
-            source: 'buildings',
-            layout: { visibility: vis },
-            filter: ['==', ['get', 'building_id'], ''],
-            paint: {
-              'line-color': '#B9685D',
-              'line-width': 2.5,
-            },
-          });
-          onLayerUpdateRef.current('buildings', {
-            status: 'loaded',
-            featureCount: buildingsRes.data.features.length,
-          });
-        } catch {
-          rollbackLayer('buildings', ['buildings-selected', 'buildings-fill']);
-          onLayerUpdateRef.current('buildings', {
-            status: 'invalid',
-            error: 'Failed to add buildings layer.',
-          });
+          const buildingsRes = await fetchGeoJsonLayer(
+            SPATIAL_ASSET_PATHS.buildings,
+            controller.signal
+          );
+          if (controller.signal.aborted) return;
+          if (buildingsRes.status !== 'loaded') {
+            onLayerUpdateRef.current('buildings', {
+              status: buildingsRes.status,
+              error: buildingsRes.error,
+            });
+            return;
+          }
+          try {
+            const vis = getVisibility('buildings');
+            const { flat, extrudable } = partitionBuildingFeatures(buildingsRes.data);
+            instance.addSource('buildings', {
+              type: 'geojson',
+              data: flat,
+            });
+            instance.addLayer(
+              {
+                id: 'buildings-fill',
+                type: 'fill',
+                source: 'buildings',
+                layout: { visibility: vis },
+                paint: {
+                  'fill-color': '#A8C686',
+                  'fill-opacity': [
+                    'interpolate',
+                    ['linear'],
+                    ['coalesce', ['get', 'confidence'], 0.7],
+                    0.5,
+                    0.5,
+                    0.95,
+                    0.85,
+                  ],
+                  'fill-outline-color': '#2E3D35',
+                },
+              },
+              getBeforeId('buildings-fill')
+            );
+            instance.addLayer(
+              {
+                id: 'buildings-selected',
+                type: 'line',
+                source: 'buildings',
+                layout: { visibility: vis },
+                filter: ['==', ['get', 'building_id'], ''],
+                paint: {
+                  'line-color': '#B9685D',
+                  'line-width': 2.5,
+                },
+              },
+              getBeforeId('buildings-selected')
+            );
+            if (extrudable.features.length > 0) {
+              instance.addSource('buildings-extrusion', {
+                type: 'geojson',
+                data: extrudable,
+              });
+              instance.addLayer(
+                {
+                  id: 'buildings-extrusion',
+                  type: 'fill-extrusion',
+                  source: 'buildings-extrusion',
+                  minzoom: 14,
+                  layout: { visibility: vis },
+                  paint: {
+                    'fill-extrusion-color': '#A8C686',
+                    'fill-extrusion-height': ['get', '_validated_height_m'],
+                    'fill-extrusion-base': ['get', '_validated_base_height_m'],
+                    'fill-extrusion-opacity': 0.85,
+                  },
+                },
+                getBeforeId('buildings-extrusion')
+              );
+              instance.addLayer(
+                {
+                  id: 'buildings-extrusion-selected',
+                  type: 'fill-extrusion',
+                  source: 'buildings-extrusion',
+                  minzoom: 14,
+                  layout: { visibility: vis },
+                  filter: ['==', ['get', 'building_id'], ''],
+                  paint: {
+                    'fill-extrusion-color': '#B9685D',
+                    'fill-extrusion-height': ['get', '_validated_height_m'],
+                    'fill-extrusion-base': ['get', '_validated_base_height_m'],
+                    'fill-extrusion-opacity': 0.95,
+                  },
+                },
+                getBeforeId('buildings-extrusion-selected')
+              );
+            }
+            onLayerUpdateRef.current('buildings', {
+              status: 'loaded',
+              featureCount: buildingsRes.data.features.length,
+              heightCount: extrudable.features.length,
+            });
+          } catch {
+            rollbackLayer('buildings-extrusion', [
+              'buildings-extrusion-selected',
+              'buildings-extrusion',
+            ]);
+            rollbackLayer('buildings', ['buildings-selected', 'buildings-fill']);
+            onLayerUpdateRef.current('buildings', {
+              status: 'invalid',
+              error: 'Failed to add buildings layer.',
+            });
+          }
+        } finally {
+          markLoaderDone();
         }
       })();
 
       // 5. Provisional study boundary
       void (async () => {
-        const boundaryRes = await fetchGeoJsonLayer(
-          SPATIAL_ASSET_PATHS.boundary,
-          controller.signal
-        );
-        if (controller.signal.aborted) return;
-        if (boundaryRes.status !== 'loaded') {
-          onLayerUpdateRef.current('boundary', {
-            status: boundaryRes.status,
-            error: boundaryRes.error,
-          });
-          return;
-        }
         try {
-          instance.addSource('boundary', {
-            type: 'geojson',
-            data: boundaryRes.data,
-          });
-          instance.addLayer({
-            id: 'boundary-outline',
-            type: 'line',
-            source: 'boundary',
-            layout: { visibility: getVisibility('boundary') },
-            paint: {
-              'line-color': '#D3A46D',
-              'line-width': 2,
-              'line-dasharray': [4, 3],
-            },
-          });
-          onLayerUpdateRef.current('boundary', {
-            status: 'loaded',
-            featureCount: boundaryRes.data.features.length,
-          });
-        } catch {
-          rollbackLayer('boundary', ['boundary-outline']);
-          onLayerUpdateRef.current('boundary', {
-            status: 'invalid',
-            error: 'Failed to add boundary layer.',
-          });
+          const boundaryRes = await fetchGeoJsonLayer(
+            SPATIAL_ASSET_PATHS.boundary,
+            controller.signal
+          );
+          if (controller.signal.aborted) return;
+          if (boundaryRes.status !== 'loaded') {
+            onLayerUpdateRef.current('boundary', {
+              status: boundaryRes.status,
+              error: boundaryRes.error,
+            });
+            return;
+          }
+          try {
+            instance.addSource('boundary', {
+              type: 'geojson',
+              data: boundaryRes.data,
+            });
+            instance.addLayer(
+              {
+                id: 'boundary-outline',
+                type: 'line',
+                source: 'boundary',
+                layout: { visibility: getVisibility('boundary') },
+                paint: {
+                  'line-color': '#E8B878',
+                  'line-width': 2.5,
+                  'line-dasharray': [4, 3],
+                },
+              },
+              getBeforeId('boundary-outline')
+            );
+            const bounds = computeGeoJsonBounds(boundaryRes.data);
+            if (bounds) {
+              boundaryBoundsRef.current = bounds;
+              instance.fitBounds(bounds, {
+                padding: { top: 68, bottom: 52, left: 268, right: 296 },
+                duration: 0,
+                maxZoom: 17,
+              });
+            }
+            onLayerUpdateRef.current('boundary', {
+              status: 'loaded',
+              featureCount: boundaryRes.data.features.length,
+            });
+          } catch {
+            rollbackLayer('boundary', ['boundary-outline']);
+            onLayerUpdateRef.current('boundary', {
+              status: 'invalid',
+              error: 'Failed to add boundary layer.',
+            });
+          }
+        } finally {
+          markLoaderDone();
         }
       })();
     });
 
     instance.on('click', (e) => {
-      const queryLayers = ['buildings-fill', 'blocks-fill'].filter((id) =>
-        Boolean(instance.getLayer(id))
-      );
+      const queryLayers = [
+        'proposed-massing-extrusion',
+        'buildings-extrusion',
+        'buildings-fill',
+        'blocks-fill',
+      ].filter((id) => Boolean(instance.getLayer(id)));
       if (!queryLayers.length) return;
 
       const hits = instance.queryRenderedFeatures(e.point, {
@@ -416,21 +666,34 @@ export function SpatialCanvas({
 
       const seen = new Set<string>();
       const candidates: SelectedFeature[] = [];
-      for (const f of hits) {
-        const isBlock = f.layer.id === 'blocks-fill';
-        const layerId: 'blocks' | 'buildings' = isBlock ? 'blocks' : 'buildings';
+      for (let idx = 0; idx < hits.length; idx++) {
+        const f = hits[idx];
+        const layerId: SelectedFeature['layerId'] =
+          f.layer.id === 'blocks-fill'
+            ? 'blocks'
+            : f.layer.id === 'proposed-massing-extrusion'
+              ? 'proposed-massing'
+              : 'buildings';
         const props = (f.properties ?? {}) as Record<string, unknown>;
-        const rawId = isBlock ? props.block_id : props.building_id;
-        const id = rawId ? String(rawId) : String(f.id ?? 'unknown');
-        const key = `${layerId}:${id}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
+        const { id, dedupeKey } = resolveStableFeatureId(
+          layerId,
+          props,
+          f.id,
+          idx
+        );
+        if (seen.has(dedupeKey)) continue;
+        seen.add(dedupeKey);
         candidates.push({ layerId, id, properties: props });
       }
 
+      const order: Record<SelectedFeature['layerId'], number> = {
+        'proposed-massing': 0,
+        buildings: 1,
+        blocks: 2,
+      };
       candidates.sort((a, b) => {
         if (a.layerId !== b.layerId) {
-          return a.layerId === 'buildings' ? -1 : 1;
+          return order[a.layerId] - order[b.layerId];
         }
         return a.id.localeCompare(b.id);
       });
@@ -469,13 +732,23 @@ export function SpatialCanvas({
     if (resetSignal === 0) return;
     const instance = mapRef.current;
     if (!instance) return;
-    instance.easeTo({
-      center: DHARAVI_CENTER,
-      zoom: DHARAVI_DEFAULT_ZOOM,
-      pitch: 0,
-      bearing: 0,
-      duration: 500,
-    });
+    if (boundaryBoundsRef.current) {
+      instance.fitBounds(boundaryBoundsRef.current, {
+        padding: { top: 68, bottom: 52, left: 268, right: 296 },
+        pitch: 0,
+        bearing: 0,
+        duration: 500,
+        maxZoom: 17,
+      });
+    } else {
+      instance.easeTo({
+        center: DHARAVI_CENTER,
+        zoom: DHARAVI_DEFAULT_ZOOM,
+        pitch: 0,
+        bearing: 0,
+        duration: 500,
+      });
+    }
   }, [resetSignal]);
 
   // Layer visibility toggles
@@ -493,23 +766,144 @@ export function SpatialCanvas({
     }
   }, [layers]);
 
+  // Proposed redevelopment massing (scenario-derived, separate source & layers)
+  useEffect(() => {
+    const instance = mapRef.current;
+    if (!instance) return;
+
+    const cleanupProposed = () => {
+      for (const lid of LAYER_MAP_IDS['proposed-massing']) {
+        if (instance.getLayer(lid)) instance.removeLayer(lid);
+      }
+      if (instance.getSource('proposed-massing')) {
+        instance.removeSource('proposed-massing');
+      }
+    };
+
+    let cancelled = false;
+
+    const applyProposed = () => {
+      if (cancelled) return;
+      if (proposedMassing === undefined || proposedMassing === null) {
+        cleanupProposed();
+        onLayerUpdateRef.current('proposed-massing', {
+          status: 'unavailable',
+          featureCount: undefined,
+          error: 'No scenario massing data supplied.',
+        });
+        return;
+      }
+
+      const res = validateProposedMassingCollection(proposedMassing);
+      if (res.status !== 'loaded') {
+        cleanupProposed();
+        onLayerUpdateRef.current('proposed-massing', {
+          status: res.status,
+          featureCount: undefined,
+          error: res.error,
+        });
+        return;
+      }
+
+      try {
+        cleanupProposed();
+        const found = layersRef.current.find((l) => l.id === 'proposed-massing');
+        const vis = found?.visible === false ? 'none' : 'visible';
+        instance.addSource('proposed-massing', {
+          type: 'geojson',
+          data: res.data,
+        });
+        const beforeId = instance.getLayer('boundary-outline')
+          ? 'boundary-outline'
+          : undefined;
+        instance.addLayer(
+          {
+            id: 'proposed-massing-extrusion',
+            type: 'fill-extrusion',
+            source: 'proposed-massing',
+            layout: { visibility: vis },
+            paint: {
+              'fill-extrusion-color': '#D3A46D',
+              'fill-extrusion-height': ['get', '_validated_height_m'],
+              'fill-extrusion-base': ['get', '_validated_base_height_m'],
+              'fill-extrusion-opacity': 0.82,
+            },
+          },
+          beforeId
+        );
+        instance.addLayer(
+          {
+            id: 'proposed-massing-selected',
+            type: 'fill-extrusion',
+            source: 'proposed-massing',
+            layout: { visibility: vis },
+            filter: ['==', ['get', 'massing_id'], ''],
+            paint: {
+              'fill-extrusion-color': '#B9685D',
+              'fill-extrusion-height': ['get', '_validated_height_m'],
+              'fill-extrusion-base': ['get', '_validated_base_height_m'],
+              'fill-extrusion-opacity': 0.95,
+            },
+          },
+          beforeId
+        );
+        onLayerUpdateRef.current('proposed-massing', {
+          status: 'loaded',
+          featureCount: res.data.features.length,
+          error: undefined,
+        });
+      } catch {
+        cleanupProposed();
+        onLayerUpdateRef.current('proposed-massing', {
+          status: 'invalid',
+          error: 'Failed to add proposed massing layer.',
+        });
+      }
+    };
+
+    const onLoad = () => {
+      if (!cancelled) applyProposed();
+    };
+
+    if (instance.isStyleLoaded()) {
+      applyProposed();
+    } else {
+      instance.on('load', onLoad);
+    }
+
+    return () => {
+      cancelled = true;
+      instance.off('load', onLoad);
+    };
+  }, [proposedMassing]);
+
   // Selection highlight
   useEffect(() => {
     const instance = mapRef.current;
     if (!instance) return;
     if (instance.getLayer('blocks-selected')) {
-      instance.setFilter('blocks-selected', [
-        '==',
-        ['get', 'block_id'],
-        selected?.layerId === 'blocks' ? selected.id : '',
-      ]);
+      instance.setFilter(
+        'blocks-selected',
+        buildSelectionHighlightFilter('blocks', selected) as maplibregl.FilterSpecification
+      );
     }
     if (instance.getLayer('buildings-selected')) {
-      instance.setFilter('buildings-selected', [
-        '==',
-        ['get', 'building_id'],
-        selected?.layerId === 'buildings' ? selected.id : '',
-      ]);
+      instance.setFilter(
+        'buildings-selected',
+        buildSelectionHighlightFilter('buildings', selected) as maplibregl.FilterSpecification
+      );
+    }
+    if (instance.getLayer('buildings-extrusion-selected')) {
+      instance.setFilter(
+        'buildings-extrusion-selected',
+        buildSelectionHighlightFilter('buildings', selected) as maplibregl.FilterSpecification
+      );
+    }
+    if (instance.getLayer('proposed-massing-selected')) {
+      instance.setFilter(
+        'proposed-massing-selected',
+        buildSelectionHighlightFilter('proposed-massing', selected) as maplibregl.FilterSpecification
+      );
     }
   }, [selected]);
 

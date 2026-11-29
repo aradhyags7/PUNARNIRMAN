@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "study_area_id": "STUDY_964282C310C1",
+  "source_boundary_file": "dharavi_sra_2016_kumbhar_wada.geojson",
+  "boundary_geojson": "boundary.geojson",
+  "input_crs": "EPSG:4326",
+  "output_crs": "EPSG:4326",
+  "metric_crs": "EPSG:32643",
+  "area_m2": 141437.25219163066,
+  "bounds_wgs84": [
+    72.85394039428478,
+    19.03686611860027,
+    72.86238459643693,
+    19.046735478860462
+  ],
+  "input_feature_count": 3,
+  "repaired_feature_count": 0,
+  "discarded_non_polygon_count": 0,
+  "geometry_type": "MultiPolygon",
+  "geometry_sha256": "964282c310c1fb06411715e5a1521b7817a542d78499de7424baf0a173833ce8",
+  "provenance_status": "sidecar_present_unvalidated"
+}

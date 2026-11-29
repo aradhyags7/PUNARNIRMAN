@@ -25,12 +25,7 @@ export function ComparisonWorkspace({
     <>
       <div className="workspace-header">
         <div>
-          <span className="workspace-kicker">06 / SCENARIO COMPARISON</span>
           <h1>Side-by-Side Plan Comparison</h1>
-          <p className="workspace-subtitle">
-            Display supplied baseline and alternative plan comparison deltas
-            with per-metric provenance.
-          </p>
         </div>
         <div className="workspace-header-meta">
           {hasComparison ? (
@@ -53,11 +48,6 @@ export function ComparisonWorkspace({
         <VerificationGate
           status={verificationStatus}
           title={activeJobId ? `Job ${activeJobId}` : 'No verified plans loaded'}
-          message={
-            verificationStatus === 'unavailable'
-              ? 'Scenario comparison results require verified PlanResult and VerificationReport outputs from the backend.'
-              : undefined
-          }
         />
       </section>
 

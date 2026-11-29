@@ -16,7 +16,6 @@ export function TopBar({ apiUp, schemaVersion, theme, onToggleTheme }: TopBarPro
         </span>
         <span className="brand-text">
           <strong>PUNARNIRMAN</strong>
-          <small>REDEVELOPMENT INTELLIGENCE · V3.0</small>
         </span>
       </a>
 

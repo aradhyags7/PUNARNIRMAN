@@ -1,9 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  buildSelectionHighlightFilter,
   fetchGeoJsonLayer,
   fetchSatelliteMetadata,
   isValidFeature,
   isValidGeometry,
+  parseStrictBaseHeight,
+  parseStrictPositiveHeight,
+  partitionBuildingFeatures,
+  resolveStableFeatureId,
+  validateProposedMassingCollection,
   validateSatelliteMetadata,
 } from '../components/spatial/spatialData';
 
@@ -275,5 +281,141 @@ describe('fetchGeoJsonLayer and fetchSatelliteMetadata fallback handling', () =>
       '/data/processed/dharavi/satellite_rgb.metadata.json'
     );
     expect(res.status).toBe('invalid');
+  });
+});
+
+describe('M2.2 strict height, partitioning, proposed massing, and stable identity', () => {
+  const poly = {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [72.85, 19.04],
+        [72.86, 19.04],
+        [72.86, 19.05],
+        [72.85, 19.04],
+      ],
+    ],
+  };
+
+  it('rejects non-numeric, null, NaN, Infinity, zero, and negative heights', () => {
+    expect(parseStrictPositiveHeight('10')).toBeNull();
+    expect(parseStrictPositiveHeight(null)).toBeNull();
+    expect(parseStrictPositiveHeight(undefined)).toBeNull();
+    expect(parseStrictPositiveHeight(NaN)).toBeNull();
+    expect(parseStrictPositiveHeight(Infinity)).toBeNull();
+    expect(parseStrictPositiveHeight(0)).toBeNull();
+    expect(parseStrictPositiveHeight(-5)).toBeNull();
+    expect(parseStrictPositiveHeight(12.5)).toBe(12.5);
+  });
+
+  it('normalizes omitted base_height_m to 0 and rejects invalid base heights', () => {
+    expect(parseStrictBaseHeight(undefined, 15)).toBe(0);
+    expect(parseStrictBaseHeight(3, 15)).toBe(3);
+    expect(parseStrictBaseHeight(null, 15)).toBeNull();
+    expect(parseStrictBaseHeight('0', 15)).toBeNull();
+    expect(parseStrictBaseHeight(-1, 15)).toBeNull();
+    expect(parseStrictBaseHeight(15, 15)).toBeNull();
+    expect(parseStrictBaseHeight(20, 15)).toBeNull();
+  });
+
+  it('partitions building footprints into flat and extrudable without inventing heights', () => {
+    const res = partitionBuildingFeatures({
+      type: 'FeatureCollection',
+      features: [
+        { type: 'Feature', geometry: poly, properties: { building_id: 'b1' } },
+        { type: 'Feature', geometry: poly, properties: { building_id: 'b2', height_m: '10' } },
+        { type: 'Feature', geometry: poly, properties: { building_id: 'b3', height_m: 14 } },
+      ],
+    });
+    expect(res.flat.features).toHaveLength(2);
+    expect(res.extrudable.features).toHaveLength(1);
+    expect(res.extrudable.features[0].properties?._validated_height_m).toBe(14);
+    expect(res.extrudable.features[0].properties?._validated_base_height_m).toBe(0);
+  });
+
+  it('atomically validates proposed massing and rejects invalid or duplicate features', () => {
+    const valid = validateProposedMassingCollection({
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          geometry: poly,
+          properties: {
+            massing_id: 'm1',
+            height_m: 24,
+            phase: 'Phase 1',
+            status: 'conceptual',
+            evidence_class: 'scenario-derived',
+          },
+        },
+      ],
+    });
+    expect(valid.status).toBe('loaded');
+
+    const dup = validateProposedMassingCollection({
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          geometry: poly,
+          properties: {
+            massing_id: 'm1',
+            height_m: 24,
+            phase: 'Phase 1',
+            status: 'conceptual',
+            evidence_class: 'scenario-derived',
+          },
+        },
+        {
+          type: 'Feature',
+          geometry: poly,
+          properties: {
+            massing_id: 'm1',
+            height_m: 18,
+            phase: 'Phase 2',
+            status: 'conceptual',
+            evidence_class: 'scenario-derived',
+          },
+        },
+      ],
+    });
+    expect(dup.status).toBe('invalid');
+  });
+
+  it('resolves stable property IDs and never collapses unrelated unidentified features', () => {
+    const a = resolveStableFeatureId('buildings', { building_id: 'b-101' }, undefined, 0);
+    const b = resolveStableFeatureId('proposed-massing', { massing_id: 'm-1' }, undefined, 1);
+    const u0 = resolveStableFeatureId('buildings', {}, undefined, 0);
+    const u1 = resolveStableFeatureId('buildings', {}, undefined, 1);
+
+    expect(a.id).toBe('b-101');
+    expect(b.id).toBe('m-1');
+    expect(u0.dedupeKey).not.toBe(u1.dedupeKey);
+  });
+
+  it('handles numeric and top-level IDs consistently in selection and highlight filters', () => {
+    const numProp = resolveStableFeatureId('buildings', { building_id: 42 }, undefined, 0);
+    const topLevel = resolveStableFeatureId('buildings', {}, 99, 1);
+    const proposed = resolveStableFeatureId('proposed-massing', { massing_id: 7 }, undefined, 2);
+
+    expect(numProp.id).toBe('42');
+    expect(topLevel.id).toBe('99');
+    expect(proposed.id).toBe('7');
+
+    const bFilter = buildSelectionHighlightFilter('buildings', {
+      layerId: 'buildings',
+      id: '99',
+    });
+    expect(bFilter).toEqual([
+      'any',
+      ['==', ['to-string', ['get', 'building_id']], '99'],
+      ['==', ['to-string', ['id']], '99'],
+    ]);
+
+    const emptyFilter = buildSelectionHighlightFilter('proposed-massing', {
+      layerId: 'proposed-massing',
+      id: '',
+    });
+    expect(emptyFilter).toEqual(['==', ['get', 'massing_id'], '']);
   });
 });

@@ -36,6 +36,14 @@ const INITIAL_LAYERS: SpatialLayerState[] = [
     visible: true,
   },
   {
+    id: 'proposed-massing',
+    label: 'Proposed massing',
+    provenance: 'Scenario-derived',
+    status: 'unavailable',
+    visible: true,
+    error: 'No scenario massing data supplied.',
+  },
+  {
     id: 'roads',
     label: 'Contextual roads',
     provenance: 'Optional',
@@ -51,7 +59,13 @@ const INITIAL_LAYERS: SpatialLayerState[] = [
   },
 ];
 
-export function SpatialWorkspace({ theme }: { theme: Theme }) {
+export function SpatialWorkspace({
+  theme,
+  proposedMassing = null,
+}: {
+  theme: Theme;
+  proposedMassing?: unknown;
+}) {
   const [layers, setLayers] = useState<SpatialLayerState[]>(INITIAL_LAYERS);
   const [layersCollapsed, setLayersCollapsed] = useState(false);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('top-down');
@@ -91,7 +105,8 @@ export function SpatialWorkspace({ theme }: { theme: Theme }) {
     []
   );
 
-  const loadedCount = layers.filter((l) => l.status === 'loaded').length;
+  const publishedLayers = layers.filter((l) => l.id !== 'proposed-massing');
+  const loadedCount = publishedLayers.filter((l) => l.status === 'loaded').length;
   const satelliteLayer = layers.find((l) => l.id === 'satellite');
 
   return (
@@ -103,6 +118,7 @@ export function SpatialWorkspace({ theme }: { theme: Theme }) {
           resetSignal={resetSignal}
           layers={layers}
           selected={selected}
+          proposedMassing={proposedMassing}
           onLayerUpdate={handleLayerUpdate}
           onSelectFeatures={handleSelectFeatures}
           onViewportChange={setViewport}
@@ -140,10 +156,11 @@ export function SpatialWorkspace({ theme }: { theme: Theme }) {
           {viewport.lat.toFixed(4)}°N, {viewport.lng.toFixed(4)}°E
         </span>
         <span>
-          Zoom {viewport.zoom.toFixed(1)} · Pitch {Math.round(viewport.pitch)}°
+          Zoom {viewport.zoom.toFixed(1)} · Pitch {Math.round(viewport.pitch)}° · Bearing{' '}
+          {Math.round(viewport.bearing)}°
         </span>
         <span>
-          {loadedCount}/{layers.length} layers loaded
+          {loadedCount}/{publishedLayers.length} layers loaded
           {loadedCount === 0 ? ' (awaiting published Dharavi assets)' : ''}
         </span>
         {satelliteLayer?.attribution && (

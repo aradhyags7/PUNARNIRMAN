@@ -81,14 +81,7 @@ export function SocialWorkspace({
     <>
       <div className="workspace-header">
         <div>
-          <span className="workspace-kicker">
-            05 / SOCIAL &amp; INFRASTRUCTURE IMPACT
-          </span>
           <h1>Community &amp; Livelihood Impact</h1>
-          <p className="workspace-subtitle">
-            Rehabilitation coverage, accessible/livelihood unit allocation, and
-            civic infrastructure capacity.
-          </p>
         </div>
         <div className="workspace-header-meta">
           {hasPlan ? (

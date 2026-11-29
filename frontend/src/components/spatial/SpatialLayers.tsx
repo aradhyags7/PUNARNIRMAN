@@ -58,6 +58,22 @@ export function SpatialLayers({
                   </span>
                   <span className="layer-prov">{layer.provenance}</span>
                 </div>
+                {layer.id === 'buildings' &&
+                  layer.status === 'loaded' &&
+                  layer.heightCount === 0 && (
+                    <div
+                      className="layer-error"
+                      style={{
+                        marginTop: '2px',
+                        paddingLeft: '22px',
+                        fontSize: '10px',
+                        color: 'var(--text-muted)',
+                        overflowWrap: 'anywhere',
+                      }}
+                    >
+                      2D footprints only (no height data)
+                    </div>
+                  )}
                 {(layer.status === 'unavailable' || layer.status === 'invalid') &&
                   layer.error && (
                     <div

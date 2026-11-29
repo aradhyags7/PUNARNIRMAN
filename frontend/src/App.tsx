@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import MapWorkspace from './components/MapWorkspace';
 import { PhasingWorkspace } from './components/phasing/PhasingWorkspace';
 import { FinanceWorkspace } from './components/finance/FinanceWorkspace';
+import { SocialWorkspace } from './components/social/SocialWorkspace';
 import { SpatialWorkspace } from './components/spatial/SpatialWorkspace';
 import { EmptyState } from './components/common/EmptyState';
 import { ErrorBanner } from './components/common/ErrorBanner';
@@ -511,28 +512,7 @@ export default function App() {
       )}
 
       {workspace === 'social' && (
-        <>
-          <div className="workspace-header">
-            <div>
-              <span className="workspace-kicker">
-                05 / SOCIAL &amp; INFRASTRUCTURE IMPACT
-              </span>
-              <h1>Community &amp; Livelihood Impact</h1>
-              <p className="workspace-subtitle">
-                Rehabilitation coverage, accessible/livelihood unit allocation,
-                and infrastructure capacity.
-              </p>
-            </div>
-          </div>
-          <section className="panel">
-            <VerificationGate status={verificationStatus} />
-            <EmptyState
-              title="Social &amp; infrastructure metrics unavailable"
-              description="Household relocation and livelihood metrics will render only from verified backend responses with explicit assumption provenance."
-              badge={<ProvenanceBadge kind="unavailable" />}
-            />
-          </section>
-        </>
+        <SocialWorkspace verificationStatus={verificationStatus} />
       )}
 
       {workspace === 'compare' && (

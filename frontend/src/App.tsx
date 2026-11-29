@@ -16,7 +16,13 @@ import {
 import { AppShell } from './components/layout/AppShell';
 import type { WorkspaceId } from './components/layout/WorkspaceNav';
 import { useTheme } from './hooks/useTheme';
-import { api, type Job, type Preset, type ScenarioSummary } from './services/api';
+import { api, type Preset, type ScenarioSummary } from './services/api';
+import { planningService } from './services/planningService';
+import type {
+  OptimizationJob,
+  PlanResult,
+  VerificationReport,
+} from './domain/planning';
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();
@@ -32,15 +38,18 @@ export default function App() {
   const [accessible, setAccessible] = useState(10);
   const [livelihood, setLivelihood] = useState(20);
   const [horizon, setHorizon] = useState(8);
-  const [job, setJob] = useState<Job | null>(null);
+  const [job, setJob] = useState<OptimizationJob | null>(null);
   const [state, setState] = useState('READY');
   const [error, setError] = useState('');
   const [apiUp, setApiUp] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [plan, setPlan] = useState<unknown>(null);
-  const [verification, setVerification] = useState<unknown>(null);
+  const [plan, setPlan] = useState<PlanResult | null>(null);
+  const [verification, setVerification] = useState<VerificationReport | null>(
+    null
+  );
   const [shockPeriod, setShockPeriod] = useState(2);
   const timer = useRef<number | null>(null);
+  const generationRef = useRef(0);
 
   useEffect(() => {
     let live = true;
@@ -58,68 +67,90 @@ export default function App() {
     });
     return () => {
       live = false;
-      if (timer.current) clearTimeout(timer.current);
+      generationRef.current += 1;
+      if (timer.current !== null) {
+        clearTimeout(timer.current);
+        timer.current = null;
+      }
     };
   }, []);
 
-  const poll = useCallback(async (id: string) => {
-    try {
-      const next = await api.job(id);
-      setJob(next);
-      if (next.status === 'QUEUED' || next.status === 'RUNNING') {
-        setState(next.status);
-        timer.current = window.setTimeout(() => void poll(id), 2500);
-        return;
-      }
-      if (next.status === 'FAILED') {
-        setState('FAILED');
-        setError(next.error || 'The job failed. No plan was produced.');
-        return;
-      }
-      if (next.status === 'SUCCEEDED') {
-        if (next.solver_status === 'INFEASIBLE') {
-          setState('INFEASIBLE');
-          setError('The solver proved the configured scenario infeasible.');
-          return;
-        }
-        if (
-          next.solver_status === 'UNKNOWN' ||
-          next.solver_status === 'MODEL_INVALID'
-        ) {
-          setState(next.solver_status);
-          setError(
-            `Solver status is ${next.solver_status}. This is not an infeasibility verdict.`
+  const poll = useCallback(
+    async (id: string, scenarioId: string, token: number) => {
+      if (token !== generationRef.current) return;
+      try {
+        const next = await planningService.getJob(id, scenarioId);
+        if (token !== generationRef.current) return;
+        setJob(next);
+        if (next.status === 'QUEUED' || next.status === 'RUNNING') {
+          setState(next.status);
+          timer.current = window.setTimeout(
+            () => void poll(id, scenarioId, token),
+            2500
           );
           return;
         }
-        if (!next.plan_id) {
+        if (next.status === 'FAILED') {
           setState('FAILED');
-          setError('The completed job did not return a plan identifier.');
+          setError(next.error || 'The job failed. No plan was produced.');
           return;
         }
-        const values = await Promise.all([
-          api.plan(next.plan_id),
-          api.verification(next.plan_id),
-        ]);
-        setPlan(values[0]);
-        setVerification(values[1]);
-        setState('RESULT RECEIVED');
+        if (next.status === 'SUCCEEDED') {
+          if (next.solverOutcome === 'INFEASIBLE') {
+            setState('INFEASIBLE');
+            setError('The solver proved the configured scenario infeasible.');
+            return;
+          }
+          if (
+            next.solverOutcome === 'UNKNOWN' ||
+            next.solverOutcome === 'MODEL_INVALID'
+          ) {
+            setState(next.solverOutcome);
+            setError(
+              `Solver status is ${next.solverOutcome}. This is not an infeasibility verdict.`
+            );
+            return;
+          }
+          if (!next.planId) {
+            setState('FAILED');
+            setError('The completed job did not return a plan identifier.');
+            return;
+          }
+          const values = await Promise.all([
+            planningService.getPlan(next.planId),
+            planningService.getVerification(next.planId),
+          ]);
+          if (token !== generationRef.current) return;
+          setPlan(values[0]);
+          setVerification(values[1]);
+          setState('RESULT RECEIVED');
+          return;
+        }
+        setState('FAILED');
+        setError(`Unexpected job status: ${String(next.status)}`);
+      } catch (e) {
+        if (token !== generationRef.current) return;
+        setState('FAILED');
+        setError(
+          e instanceof Error ? e.message : 'Unable to retrieve job status.'
+        );
       }
-    } catch (e) {
-      setState('FAILED');
-      setError(
-        e instanceof Error ? e.message : 'Unable to retrieve job status.'
-      );
-    }
-  }, []);
+    },
+    []
+  );
 
   async function run() {
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    const token = ++generationRef.current;
     setError('');
     setPlan(null);
     setVerification(null);
     setState('SUBMITTING');
     try {
-      const created = await api.optimize({
+      const created = await planningService.startOptimization(scenario, {
         scenario_id: scenario,
         preset,
         overrides: {
@@ -129,9 +160,11 @@ export default function App() {
           horizon_periods: horizon,
         },
       });
-      setJob({ job_id: created.job_id, status: created.status });
-      void poll(created.job_id);
+      if (token !== generationRef.current) return;
+      setJob(created);
+      void poll(created.jobId, created.scenarioId, token);
     } catch (e) {
+      if (token !== generationRef.current) return;
       setState('FAILED');
       setError(
         e instanceof Error ? e.message : 'Optimization request failed.'
@@ -140,25 +173,36 @@ export default function App() {
   }
 
   async function stress() {
-    if (!job?.plan_id) return;
+    if (!job?.planId) return;
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    const token = ++generationRef.current;
     setError('');
+    setPlan(null);
+    setVerification(null);
     setState('SUBMITTING');
     try {
-      const created = await api.replan(job.plan_id, {
-        schema_version: '1.0',
-        plan_id: job.plan_id,
-        disruption: {
-          type: 'construction_cost_increase',
-          effective_period: shockPeriod,
-          increase_basis_points: 2500,
-        },
-        preset,
-      });
-      setPlan(null);
-      setVerification(null);
-      setJob({ job_id: created.job_id, status: created.status });
-      void poll(created.job_id);
+      const created = await planningService.startReplan(
+        job.planId,
+        job.scenarioId,
+        {
+          schema_version: '1.0',
+          plan_id: job.planId,
+          disruption: {
+            type: 'construction_cost_increase',
+            effective_period: shockPeriod,
+            increase_basis_points: 2500,
+          },
+          preset,
+        }
+      );
+      if (token !== generationRef.current) return;
+      setJob(created);
+      void poll(created.jobId, created.scenarioId, token);
     } catch (e) {
+      if (token !== generationRef.current) return;
       setState('FAILED');
       setError(
         e instanceof Error ? e.message : 'Replanning request failed.'
@@ -169,8 +213,8 @@ export default function App() {
   const busy =
     state === 'SUBMITTING' || state === 'QUEUED' || state === 'RUNNING';
 
-  // Verification remains unavailable until canonical VerificationReport parsing is added in Milestone 2.
-  const verificationStatus: VerificationStatus = 'unavailable';
+  const verificationStatus: VerificationStatus =
+    verification?.status ?? 'unavailable';
 
   return (
     <AppShell
@@ -387,7 +431,7 @@ export default function App() {
                   <div className="job-grid">
                     <div>
                       <small>JOB IDENTIFIER</small>
-                      <code>{job.job_id}</code>
+                      <code>{job.jobId}</code>
                     </div>
                     <div>
                       <small>JOB STATE</small>
@@ -395,7 +439,7 @@ export default function App() {
                     </div>
                     <div>
                       <small>SOLVER STATE</small>
-                      <strong>{job.solver_status ?? 'PENDING'}</strong>
+                      <strong>{job.solverOutcome ?? 'PENDING'}</strong>
                     </div>
                   </div>
                 ) : (
@@ -505,19 +549,34 @@ export default function App() {
       {workspace === 'spatial' && <SpatialWorkspace theme={theme} />}
 
       {workspace === 'phasing' && (
-        <PhasingWorkspace verificationStatus={verificationStatus} />
+        <PhasingWorkspace
+          verificationStatus={verificationStatus}
+          activeJobId={job?.jobId ?? null}
+          plan={plan}
+        />
       )}
 
       {workspace === 'finance' && (
-        <FinanceWorkspace verificationStatus={verificationStatus} />
+        <FinanceWorkspace
+          verificationStatus={verificationStatus}
+          activeJobId={job?.jobId ?? null}
+          plan={plan}
+        />
       )}
 
       {workspace === 'social' && (
-        <SocialWorkspace verificationStatus={verificationStatus} />
+        <SocialWorkspace
+          verificationStatus={verificationStatus}
+          activeJobId={job?.jobId ?? null}
+          plan={plan}
+        />
       )}
 
       {workspace === 'compare' && (
-        <ComparisonWorkspace verificationStatus={verificationStatus} />
+        <ComparisonWorkspace
+          verificationStatus={verificationStatus}
+          activeJobId={job?.jobId ?? null}
+        />
       )}
     </AppShell>
   );

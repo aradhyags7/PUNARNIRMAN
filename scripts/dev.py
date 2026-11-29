@@ -88,6 +88,7 @@ def main() -> int:
     parser.add_argument("--api-port", type=int, default=8000)
     parser.add_argument("--web-port", type=int, default=5173)
     parser.add_argument("--smoke", action="store_true", help="Run the existing real optimization/replan smoke test through the frontend proxy before serving.")
+    parser.add_argument("--check", action="store_true", help="Run both live smoke scenarios and stop all services on completion.")
     args = parser.parse_args()
     processes = []
     try:
@@ -130,8 +131,11 @@ def main() -> int:
         scenarios = read_json(web_origin + "/api/v1/scenarios")
         if not isinstance(scenarios, list) or not scenarios:
             raise RuntimeError("The frontend proxy is reachable but the scenario catalog is empty or invalid.")
-        if args.smoke:
-            subprocess.run([python, str(ROOT / "scripts/smoke_backend.py"), web_origin], cwd=ROOT, env=env, check=True)
+        if args.smoke or args.check:
+            subprocess.run([python, str(ROOT / "scripts/smoke_backend.py"), web_origin, "--spatial"], cwd=ROOT, env=env, check=True)
+        if args.check:
+            print("Local integration smoke checks passed; stopping services.", flush=True)
+            return 0
         print(f"Local workspace: {web_origin} | API proxy and {len(scenarios)} catalog entries verified. Ctrl+C stops all services.", flush=True)
         if not args.smoke:
             print("Worker process is running; job execution is not yet verified. Use --smoke to test it.", flush=True)

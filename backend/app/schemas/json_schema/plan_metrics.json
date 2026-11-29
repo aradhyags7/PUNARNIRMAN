@@ -7,6 +7,19 @@
       "title": "Final Cash Balance Inr",
       "type": "integer"
     },
+    "households_accounted_for": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Households Accounted For"
+    },
     "makespan_periods": {
       "minimum": 0,
       "title": "Makespan Periods",
@@ -35,6 +48,19 @@
       "minimum": 0,
       "title": "Total Livelihood Penalty",
       "type": "integer"
+    },
+    "total_modelled_households": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Total Modelled Households"
     }
   },
   "required": [

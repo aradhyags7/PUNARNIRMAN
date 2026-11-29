@@ -8,7 +8,7 @@ from app.schemas import (
     OptimizationRequest, PlanResult, ReplanRequest, Scenario, ScheduleResult,
     VerificationReport, VerificationVerdict,
 )
-from app.storage import JobRecord, ResultNotFoundError, ResultRecord
+from app.storage import JobRecord, ResultNotFoundError, ResultRecord, utc_now_iso
 
 from .runtime import Runtime
 
@@ -65,14 +65,22 @@ def build_plan(
 ) -> PlanResult:
     if not verification.verified or verification.financial_summary is None:
         raise ValueError("A public plan requires an accepted independent replay.")
+    metrics = calculate_metrics(scenario, verification.period_states)
+    households = verification.period_states[-1].displaced_households
+    metrics.total_modelled_households = sum(
+        block.existing_households.total() for block in scenario.blocks if block.required_redevelopment
+    )
+    metrics.households_accounted_for = households.total() if households is not None else None
     return PlanResult(
         plan_id=verification.plan_id, scenario_id=scenario.scenario_id,
         scenario_hash=scenario_hash, job_id=job.job_id, preset=job.preset,
+        created_at=utc_now_iso(), dataset_kind=scenario.dataset_kind,
+        horizon_periods=scenario.horizon_periods, max_parallel_crews=scenario.max_parallel_crews,
         parent_plan_id=replan.plan_id if replan else None, solver_status=schedule.status,
         solver_runtime_ms=schedule.solver_runtime_ms, objective_value=schedule.objective_value,
         best_objective_bound=schedule.best_objective_bound,
         objective_gap=schedule.solver_metadata.get("objective_gap"),
         verification_status=verification.verdict, schedule=schedule.schedule,
         period_states=verification.period_states,
-        metrics=calculate_metrics(scenario, verification.period_states),
+        metrics=metrics,
     )

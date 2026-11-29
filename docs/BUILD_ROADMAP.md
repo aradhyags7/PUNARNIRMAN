@@ -17,7 +17,7 @@
 | 6 | FastAPI backend | ✅ Implemented | Versioned scenario, job, verified plan, replan, and benchmark routes |
 | 7 | Worker and queue architecture | ✅ Implemented | SQLite polling, SQS adapter, lease recovery, and immutable result publication |
 | 8 | AWS deployment | ⏳ Prepared | Docker Compose, EC2/SQS/S3/CloudFront template, deployment guide |
-| 9 | Integration and competition-readiness | 🔄 In progress | Backend smoke test available. Frontend, Dharavi inputs, and live AWS smoke test remain |
+| 9 | Integration and competition-readiness | 🔄 In progress | Local browser solve and cost-shock comparison verified. Approved Dharavi scenario inputs and live AWS smoke test remain |
 
 Legend: ✅ done · 🔄 in progress · ⏳ planned · ⛔ blocked
 
@@ -84,13 +84,14 @@ The worker runs the same solve-and-verify flow in both modes. SQLite protects th
 
 ### Phase 8 — AWS deployment
 
-The [AWS guide](AWS_BUILD_SUMMARY.md) documents the single-host EC2 deployment and CloudFormation stack. Live provisioning and cloud verification require an approved account, budget, and the integrated frontend build.
+The [AWS guide](AWS_BUILD_SUMMARY.md) documents the single-host EC2 deployment and CloudFormation stack. Live provisioning and cloud verification require an approved account and budget.
 
 ### Phase 9 — Integration and competition-readiness
 
 End-to-end tests, deployment verification, smoke tests and documentation.
 
 - [x] Backend E2E: submit scenario → queue → worker → result → verification report
+- [x] Browser E2E: load scenario defaults → verified plan → cost-shock comparison
 - [ ] Deployed-environment smoke tests
 - [ ] Deployment verification checklist
 - [ ] Demo script + updated README/docs
@@ -112,4 +113,4 @@ Prompts arrive in order; each is logged here and mapped to a phase.
 ## Open decisions (to resolve as prompts arrive)
 
 - Approved AWS account, budget, and deployment region.
-- Geographic scenario publication and location of the integrated frontend build.
+- Geographic scenario publication using approved assumptions and block IDs.

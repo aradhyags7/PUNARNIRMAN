@@ -25,7 +25,7 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from .base import BaseContractModel
-from .enums import PresetName, SolverStatus, VerificationVerdict
+from .enums import DatasetKind, PresetName, SolverStatus, VerificationVerdict
 from .scenario import HousingCounts
 from .schedule import ScheduleItem
 
@@ -75,6 +75,8 @@ class PlanMetrics(BaseContractModel):
     # balances (financial feasibility is reported separately, never assumed).
     final_cash_balance_inr: int
     min_cash_balance_inr: int
+    total_modelled_households: int | None = Field(default=None, ge=0)
+    households_accounted_for: int | None = Field(default=None, ge=0)
 
 
 class PlanResult(BaseContractModel):
@@ -85,6 +87,10 @@ class PlanResult(BaseContractModel):
     parent_plan_id: str | None = Field(default=None, min_length=1)
     preset: PresetName = "balanced"
     solver_status: SolverStatus
+    created_at: str | None = Field(default=None, min_length=1)
+    dataset_kind: DatasetKind | None = None
+    horizon_periods: int | None = Field(default=None, gt=0)
+    max_parallel_crews: int | None = Field(default=None, gt=0)
     scenario_hash: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     solver_runtime_ms: float | None = Field(default=None, ge=0)
     objective_value: float | None = None

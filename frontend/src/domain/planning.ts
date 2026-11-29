@@ -48,6 +48,7 @@ export interface PhasingSchedule {
   scheduledBlocks: ProvenanceValue<number>;
   totalHousingDelivered: ProvenanceValue<number>;
   periods: PeriodSchedule[];
+  makespanPeriods?: ProvenanceValue<number>;
 }
 
 export interface PeriodCashFlow {
@@ -62,6 +63,7 @@ export interface FinancialSummary {
   projectedRevenue: ProvenanceValue<number>;
   netViability: ProvenanceValue<number>;
   ledger: PeriodCashFlow[];
+  finalCash?: ProvenanceValue<number>;
 }
 
 export interface SocialImpactSummary {
@@ -83,7 +85,8 @@ export interface PlanResult {
   planId: string;
   scenarioId: string;
   jobId?: string;
-  createdAt: string;
+  createdAt?: string;
+  parentPlanId?: string;
   phasing: PhasingSchedule;
   finance: FinancialSummary;
   social: SocialImpactSummary;

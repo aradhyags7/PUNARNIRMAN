@@ -6,6 +6,13 @@ import {
   type VerificationStatus,
 } from '../common/VerificationGate';
 import { formatComparisonDeltas } from './comparisonPresentation';
+import { BenchmarkComparison } from './BenchmarkComparison';
+
+const metricLabels: Record<string, string> = {
+  construction_cost: 'Construction cost',
+  final_cash: 'Final cash',
+  completion: 'Completion',
+};
 
 interface ComparisonWorkspaceProps {
   verificationStatus: VerificationStatus;
@@ -33,14 +40,7 @@ export function ComparisonWorkspace({
               Comparison {comparison?.comparisonId}
             </span>
           ) : null}
-          <ProvenanceBadge
-            kind="unavailable"
-            label={
-              hasComparison
-                ? 'Overall provenance unavailable'
-                : 'Comparison data unavailable'
-            }
-          />
+          {!hasComparison && <ProvenanceBadge kind="unavailable" label="Comparison data unavailable" />}
         </div>
       </div>
 
@@ -88,8 +88,7 @@ export function ComparisonWorkspace({
 
         <div className="kpi-card">
           <div className="kpi-head">
-            <span className="kpi-label">Supplied Deltas</span>
-            <ProvenanceBadge kind="unavailable" label="Unverified" />
+            <span className="kpi-label">Compared Metrics</span>
           </div>
           <div className="kpi-value">
             {hasComparison ? String(deltaRows.length) : '—'}
@@ -136,7 +135,7 @@ export function ComparisonWorkspace({
                 {deltaRows.map((row) => (
                   <tr key={row.metricKey}>
                     <th scope="row" style={{ textAlign: 'left', padding: '8px' }}>
-                      {row.metricKey}
+                      {metricLabels[row.metricKey] ?? row.metricKey}
                     </th>
                     <td style={{ padding: '8px' }}>
                       <span>{row.metric.displayValue}</span>
@@ -172,6 +171,7 @@ export function ComparisonWorkspace({
           />
         )}
       </section>
+      <BenchmarkComparison />
     </>
   );
 }

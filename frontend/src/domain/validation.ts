@@ -231,16 +231,22 @@ export function validatePlanResult(plan: PlanResult): ValidationResult {
   if (!isNonEmptyString(plan.scenarioId)) {
     errors.push('PlanResult.scenarioId is required.');
   }
-  if (!isNonEmptyString(plan.createdAt)) {
-    errors.push('PlanResult.createdAt is required.');
+  if (!isOptionalNonEmptyString(plan.createdAt)) {
+    errors.push('PlanResult.createdAt must be a non-empty string when provided.');
   }
   if (!isOptionalNonEmptyString(plan.jobId)) {
     errors.push('PlanResult.jobId must be a non-empty string when provided.');
+  }
+  if (!isOptionalNonEmptyString(plan.parentPlanId)) {
+    errors.push('PlanResult.parentPlanId must be a non-empty string when provided.');
   }
 
   if (!isPlainObject(plan.phasing)) {
     errors.push('PlanResult.phasing must be an object.');
   } else {
+    if (plan.phasing.makespanPeriods !== undefined) {
+      errors.push(...validateProvenanceValue(plan.phasing.makespanPeriods, 'phasing.makespanPeriods').errors);
+    }
     errors.push(
       ...validateProvenanceValue(plan.phasing.horizonPeriods, 'phasing.horizonPeriods').errors,
       ...validateProvenanceValue(plan.phasing.scheduledBlocks, 'phasing.scheduledBlocks').errors,
@@ -291,6 +297,9 @@ export function validatePlanResult(plan: PlanResult): ValidationResult {
   if (!isPlainObject(plan.finance)) {
     errors.push('PlanResult.finance must be an object.');
   } else {
+    if (plan.finance.finalCash !== undefined) {
+      errors.push(...validateProvenanceValue(plan.finance.finalCash, 'finance.finalCash').errors);
+    }
     errors.push(
       ...validateProvenanceValue(plan.finance.totalCost, 'finance.totalCost').errors,
       ...validateProvenanceValue(plan.finance.projectedRevenue, 'finance.projectedRevenue').errors,

@@ -18,6 +18,7 @@ import type { WorkspaceId } from './components/layout/WorkspaceNav';
 import { useTheme } from './hooks/useTheme';
 import { api, type Preset, type ScenarioSummary } from './services/api';
 import { planningService } from './services/planningService';
+import { compareReplan, type PlanComparison } from './domain/comparison';
 import type {
   OptimizationJob,
   PlanResult,
@@ -31,6 +32,8 @@ export default function App() {
   const [health, setHealth] = useState<{ schema_version?: string } | null>(null);
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>([]);
   const [scenario, setScenario] = useState('');
+  const [configuredScenario, setConfiguredScenario] = useState('');
+  const [periodMonths, setPeriodMonths] = useState(6);
   const [preset, setPreset] = useState<Preset>('balanced');
   const [capital, setCapital] = useState(100000000);
   const [crews, setCrews] = useState(2);
@@ -44,6 +47,7 @@ export default function App() {
   const [apiUp, setApiUp] = useState(false);
   const [loading, setLoading] = useState(true);
   const [plan, setPlan] = useState<PlanResult | null>(null);
+  const [comparison, setComparison] = useState<PlanComparison | null>(null);
   const [verification, setVerification] = useState<VerificationReport | null>(
     null
   );
@@ -75,8 +79,40 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!scenario) return;
+    let live = true;
+    api.scenario(scenario).then((defaults) => {
+      if (!live) return;
+      if (defaults.scenario_id !== scenario) throw new Error('The backend returned another scenario.');
+      setCapital(defaults.initial_capital_inr);
+      setCrews(defaults.max_parallel_crews);
+      setStandard(defaults.starter_housing.standard);
+      setAccessible(defaults.starter_housing.accessible);
+      setLivelihood(defaults.starter_housing.livelihood);
+      setHorizon(defaults.horizon_periods);
+      setPeriodMonths(defaults.period_months);
+      setShockPeriod(Math.min(2, defaults.horizon_periods - 1));
+      setConfiguredScenario(scenario);
+    }).catch((reason: unknown) => {
+      if (live) setError(reason instanceof Error ? reason.message : 'Could not load scenario defaults.');
+    });
+    return () => { live = false; };
+  }, [scenario]);
+
+  function selectScenario(scenarioId: string) {
+    setScenario(scenarioId);
+    setConfiguredScenario('');
+    setJob(null);
+    setPlan(null);
+    setVerification(null);
+    setComparison(null);
+    setError('');
+    setState('READY');
+  }
+
   const poll = useCallback(
-    async (id: string, scenarioId: string, token: number) => {
+    async (id: string, scenarioId: string, token: number, original?: PlanResult) => {
       if (token !== generationRef.current) return;
       try {
         const next = await planningService.getJob(id, scenarioId);
@@ -85,7 +121,7 @@ export default function App() {
         if (next.status === 'QUEUED' || next.status === 'RUNNING') {
           setState(next.status);
           timer.current = window.setTimeout(
-            () => void poll(id, scenarioId, token),
+            () => void poll(id, scenarioId, token, original),
             2500
           );
           return;
@@ -116,14 +152,24 @@ export default function App() {
             setError('The completed job did not return a plan identifier.');
             return;
           }
-          const values = await Promise.all([
+          const [candidate, report] = await Promise.all([
             planningService.getPlan(next.planId),
             planningService.getVerification(next.planId),
           ]);
           if (token !== generationRef.current) return;
-          setPlan(values[0]);
-          setVerification(values[1]);
-          setState('RESULT RECEIVED');
+          if (candidate.scenarioId !== scenarioId) {
+            throw new Error('The returned plan belongs to another scenario.');
+          }
+          setVerification(report);
+          if (report.status !== 'verified') {
+            setPlan(null);
+            setState('FAILED');
+            setError('The returned plan could not be verified for this scenario.');
+            return;
+          }
+          setPlan(candidate);
+          setComparison(original ? compareReplan(original, candidate) : null);
+          setState('VERIFIED');
           return;
         }
         setState('FAILED');
@@ -140,6 +186,7 @@ export default function App() {
   );
 
   async function run() {
+    if (configuredScenario !== scenario) return;
     if (timer.current !== null) {
       clearTimeout(timer.current);
       timer.current = null;
@@ -147,6 +194,7 @@ export default function App() {
     const token = ++generationRef.current;
     setError('');
     setPlan(null);
+    setComparison(null);
     setVerification(null);
     setState('SUBMITTING');
     try {
@@ -173,7 +221,8 @@ export default function App() {
   }
 
   async function stress() {
-    if (!job?.planId) return;
+    if (!job?.planId || !plan || plan.parentPlanId || verification?.status !== 'verified') return;
+    const original = plan;
     if (timer.current !== null) {
       clearTimeout(timer.current);
       timer.current = null;
@@ -181,6 +230,7 @@ export default function App() {
     const token = ++generationRef.current;
     setError('');
     setPlan(null);
+    setComparison(null);
     setVerification(null);
     setState('SUBMITTING');
     try {
@@ -200,7 +250,7 @@ export default function App() {
       );
       if (token !== generationRef.current) return;
       setJob(created);
-      void poll(created.jobId, created.scenarioId, token);
+      void poll(created.jobId, created.scenarioId, token, original);
     } catch (e) {
       if (token !== generationRef.current) return;
       setState('FAILED');
@@ -215,6 +265,7 @@ export default function App() {
 
   const verificationStatus: VerificationStatus =
     verification?.status ?? 'unavailable';
+  const selectedDatasetKind = scenarios.find((item) => item.scenario_id === scenario)?.dataset_kind;
 
   return (
     <AppShell
@@ -252,7 +303,8 @@ export default function App() {
                       Study scenario
                       <select
                         value={scenario}
-                        onChange={(e) => setScenario(e.target.value)}
+                        disabled={busy}
+                        onChange={(e) => selectScenario(e.target.value)}
                       >
                         {scenarios.map((s) => (
                           <option key={s.scenario_id} value={s.scenario_id}>
@@ -278,10 +330,10 @@ export default function App() {
                       Initial capital{' '}
                       <strong>{(capital / 10000000).toFixed(1)} Cr</strong>
                       <input
-                        type="range"
-                        min="10000000"
-                        max="1000000000"
-                        step="10000000"
+                        type="number"
+                        min="0"
+                        max="1000000000000000"
+                        step="1"
                         value={capital}
                         onChange={(e) => setCapital(Number(e.target.value))}
                       />
@@ -349,12 +401,12 @@ export default function App() {
                     <label className="field-label">
                       Planning horizon{' '}
                       <strong>
-                        {horizon} periods / {horizon * 6} months
+                        {horizon} periods / {horizon * periodMonths} months
                       </strong>
                       <input
                         type="range"
-                        min="2"
-                        max="24"
+                        min="1"
+                        max="32"
                         value={horizon}
                         onChange={(e) => setHorizon(Number(e.target.value))}
                       />
@@ -363,7 +415,7 @@ export default function App() {
                     <button
                       type="button"
                       className="btn-primary"
-                      disabled={!apiUp || busy || !scenario}
+                      disabled={!apiUp || busy || !scenario || configuredScenario !== scenario}
                       onClick={() => void run()}
                     >
                       {busy
@@ -394,11 +446,16 @@ export default function App() {
                 </div>
                 <div className="provenance-row">
                   <span>Geospatial layers</span>
-                  <ProvenanceBadge kind="unavailable" label="Awaiting data" />
+                  <button className="btn-secondary" type="button" onClick={() => setWorkspace('spatial')}>
+                    Inspect map sources
+                  </button>
                 </div>
                 <div className="provenance-row">
                   <span>Household assumptions</span>
-                  <ProvenanceBadge kind="estimated" label="Scenario-configured" />
+                  <ProvenanceBadge
+                    kind={selectedDatasetKind === 'synthetic' ? 'synthetic' : 'estimated'}
+                    label={selectedDatasetKind === 'synthetic' ? 'Synthetic scenario' : 'Scenario-configured'}
+                  />
                 </div>
                 <div className="provenance-row">
                   <span>Financial inputs</span>
@@ -446,19 +503,17 @@ export default function App() {
 
                 {plan ? (
                   <div className="state-box">
-                    <strong>Plan and verification responses received</strong>
+                    <strong>Plan passed independent verification</strong>
                     <p>
-                      The immutable plan and independent verification response
-                      have been fetched. Detailed rendering is gated until the
-                      canonical PlanResult and VerificationReport schemas are
-                      published by the backend owner.
+                      Review construction periods, financial results, and household figures
+                      in the plan workspaces.
                     </p>
-                    <label className="field-label">
+                    {!plan.parentPlanId && <><label className="field-label">
                       Effective period
                       <input
                         type="number"
                         min="0"
-                        max="24"
+                        max={Math.max(0, (plan.phasing.horizonPeriods.value ?? horizon) - 1)}
                         value={shockPeriod}
                         onChange={(e) =>
                           setShockPeriod(
@@ -473,7 +528,12 @@ export default function App() {
                       onClick={() => void stress()}
                     >
                       Replan with +25% construction cost
-                    </button>
+                    </button></>}
+                    {comparison && (
+                      <button type="button" className="btn-secondary" onClick={() => setWorkspace('compare')}>
+                        Compare with original plan
+                      </button>
+                    )}
                   </div>
                 ) : null}
               </section>
@@ -492,10 +552,10 @@ export default function App() {
                   status={verificationStatus}
                   title={
                     verification
-                      ? 'Verification payload retrieved'
+                      ? 'Independent verification'
                       : 'Awaiting verified plan'
                   }
-                  message="Timeline, solver diagnostics, and financial values will be rendered only from the backend canonical response and only after verification is accepted."
+                  message="The plan uses the optimizer schedule and independently replayed financial and housing results."
                 />
               </section>
 
@@ -569,6 +629,7 @@ export default function App() {
         <ComparisonWorkspace
           verificationStatus={verificationStatus}
           activeJobId={job?.jobId ?? null}
+          comparison={comparison}
         />
       )}
     </AppShell>

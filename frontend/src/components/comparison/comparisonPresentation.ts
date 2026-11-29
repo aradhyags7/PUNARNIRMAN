@@ -27,6 +27,7 @@ const EVIDENCE_BADGE_MAP: Record<EvidenceClass, BadgeMapping> = {
   synthetic: { kind: 'synthetic', label: 'Synthetic' },
   unavailable: { kind: 'unavailable', label: 'Unavailable' },
 };
+const numberFormat = new Intl.NumberFormat('en-IN');
 
 export function mapEvidenceToBadge(evidence: EvidenceClass): BadgeMapping {
   return EVIDENCE_BADGE_MAP[evidence];
@@ -92,7 +93,7 @@ export function formatComparisonMetric(
       : undefined;
 
   return {
-    displayValue: String(pv.value),
+    displayValue: Number.isSafeInteger(pv.value) ? numberFormat.format(pv.value) : String(pv.value),
     ...(trimmedUnit !== undefined ? { unit: trimmedUnit } : {}),
     isUnavailable: false,
     evidence: pv.evidence,

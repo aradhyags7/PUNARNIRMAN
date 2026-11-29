@@ -8,7 +8,7 @@ import {
   adaptPlanResult,
   adaptVerificationReport,
 } from './adapters';
-import { api } from './api';
+import { api, ApiError } from './api';
 
 export const planningService = {
   async startOptimization(
@@ -25,13 +25,15 @@ export const planningService = {
   },
 
   async getPlan(planId: string): Promise<PlanResult> {
-    const raw = await api.plan(planId);
-    return adaptPlanResult(raw);
+    const plan = adaptPlanResult(await api.plan(planId));
+    if (plan.planId !== planId) throw new ApiError('The backend returned a different plan.');
+    return plan;
   },
 
   async getVerification(planId: string): Promise<VerificationReport> {
-    const raw = await api.verification(planId);
-    return adaptVerificationReport(raw);
+    const report = adaptVerificationReport(await api.verification(planId));
+    if (report.planId !== planId) throw new ApiError('Verification belongs to a different plan.');
+    return report;
   },
 
   async startReplan(

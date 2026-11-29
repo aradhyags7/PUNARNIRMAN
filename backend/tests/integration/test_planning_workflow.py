@@ -45,6 +45,10 @@ def test_real_plan_survives_restart_and_replans_with_independent_cash_replay(set
         assert plan["preset"] == "economic"
         assert plan["metrics"]["total_cost_inr"] == 100_000_000
         assert plan["metrics"]["final_cash_balance_inr"] == 20_000_000
+        assert plan["metrics"]["total_modelled_households"] == 5
+        assert plan["metrics"]["households_accounted_for"] == 5
+        assert plan["dataset_kind"] == "synthetic"
+        assert plan["max_parallel_crews"] == 1
         assert len(plan["scenario_hash"]) == 64
 
         response = client.post(

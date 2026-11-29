@@ -50,7 +50,7 @@ export function FinanceWorkspace({
 }: FinanceWorkspaceProps) {
   const totalCost = formatFinanceMetric(plan?.finance.totalCost);
   const projectedRevenue = formatFinanceMetric(plan?.finance.projectedRevenue);
-  const netViability = formatFinanceMetric(plan?.finance.netViability);
+  const closingMetric = formatFinanceMetric(plan?.finance.finalCash ?? plan?.finance.netViability);
   const ledgerRows = formatLedgerRows(plan?.finance.ledger);
 
   const hasPlan = Boolean(plan);
@@ -135,21 +135,21 @@ export function FinanceWorkspace({
 
         <div className="kpi-card">
           <div className="kpi-head">
-            <span className="kpi-label">Net Viability / Gap</span>
+            <span className="kpi-label">{plan?.finance.finalCash ? 'Final Cash Balance' : 'Net Viability / Gap'}</span>
             <ProvenanceBadge
-              kind={netViability.badge.kind}
-              label={netViability.badge.label}
+              kind={closingMetric.badge.kind}
+              label={closingMetric.badge.label}
             />
           </div>
           <div className="kpi-value">
-            {netViability.displayValue}
-            {netViability.unit ? ` ${netViability.unit}` : ''}
+            {closingMetric.displayValue}
+            {closingMetric.unit ? ` ${closingMetric.unit}` : ''}
           </div>
-          {netViability.metadataLines.length > 0 ? (
-            <MetricMetadata lines={netViability.metadataLines} />
+          {closingMetric.metadataLines.length > 0 ? (
+            <MetricMetadata lines={closingMetric.metadataLines} />
           ) : (
             <div className="kpi-sub">
-              {netViability.isUnavailable
+              {closingMetric.isUnavailable
                 ? 'Awaiting verified cash-flow ledger'
                 : 'No additional metadata'}
             </div>

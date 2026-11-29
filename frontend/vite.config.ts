@@ -123,6 +123,12 @@ function dharaviAssetsPlugin(): Plugin {
   };
 }
 
+const backendProxy = {
+  '/api/v1': process.env.PUNARNIRMAN_DEV_API_TARGET ?? 'http://127.0.0.1:8000',
+};
+
 export default defineConfig({
   plugins: [react(), dharaviAssetsPlugin()],
+  server: { proxy: backendProxy },
+  preview: { proxy: backendProxy },
 });

@@ -25,6 +25,20 @@ Set-Location backend
 
 Alternatively, start both processes with `docker compose up --build`. The default catalog contains the synthetic financial fixture and both scalability fixtures. No AWS credentials are required. Run `python scripts/smoke_backend.py http://127.0.0.1:8000` to submit and replan the small fixture through HTTP.
 
+Run `npm ci` and `npm run dev` from `frontend/` to open the application at `http://localhost:5173`. The development server forwards `/api/v1` to the local backend. Set `PUNARNIRMAN_DEV_API_TARGET` if the backend uses another port. `VITE_API_BASE_URL` is only a public API URL for an intentional cross-origin deployment. The same-origin CloudFront build leaves it unset.
+
+## AWS credentials
+
+Use a named AWS CLI v2 profile for deployment. If the account uses IAM Identity Center, run these commands from your own terminal and complete the browser sign-in:
+
+```powershell
+aws configure sso --profile punarnirman
+aws sso login --profile punarnirman
+aws sts get-caller-identity --profile punarnirman
+```
+
+Use an existing approved AWS CLI profile if your team already manages one. AWS CLI access keys, when issued by your administrator for a specific deployer, are entered interactively with `aws configure --profile punarnirman`. The CLI stores them in your local AWS credentials file. The EC2 application uses its IAM instance role. `PUNARNIRMAN_ORIGIN_SECRET` is a separate CloudFront origin value that belongs in the host's untracked deployment `.env`. Keep AWS credentials and the origin secret out of the frontend, Git, and chat. [AWS CLI installation](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) · [IAM Identity Center profiles](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html) · [AWS CLI profile files](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html)
+
 ## Plan API
 
 Routes use `/api/v1`. Requests may override capital, crews, starter housing, and horizon independently. A supplied starter-housing object replaces the three category counts together. The base scenario remains immutable. The API accepts `cost` and `time` from the existing frontend client and stores their canonical presets, `economic` and `accelerated`.
@@ -52,7 +66,7 @@ Deployment artifacts are ready for an approved AWS account. The stack uses viewe
 2. Connect to the EC2 instance through Session Manager. Install Docker with Compose v2 and copy the reviewed backend revision to the host.
 3. In an untracked, access-restricted `.env`, set `AWS_DEFAULT_REGION`, `PUNARNIRMAN_QUEUE_MODE=sqs`, `PUNARNIRMAN_SQS_QUEUE_URL`, `PUNARNIRMAN_OBJECT_STORAGE=s3`, `PUNARNIRMAN_S3_BUCKET`, `PUNARNIRMAN_LOG_GROUP` and `PUNARNIRMAN_ORIGIN_SECRET`. Use the stack outputs and the same origin secret. The instance role handles AWS credentials.
 4. Run `docker compose -f docker-compose.yml -f infra/aws/compose.aws.yml up -d --build`. Keep the project and its named state volume on the same EC2 host. Confirm the API and worker log streams in CloudWatch.
-5. When the integrated frontend build is available, publish its static files to the stack's web bucket with the API set to the same origin. Use the static assets from the approved geospatial release. Verify the CloudFront URL from another network with `python scripts/smoke_backend.py https://<distribution-domain>`.
+5. Build the frontend with `npm ci` and `npm run build` from `frontend/`. Sync `frontend/dist/` to the stack's web bucket using your deployer profile. The build includes the published Dharavi map assets and uses the same-origin API by default. Verify the CloudFront URL from another network with `python scripts/smoke_backend.py https://<distribution-domain>`.
 
 The worker uses the SQLite request as a durable outbox, recovers expired leases, and limits retries. SQS deliveries are acknowledged after a durable outcome or retry has been recorded. Duplicate deliveries cannot overwrite a completed result. The stack includes a dead-letter queue and bounded log retention. [SQS standard queue delivery](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html) · [SQS visibility timeout](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)
 

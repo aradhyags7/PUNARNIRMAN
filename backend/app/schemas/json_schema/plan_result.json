@@ -136,6 +136,19 @@
           "title": "Final Cash Balance Inr",
           "type": "integer"
         },
+        "households_accounted_for": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Households Accounted For"
+        },
         "makespan_periods": {
           "minimum": 0,
           "title": "Makespan Periods",
@@ -164,6 +177,19 @@
           "minimum": 0,
           "title": "Total Livelihood Penalty",
           "type": "integer"
+        },
+        "total_modelled_households": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total Modelled Households"
         }
       },
       "required": [
@@ -248,10 +274,67 @@
       "default": null,
       "title": "Best Objective Bound"
     },
+    "created_at": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Created At"
+    },
+    "dataset_kind": {
+      "anyOf": [
+        {
+          "enum": [
+            "observed",
+            "estimated",
+            "synthetic",
+            "mixed"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Dataset Kind"
+    },
+    "horizon_periods": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Horizon Periods"
+    },
     "job_id": {
       "minLength": 1,
       "title": "Job Id",
       "type": "string"
+    },
+    "max_parallel_crews": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Parallel Crews"
     },
     "metrics": {
       "$ref": "#/$defs/PlanMetrics"

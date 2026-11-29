@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0",
+  "source": "Copernicus Sentinel-2 Level-2A via Element 84 Earth Search",
+  "license": "Copernicus Sentinel data legal notice (free, full and open)",
+  "license_url": "https://cds.climate.copernicus.eu/licences/ec-sentinel",
+  "attribution": "Contains modified Copernicus Sentinel data 2026",
+  "scene_id": "S2C_43QBB_20261112_0_L2A",
+  "collection_id": "sentinel-2-l2a",
+  "acquisition_datetime": "2026-11-12T05:53:38.100000+00:00",
+  "scene_cloud_cover_percent": 0.000597,
+  "aoi_cloud_fraction": 0.0,
+  "aoi_cloud_assessment": "SCL classes 8, 9, 10",
+  "aoi_shadow_fraction": 0.0,
+  "source_resolution_m": 10,
+  "bands": {
+    "red": {
+      "asset_href": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/43/Q/BB/2026/11/S2C_43QBB_20261112_0_L2A/B04.tif",
+      "scale": 0.0001,
+      "offset": -0.1
+    },
+    "green": {
+      "asset_href": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/43/Q/BB/2026/11/S2C_43QBB_20261112_0_L2A/B03.tif",
+      "scale": 0.0001,
+      "offset": -0.1
+    },
+    "blue": {
+      "asset_href": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/43/Q/BB/2026/11/S2C_43QBB_20261112_0_L2A/B02.tif",
+      "scale": 0.0001,
+      "offset": -0.1
+    }
+  },
+  "image_path": "satellite_rgb.png",
+  "target_crs": "EPSG:4326",
+  "width": 95,
+  "height": 108,
+  "coordinates": [
+    [
+      72.85376345301309,
+      19.046748621602564
+    ],
+    [
+      72.86253355282997,
+      19.046748621602564
+    ],
+    [
+      72.86253355282997,
+      19.03677840286337
+    ],
+    [
+      72.85376345301309,
+      19.03677840286337
+    ]
+  ],
+  "processing": [
+    "AOI polygon reprojected to each source raster CRS",
+    "COG windows clipped to the AOI",
+    "STAC raster:bands scale and offset applied when present",
+    "RGB display stretch using percentiles (2.0, 98.0)",
+    "Reprojected to target CRS and bounded to max_dimension"
+  ],
+  "limitations": [
+    "10 m optical imagery provides neighbourhood context, not household identification",
+    "Cloud fraction is an SCL class estimate over valid AOI pixels, not a manual cloud interpretation"
+  ]
+}

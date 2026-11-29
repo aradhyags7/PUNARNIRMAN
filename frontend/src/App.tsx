@@ -3,6 +3,7 @@ import MapWorkspace from './components/MapWorkspace';
 import { PhasingWorkspace } from './components/phasing/PhasingWorkspace';
 import { FinanceWorkspace } from './components/finance/FinanceWorkspace';
 import { SocialWorkspace } from './components/social/SocialWorkspace';
+import { ComparisonWorkspace } from './components/comparison/ComparisonWorkspace';
 import { SpatialWorkspace } from './components/spatial/SpatialWorkspace';
 import { EmptyState } from './components/common/EmptyState';
 import { ErrorBanner } from './components/common/ErrorBanner';
@@ -516,26 +517,7 @@ export default function App() {
       )}
 
       {workspace === 'compare' && (
-        <>
-          <div className="workspace-header">
-            <div>
-              <span className="workspace-kicker">06 / SCENARIO COMPARISON</span>
-              <h1>Side-by-Side Plan Comparison</h1>
-              <p className="workspace-subtitle">
-                Compare immutable original and cost-shock replanning outcomes
-                across verified runs.
-              </p>
-            </div>
-          </div>
-          <section className="panel">
-            <VerificationGate status={verificationStatus} />
-            <EmptyState
-              title="No verified plans to compare"
-              description="Select or generate two verified plans to inspect immutable plan IDs, solver statuses, and verified deltas."
-              badge={<ProvenanceBadge kind="unavailable" />}
-            />
-          </section>
-        </>
+        <ComparisonWorkspace verificationStatus={verificationStatus} />
       )}
     </AppShell>
   );

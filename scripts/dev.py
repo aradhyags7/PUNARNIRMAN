@@ -11,6 +11,7 @@ import socket
 import subprocess
 import sys
 import time
+from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -91,6 +92,7 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="Run both live smoke scenarios and stop all services on completion.")
     args = parser.parse_args()
     processes = []
+    isolated = TemporaryDirectory(prefix="punarnirman-check-") if args.check else None
     try:
         if args.api_port == args.web_port:
             raise RuntimeError("API and web ports must be different.")
@@ -107,20 +109,21 @@ def main() -> int:
         if not (ROOT / "frontend/node_modules/vite").exists():
             raise RuntimeError("Frontend dependencies missing. Run npm ci in frontend/.")
 
+        state_dir = Path(isolated.name) if isolated else ROOT / ".punarnirman"
         env = os.environ.copy()
         env.update({
             "PUNARNIRMAN_QUEUE_MODE": "local",
             "PUNARNIRMAN_OBJECT_STORAGE": "local",
             "PUNARNIRMAN_SQS_QUEUE_URL": "",
-            "PUNARNIRMAN_STATE_DIR": str(ROOT / ".punarnirman"),
-            "PUNARNIRMAN_DB_PATH": str(ROOT / ".punarnirman" / "local-dev.sqlite3"),
+            "PUNARNIRMAN_STATE_DIR": str(state_dir),
+            "PUNARNIRMAN_DB_PATH": str(state_dir / "local-dev.sqlite3"),
             "PUNARNIRMAN_SCENARIOS_DIR": str(ROOT / "data/synthetic"),
             "PUNARNIRMAN_BENCHMARKS_PATH": str(ROOT / "benchmarks/results/results.json"),
             "PUNARNIRMAN_DEV_API_TARGET": f"http://127.0.0.1:{args.api_port}",
             "VITE_API_BASE_URL": "",
             "PYTHONUNBUFFERED": "1",
         })
-        subprocess.run([python, "-c", "import fastapi, uvicorn, ortools, pydantic"], cwd=ROOT, env=env, check=True)
+        subprocess.run([python, "-c", "import fastapi, uvicorn, ortools, pydantic, shapely, pyproj, rasterio"], cwd=ROOT, env=env, check=True)
         api_origin = f"http://127.0.0.1:{args.api_port}"
         web_origin = f"http://127.0.0.1:{args.web_port}"
         start("API", [python, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(args.api_port)], ROOT / "backend", env, processes)
@@ -133,6 +136,7 @@ def main() -> int:
             raise RuntimeError("The frontend proxy is reachable but the scenario catalog is empty or invalid.")
         if args.smoke or args.check:
             subprocess.run([python, str(ROOT / "scripts/smoke_backend.py"), web_origin, "--spatial"], cwd=ROOT, env=env, check=True)
+            subprocess.run([python, str(ROOT / "scripts/smoke_redevelopment.py"), web_origin], cwd=ROOT, env=env, check=True)
         if args.check:
             print("Local integration smoke checks passed; stopping services.", flush=True)
             return 0
@@ -149,6 +153,8 @@ def main() -> int:
         return 1
     finally:
         stop(processes)
+        if isolated:
+            isolated.cleanup()
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Map as MapLibreMap, NavigationControl, ScaleControl, setWorkerUrl, type Map as MapInstance } from 'maplibre-gl';
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import type { FeatureCollection } from 'geojson';
 import {
   computeGeoJsonBounds, DHARAVI_CENTER, fetchGeoJsonLayer, fetchSatelliteMetadata,
   SPATIAL_ASSET_PATHS, type GeoJsonResult,
@@ -94,7 +95,7 @@ interface Props {
 }
 
 function addVector(map: MapInstance, source: string, result: GeoJsonResult, promoteId?: string) {
-  if (result.status === 'loaded') map.addSource(source, { type: 'geojson', data: result.data, promoteId });
+  if (result.status === 'loaded') map.addSource(source, { type: 'geojson', data: result.data as FeatureCollection, promoteId });
 }
 
 function addStudyLayers(map: MapInstance, study: StudyData) {

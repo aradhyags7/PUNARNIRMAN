@@ -1,4 +1,5 @@
 import type { ExpressionSpecification, FilterSpecification, GeoJSONSource, Map as MapInstance } from 'maplibre-gl';
+import type { FeatureCollection } from 'geojson';
 import type { GeoJsonFeatureCollection } from '../components/spatial/spatialData';
 import type { Phase, Selection } from './model';
 import { buildingProgress, emptyGeometry, type TwinCatalog, type TwinPlan, type SceneMode } from './twinModel';
@@ -70,7 +71,7 @@ export function addTwinLayers(map: MapInstance) {
     }
   }
 
-  map.addSource('proposed', { type: 'geojson', data: emptyGeometry, promoteId: 'building_id' });
+  map.addSource('proposed', { type: 'geojson', data: emptyGeometry as FeatureCollection, promoteId: 'building_id' });
 
   map.addLayer({
     id: 'proposed-pad-outline',
@@ -132,7 +133,7 @@ export function addTwinLayers(map: MapInstance) {
 }
 
 export function setTwinGeometry(map: MapInstance, model: TwinPlan) {
-  map.getSource<GeoJSONSource>('proposed')?.setData(model.geometry);
+  map.getSource<GeoJSONSource>('proposed')?.setData(model.geometry as FeatureCollection);
 }
 
 export interface SceneFrame {

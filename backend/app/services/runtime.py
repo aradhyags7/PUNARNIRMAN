@@ -10,6 +10,7 @@ from app.config import Settings
 from app.schemas import Scenario
 from app.storage import Database, JobRepository, LocalObjectStorage, ResultRepository, S3ObjectStorage, ScenarioRepository
 from app.storage.job_work import JobWork
+from app.redevelopment.projects import ProjectStore
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,7 @@ class Runtime:
     jobs: JobRepository
     work: JobWork
     results: ResultRepository
+    projects: ProjectStore
 
 
 @contextmanager
@@ -33,4 +35,5 @@ def open_runtime(settings: Settings, *, seed_catalog: bool = False) -> Iterator[
         if seed_catalog:
             for path in sorted(settings.scenarios_dir.glob("*.json")):
                 scenarios.save(Scenario.model_validate_json(path.read_bytes()))
-        yield Runtime(settings, scenarios, jobs, JobWork(database, jobs), ResultRepository(database, storage))
+        yield Runtime(settings, scenarios, jobs, JobWork(database, jobs), ResultRepository(database, storage),
+                      ProjectStore(database, settings.state_dir))

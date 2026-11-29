@@ -1,0 +1,472 @@
+{
+  "small_reuse": {
+    "joint": {
+      "status": "OPTIMAL",
+      "objective": 5.0,
+      "bound": 5.0,
+      "solve_ms": 59.538999979849905,
+      "diagnostics": [],
+      "verification_ms": 0.7434999570250511,
+      "metrics": {
+        "accepted": true,
+        "failures": [],
+        "total_expenditure_inr": 79150000,
+        "minimum_cash_inr": 520850000,
+        "realized_revenue_inr": 0,
+        "pending_revenue_inr": 0,
+        "peak_transit": 100,
+        "household_months": 1440,
+        "completion_period": 5,
+        "crew_utilization_percent": 53.33,
+        "weighted_relocation_metres": null
+      },
+      "facility": {
+        "id": "T01",
+        "configuration": "Standard",
+        "start": 0,
+        "finish": 2,
+        "operational": 2
+      },
+      "transit_capacity": {
+        "standard": 100,
+        "accessible": 0,
+        "livelihood": 0
+      },
+      "transit_construction_inr": 19000000
+    },
+    "sequential_smallest_first": {
+      "status": "OPTIMAL",
+      "objective": 5.0,
+      "bound": 5.0,
+      "solve_ms": 45.52990000229329,
+      "diagnostics": [],
+      "verification_ms": 0.5020000389777124,
+      "metrics": {
+        "accepted": true,
+        "failures": [],
+        "total_expenditure_inr": 79150000,
+        "minimum_cash_inr": 520850000,
+        "realized_revenue_inr": 0,
+        "pending_revenue_inr": 0,
+        "peak_transit": 100,
+        "household_months": 1440,
+        "completion_period": 5,
+        "crew_utilization_percent": 53.33,
+        "weighted_relocation_metres": null
+      },
+      "facility": {
+        "id": "T01",
+        "configuration": "Standard",
+        "start": 0,
+        "finish": 2,
+        "operational": 2
+      },
+      "transit_capacity": {
+        "standard": 100,
+        "accessible": 0,
+        "livelihood": 0
+      },
+      "transit_construction_inr": 19000000
+    }
+  },
+  "insufficient_transit": {
+    "joint": {
+      "status": "INFEASIBLE",
+      "objective": null,
+      "bound": null,
+      "solve_ms": 0.035999983083456755,
+      "diagnostics": [
+        "No approved, geometrically eligible transit option covers each category's largest block demand within the crew limit."
+      ]
+    },
+    "sequential_smallest_first": {
+      "status": "INFEASIBLE",
+      "objective": null,
+      "bound": null,
+      "solve_ms": 0.0198000343516469,
+      "diagnostics": [
+        "No approved, geometrically eligible transit option covers each category's largest block demand within the crew limit."
+      ]
+    }
+  },
+  "parallel_small": {
+    "joint": {
+      "status": "OPTIMAL",
+      "objective": 5.0,
+      "bound": 5.0,
+      "solve_ms": 46.26759997336194,
+      "diagnostics": [],
+      "verification_ms": 0.5851000314578414,
+      "metrics": {
+        "accepted": true,
+        "failures": [],
+        "total_expenditure_inr": 69150000,
+        "minimum_cash_inr": 530850000,
+        "realized_revenue_inr": 0,
+        "pending_revenue_inr": 0,
+        "peak_transit": 100,
+        "household_months": 1260,
+        "completion_period": 5,
+        "crew_utilization_percent": 53.33,
+        "weighted_relocation_metres": null
+      },
+      "facility": {
+        "id": "T01",
+        "configuration": "Standard",
+        "start": 0,
+        "finish": 2,
+        "operational": 2
+      },
+      "transit_capacity": {
+        "standard": 100,
+        "accessible": 0,
+        "livelihood": 0
+      },
+      "transit_construction_inr": 19000000
+    },
+    "sequential_smallest_first": {
+      "status": "OPTIMAL",
+      "objective": 5.0,
+      "bound": 5.0,
+      "solve_ms": 44.924499990884215,
+      "diagnostics": [],
+      "verification_ms": 0.6406999891623855,
+      "metrics": {
+        "accepted": true,
+        "failures": [],
+        "total_expenditure_inr": 72150000,
+        "minimum_cash_inr": 527850000,
+        "realized_revenue_inr": 0,
+        "pending_revenue_inr": 0,
+        "peak_transit": 100,
+        "household_months": 1020,
+        "completion_period": 5,
+        "crew_utilization_percent": 53.33,
+        "weighted_relocation_metres": null
+      },
+      "facility": {
+        "id": "T01",
+        "configuration": "Standard",
+        "start": 0,
+        "finish": 2,
+        "operational": 2
+      },
+      "transit_capacity": {
+        "standard": 100,
+        "accessible": 0,
+        "livelihood": 0
+      },
+      "transit_construction_inr": 19000000
+    }
+  },
+  "medium_7_blocks": {
+    "joint": {
+      "status": "OPTIMAL",
+      "objective": 7.0,
+      "bound": 7.0,
+      "solve_ms": 154.57210002932698,
+      "diagnostics": [],
+      "verification_ms": 0.8076999802142382,
+      "metrics": {
+        "accepted": true,
+        "failures": [],
+        "total_expenditure_inr": 130350000,
+        "minimum_cash_inr": 469650000,
+        "realized_revenue_inr": 0,
+        "pending_revenue_inr": 0,
+        "peak_transit": 89,
+        "household_months": 2340,
+        "completion_period": 7,
+        "crew_utilization_percent": 76.19,
+        "weighted_relocation_metres": null
+      },
+      "facility": {
+        "id": "T01",
+        "configuration": "Standard",
+        "start": 0,
+        "finish": 2,
+        "operational": 2
+      },
+      "transit_capacity": {
+        "standard": 100,
+        "accessible": 0,
+        "livelihood": 0
+      },
+      "transit_construction_inr": 19000000
+    },
+    "sequential_smallest_first": {
+      "status": "OPTIMAL",
+      "objective": 9.0,
+      "bound": 9.0,
+      "solve_ms": 309.68100001337007,
+      "diagnostics": [],
+      "verification_ms": 3.4641000092960894,
+      "metrics": {
+        "accepted": true,
+        "failures": [],
+        "total_expenditure_inr": 136450000,
+        "minimum_cash_inr": 463550000,
+        "realized_revenue_inr": 0,
+        "pending_revenue_inr": 0,
+        "peak_transit": 76,
+        "household_months": 1986,
+        "completion_period": 9,
+        "crew_utilization_percent": 59.26,
+        "weighted_relocation_metres": null
+      },
+      "facility": {
+        "id": "T01",
+        "configuration": "Standard",
+        "start": 0,
+        "finish": 2,
+        "operational": 2
+      },
+      "transit_capacity": {
+        "standard": 100,
+        "accessible": 0,
+        "livelihood": 0
+      },
+      "transit_construction_inr": 19000000
+    }
+  },
+  "larger_12_blocks": {
+    "joint": {
+      "status": "OPTIMAL",
+      "objective": 9.0,
+      "bound": 9.0,
+      "solve_ms": 1076.3880000449717,
+      "diagnostics": [],
+      "verification_ms": 2.2690999903716147,
+      "metrics": {
+        "accepted": true,
+        "failures": [],
+        "total_expenditure_inr": 214050000,
+        "minimum_cash_inr": 385950000,
+        "realized_revenue_inr": 0,
+        "pending_revenue_inr": 0,
+        "peak_transit": 106,
+        "household_months": 3828,
+        "completion_period": 9,
+        "crew_utilization_percent": 72.22,
+        "weighted_relocation_metres": null
+      },
+      "facility": {
+        "id": "T01",
+        "configuration": "Standard",
+        "start": 0,
+        "finish": 2,
+        "operational": 2
+      },
+      "transit_capacity": {
+        "standard": 112,
+        "accessible": 0,
+        "livelihood": 0
+      },
+      "transit_construction_inr": 20200000
+    },
+    "sequential_smallest_first": {
+      "status": "OPTIMAL",
+      "objective": 14.0,
+      "bound": 14.0,
+      "solve_ms": 841.132000030484,
+      "diagnostics": [],
+      "verification_ms": 4.068799957167357,
+      "metrics": {
+        "accepted": true,
+        "failures": [],
+        "total_expenditure_inr": 220300000,
+        "minimum_cash_inr": 379700000,
+        "realized_revenue_inr": 0,
+        "pending_revenue_inr": 0,
+        "peak_transit": 98,
+        "household_months": 3330,
+        "completion_period": 14,
+        "crew_utilization_percent": 46.43,
+        "weighted_relocation_metres": null
+      },
+      "facility": {
+        "id": "T01",
+        "configuration": "Standard",
+        "start": 0,
+        "finish": 2,
+        "operational": 2
+      },
+      "transit_capacity": {
+        "standard": 112,
+        "accessible": 0,
+        "livelihood": 0
+      },
+      "transit_construction_inr": 20200000
+    }
+  },
+  "dharavi_project": {
+    "joint": {
+      "status": "OPTIMAL",
+      "objective": 853257002.0,
+      "bound": 853257002.0,
+      "solve_ms": 855.6973999948241,
+      "diagnostics": [],
+      "verification_ms": 2.315300051122904,
+      "metrics": {
+        "accepted": true,
+        "failures": [],
+        "total_expenditure_inr": 518130155,
+        "minimum_cash_inr": 161869845,
+        "realized_revenue_inr": 0,
+        "pending_revenue_inr": 0,
+        "peak_transit": 100,
+        "household_months": 4920,
+        "completion_period": 13,
+        "crew_utilization_percent": 41.03,
+        "weighted_relocation_metres": 93280
+      },
+      "facility": {
+        "id": "T01",
+        "configuration": "Reusable baseline",
+        "start": 0,
+        "finish": 2,
+        "operational": 3
+      },
+      "transit_capacity": {
+        "standard": 87,
+        "accessible": 7,
+        "livelihood": 6
+      },
+      "transit_construction_inr": 39600000
+    },
+    "sequential_smallest_first": {
+      "status": "OPTIMAL",
+      "objective": 853257002.0,
+      "bound": 853257002.0,
+      "solve_ms": 430.2614000043832,
+      "diagnostics": [],
+      "verification_ms": 2.0239000441506505,
+      "metrics": {
+        "accepted": true,
+        "failures": [],
+        "total_expenditure_inr": 518130155,
+        "minimum_cash_inr": 161869845,
+        "realized_revenue_inr": 0,
+        "pending_revenue_inr": 0,
+        "peak_transit": 100,
+        "household_months": 4920,
+        "completion_period": 13,
+        "crew_utilization_percent": 41.03,
+        "weighted_relocation_metres": 93280
+      },
+      "facility": {
+        "id": "T01",
+        "configuration": "Reusable baseline",
+        "start": 0,
+        "finish": 2,
+        "operational": 3
+      },
+      "transit_capacity": {
+        "standard": 87,
+        "accessible": 7,
+        "livelihood": 6
+      },
+      "transit_construction_inr": 39600000
+    }
+  },
+  "separately_selected_kumbhar_wada": {
+    "boundary": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            72.8539,
+            19.03732
+          ],
+          [
+            72.85581,
+            19.03732
+          ],
+          [
+            72.85581,
+            19.0393
+          ],
+          [
+            72.8539,
+            19.0393
+          ],
+          [
+            72.8539,
+            19.03732
+          ]
+        ]
+      ]
+    },
+    "area_m2": 44087.21,
+    "building_footprints": 369,
+    "blocks": 3,
+    "joint": {
+      "status": "OPTIMAL",
+      "objective": 853257002.0,
+      "bound": 853257002.0,
+      "solve_ms": 725.9247999754734,
+      "diagnostics": [],
+      "verification_ms": 1.5429999912157655,
+      "metrics": {
+        "accepted": true,
+        "failures": [],
+        "total_expenditure_inr": 518974182,
+        "minimum_cash_inr": 161025818,
+        "realized_revenue_inr": 0,
+        "pending_revenue_inr": 0,
+        "peak_transit": 100,
+        "household_months": 4920,
+        "completion_period": 13,
+        "crew_utilization_percent": 41.03,
+        "weighted_relocation_metres": 93880
+      },
+      "facility": {
+        "id": "T01",
+        "configuration": "Reusable baseline",
+        "start": 0,
+        "finish": 2,
+        "operational": 3
+      },
+      "transit_capacity": {
+        "standard": 87,
+        "accessible": 7,
+        "livelihood": 6
+      },
+      "transit_construction_inr": 39600000
+    },
+    "sequential_smallest_first": {
+      "status": "OPTIMAL",
+      "objective": 853257002.0,
+      "bound": 853257002.0,
+      "solve_ms": 445.29409997630864,
+      "diagnostics": [],
+      "verification_ms": 2.1095999982208014,
+      "metrics": {
+        "accepted": true,
+        "failures": [],
+        "total_expenditure_inr": 518974182,
+        "minimum_cash_inr": 161025818,
+        "realized_revenue_inr": 0,
+        "pending_revenue_inr": 0,
+        "peak_transit": 100,
+        "household_months": 4920,
+        "completion_period": 13,
+        "crew_utilization_percent": 41.03,
+        "weighted_relocation_metres": 93880
+      },
+      "facility": {
+        "id": "T01",
+        "configuration": "Reusable baseline",
+        "start": 0,
+        "finish": 2,
+        "operational": 3
+      },
+      "transit_capacity": {
+        "standard": 87,
+        "accessible": 7,
+        "livelihood": 6
+      },
+      "transit_construction_inr": 39600000
+    }
+  }
+}

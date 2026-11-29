@@ -26,6 +26,8 @@ class Worker:
         self.queue = queue
 
     def poll_once(self) -> bool:
+        if self.queue is None and self.runtime.projects.poll(self.runtime.settings.solve_seconds):
+            return True
         work = self.runtime.work
         work.recover_expired()
         if self.queue is None:

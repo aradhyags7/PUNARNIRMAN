@@ -6,13 +6,15 @@ ENV PYTHONUNBUFFERED=1 \
     PUNARNIRMAN_STATE_DIR=/var/lib/punarnirman
 WORKDIR /srv/punarnirman
 
-COPY backend/requirements.txt backend/requirements-lock.txt /tmp/requirements/
-RUN pip install --no-cache-dir -r /tmp/requirements/requirements.txt \
+COPY backend/requirements.txt backend/requirements-lock.txt backend/requirements-geo.txt /tmp/requirements/
+RUN pip install --no-cache-dir -r /tmp/requirements/requirements.txt -r /tmp/requirements/requirements-geo.txt \
     && useradd --system --uid 10001 --no-create-home planner \
     && install -d -o planner -g planner /var/lib/punarnirman
 
 COPY backend/app backend/app
 COPY data/synthetic data/synthetic
+COPY data/processed/dharavi data/processed/dharavi
+COPY data/demo data/demo
 COPY benchmarks/results/results.json benchmarks/results/results.json
 
 USER planner

@@ -46,6 +46,8 @@ export interface SatelliteMetadata {
   image_path: string;
   coordinates: [[number, number], [number, number], [number, number], [number, number]];
   attribution?: string;
+  acquisition_datetime?: string;
+  source_resolution_m?: number;
 }
 
 export interface MapViewportInfo {

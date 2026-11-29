@@ -14,10 +14,11 @@ import geopandas as gpd
 import numpy as np
 import rasterio
 from PIL import Image
+from rasterio.features import geometry_mask
 from rasterio.mask import mask
 from rasterio.transform import array_bounds
 from rasterio.warp import Resampling, calculate_default_transform, reproject
-from shapely.geometry import mapping
+from shapely.geometry import box, mapping
 from shapely.ops import unary_union
 
 
@@ -114,6 +115,7 @@ def download_sentinel2_rgb(
     target_crs: str = "EPSG:4326",
     max_dimension: int = 4096,
     percentiles: tuple[float, float] = (2.0, 98.0),
+    context_buffer_m: int = 0,
 ) -> dict[str, Any]:
     """Read B04/B03/B02 COGs, clip to a real boundary, and write RGB PNG.
 
@@ -123,6 +125,8 @@ def download_sentinel2_rgb(
     """
     if max_dimension < 256:
         raise ValueError("max_dimension must be at least 256")
+    if context_buffer_m < 0:
+        raise ValueError("context_buffer_m must be nonnegative")
     from pyproj import CRS
     if CRS.from_user_input(target_crs).to_epsg() != 4326:
         raise ValueError("target_crs must be EPSG:4326 because output coordinates are longitude/latitude")
@@ -141,14 +145,21 @@ def download_sentinel2_rgb(
     if boundary.crs is None or boundary.empty:
         raise ValueError("Boundary must be non-empty and have a declared CRS")
 
-    red, source_transform, source_crs = _read_cropped_band(required["red"], boundary)
+    image_boundary = boundary
+    if context_buffer_m:
+        metric_crs = boundary.estimate_utm_crs()
+        west, south, east, north = boundary.to_crs(metric_crs).total_bounds
+        extent = box(west - context_buffer_m, south - context_buffer_m, east + context_buffer_m, north + context_buffer_m)
+        image_boundary = gpd.GeoDataFrame(geometry=[extent], crs=metric_crs)
+
+    red, source_transform, source_crs = _read_cropped_band(required["red"], image_boundary)
     source_shape = red.shape
     green, _, _ = _read_cropped_band(
-        required["green"], boundary, reference_shape=source_shape,
+        required["green"], image_boundary, reference_shape=source_shape,
         reference_transform=source_transform, reference_crs=source_crs,
     )
     blue, _, _ = _read_cropped_band(
-        required["blue"], boundary, reference_shape=source_shape,
+        required["blue"], image_boundary, reference_shape=source_shape,
         reference_transform=source_transform, reference_crs=source_crs,
     )
 
@@ -159,11 +170,14 @@ def download_sentinel2_rgb(
     shadow_fraction = None
     if scl_asset is not None:
         scl, _, _ = _read_cropped_band(
-            scl_asset, boundary, reference_shape=source_shape,
+            scl_asset, image_boundary, reference_shape=source_shape,
             reference_transform=source_transform, reference_crs=source_crs,
             resampling=Resampling.nearest, apply_scale=False,
         )
-        scl_valid = np.isfinite(scl) & valid
+        aoi_mask = geometry_mask(
+            boundary.to_crs(source_crs).geometry, out_shape=source_shape, transform=source_transform, invert=True,
+        )
+        scl_valid = np.isfinite(scl) & valid & aoi_mask
         if np.any(scl_valid):
             cloud_fraction = float(np.isin(scl[scl_valid].astype(np.uint8), [8, 9, 10]).mean())
             shadow_fraction = float((scl[scl_valid].astype(np.uint8) == 3).mean())
@@ -182,8 +196,6 @@ def download_sentinel2_rgb(
     green8 = _stretch_uint8(green, stretch_mask, percentiles)
     blue8 = _stretch_uint8(blue, stretch_mask, percentiles)
     rgb = np.stack([red8, green8, blue8], axis=-1)
-    rgb[~valid] = 0
-
     height, width = rgb.shape[:2]
     left, bottom, right, top = array_bounds(height, width, source_transform)
     dst_transform, dst_width, dst_height = calculate_default_transform(
@@ -195,7 +207,7 @@ def download_sentinel2_rgb(
     from affine import Affine
     dst_transform = dst_transform @ Affine.scale(dst_width / bounded_width, dst_height / bounded_height)
 
-    destination = np.zeros((bounded_height, bounded_width, 3), dtype=np.uint8)
+    destination = np.zeros((bounded_height, bounded_width, 4), dtype=np.uint8)
     for channel in range(3):
         reproject(
             source=rgb[:, :, channel],
@@ -206,6 +218,13 @@ def download_sentinel2_rgb(
             dst_crs=target_crs,
             resampling=Resampling.bilinear,
         )
+    reproject(
+        source=valid.astype(np.uint8) * 255,
+        destination=destination[:, :, 3],
+        src_transform=source_transform, src_crs=source_crs,
+        dst_transform=dst_transform, dst_crs=target_crs,
+        resampling=Resampling.nearest,
+    )
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(destination).save(output_path, format="PNG")
@@ -238,6 +257,7 @@ def download_sentinel2_rgb(
         "aoi_cloud_assessment": "SCL classes 8, 9, 10" if cloud_fraction is not None else "unavailable: no usable SCL asset",
         "aoi_shadow_fraction": shadow_fraction,
         "source_resolution_m": 10,
+        "context_buffer_m": context_buffer_m,
         "bands": {
             colour: {
                 "asset_href": required[colour]["href"],
@@ -253,10 +273,12 @@ def download_sentinel2_rgb(
         "coordinates": corners,
         "processing": [
             "AOI polygon reprojected to each source raster CRS",
-            "COG windows clipped to the AOI",
+            "COG windows clipped to the AOI" if not context_buffer_m else
+            f"COG windows cropped to the study bounding box with {context_buffer_m} m of surrounding context",
             "STAC raster:bands scale and offset applied when present",
             f"RGB display stretch using percentiles {percentiles}",
             "Reprojected to target CRS and bounded to max_dimension",
+            "Missing raster pixels are transparent",
         ],
         "limitations": [
             "10 m optical imagery provides neighbourhood context, not household identification",

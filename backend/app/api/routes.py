@@ -131,6 +131,17 @@ def get_verification(plan_id: str, runtime: RuntimeDependency) -> VerificationRe
     return runtime.results.load_verification(accepted_result(runtime, plan_id).job_id)
 
 
+@router.get("/jobs/{job_id}/verification")
+def get_job_verification(job_id: str, runtime: RuntimeDependency) -> VerificationReport:
+    job = runtime.jobs.get_required(job_id)
+    if job.plan_id is not None:
+        return get_verification(job.plan_id, runtime)
+    report = runtime.work.rejected_verification(job_id)
+    if report is None:
+        raise ResultNotFoundError("Independent verification is unavailable for this job.")
+    return report
+
+
 @router.post("/plans/{plan_id}/replan", status_code=202)
 def replan(plan_id: str, payload: ReplanBody, runtime: RuntimeDependency, key: IdempotencyKey = None) -> JobSubmissionResponse:
     if payload.plan_id != plan_id:

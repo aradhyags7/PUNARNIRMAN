@@ -83,6 +83,7 @@ def parse_args() -> argparse.Namespace:
     download.add_argument("--boundary", type=Path, required=True)
     download.add_argument("--output", type=Path, default=Path("data/processed/dharavi/satellite_rgb.png"))
     download.add_argument("--max-dimension", type=int, default=4096)
+    download.add_argument("--context-buffer-m", type=int, default=0)
 
     buildings = commands.add_parser(
         "download-buildings",
@@ -205,6 +206,7 @@ def main() -> None:
         args.boundary,
         args.output,
         max_dimension=args.max_dimension,
+        context_buffer_m=args.context_buffer_m,
     )
     print(json.dumps(metadata, indent=2))
 

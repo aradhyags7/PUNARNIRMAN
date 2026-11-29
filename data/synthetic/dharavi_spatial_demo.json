@@ -1,0 +1,409 @@
+{
+  "schema_version": "1.0",
+  "scenario_id": "DHARAVI_SPATIAL_DEMO",
+  "name": "Dharavi spatial demonstration",
+  "dataset_kind": "synthetic",
+  "currency": "INR",
+  "period_months": 6,
+  "horizon_periods": 16,
+  "initial_capital_inr": 175000000,
+  "max_parallel_crews": 2,
+  "starter_housing": {
+    "standard": 64,
+    "accessible": 9,
+    "livelihood": 15
+  },
+  "finance_policy": {
+    "construction_payment": "upfront",
+    "sale_revenue_lag_periods": 1
+  },
+  "blocks": [
+    {
+      "block_id": "DRH_08F7822FE908",
+      "geometry_id": "DRH_08F7822FE908",
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 28,
+        "accessible": 3,
+        "livelihood": 6
+      },
+      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1",
+      "configurations": [
+        {
+          "configuration_id": "Standard",
+          "duration_periods": 2,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 44,
+            "accessible": 5,
+            "livelihood": 9
+          },
+          "total_cost_inr": 42000000,
+          "sale_revenue_inr": 54000000,
+          "livelihood_penalty": 1,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+        },
+        {
+          "configuration_id": "Accelerated",
+          "duration_periods": 1,
+          "crew_requirement": 2,
+          "rehab_capacity": {
+            "standard": 44,
+            "accessible": 5,
+            "livelihood": 9
+          },
+          "total_cost_inr": 51000000,
+          "sale_revenue_inr": 54000000,
+          "livelihood_penalty": 2,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+        }
+      ]
+    },
+    {
+      "block_id": "DRH_1B769FB2D934",
+      "geometry_id": "DRH_1B769FB2D934",
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 40,
+        "accessible": 4,
+        "livelihood": 8
+      },
+      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1",
+      "configurations": [
+        {
+          "configuration_id": "Standard",
+          "duration_periods": 2,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 56,
+            "accessible": 6,
+            "livelihood": 11
+          },
+          "total_cost_inr": 56000000,
+          "sale_revenue_inr": 70000000,
+          "livelihood_penalty": 1,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+        },
+        {
+          "configuration_id": "Accelerated",
+          "duration_periods": 1,
+          "crew_requirement": 2,
+          "rehab_capacity": {
+            "standard": 56,
+            "accessible": 6,
+            "livelihood": 11
+          },
+          "total_cost_inr": 65000000,
+          "sale_revenue_inr": 70000000,
+          "livelihood_penalty": 2,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+        }
+      ]
+    },
+    {
+      "block_id": "DRH_3570DD2B078F",
+      "geometry_id": "DRH_3570DD2B078F",
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 36,
+        "accessible": 5,
+        "livelihood": 7
+      },
+      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1",
+      "configurations": [
+        {
+          "configuration_id": "Standard",
+          "duration_periods": 2,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 52,
+            "accessible": 7,
+            "livelihood": 10
+          },
+          "total_cost_inr": 49000000,
+          "sale_revenue_inr": 59000000,
+          "livelihood_penalty": 1,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+        },
+        {
+          "configuration_id": "Accelerated",
+          "duration_periods": 1,
+          "crew_requirement": 2,
+          "rehab_capacity": {
+            "standard": 52,
+            "accessible": 7,
+            "livelihood": 10
+          },
+          "total_cost_inr": 58000000,
+          "sale_revenue_inr": 59000000,
+          "livelihood_penalty": 2,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+        }
+      ]
+    },
+    {
+      "block_id": "DRH_4B1402CB1162",
+      "geometry_id": "DRH_4B1402CB1162",
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 27,
+        "accessible": 2,
+        "livelihood": 5
+      },
+      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1",
+      "configurations": [
+        {
+          "configuration_id": "Standard",
+          "duration_periods": 2,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 43,
+            "accessible": 4,
+            "livelihood": 8
+          },
+          "total_cost_inr": 45000000,
+          "sale_revenue_inr": 60000000,
+          "livelihood_penalty": 1,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+        },
+        {
+          "configuration_id": "Accelerated",
+          "duration_periods": 1,
+          "crew_requirement": 2,
+          "rehab_capacity": {
+            "standard": 43,
+            "accessible": 4,
+            "livelihood": 8
+          },
+          "total_cost_inr": 54000000,
+          "sale_revenue_inr": 60000000,
+          "livelihood_penalty": 2,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+        }
+      ]
+    },
+    {
+      "block_id": "DRH_9BBA096DF68A",
+      "geometry_id": "DRH_9BBA096DF68A",
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 42,
+        "accessible": 5,
+        "livelihood": 8
+      },
+      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1",
+      "configurations": [
+        {
+          "configuration_id": "Standard",
+          "duration_periods": 2,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 58,
+            "accessible": 7,
+            "livelihood": 11
+          },
+          "total_cost_inr": 60000000,
+          "sale_revenue_inr": 73000000,
+          "livelihood_penalty": 1,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+        },
+        {
+          "configuration_id": "Accelerated",
+          "duration_periods": 1,
+          "crew_requirement": 2,
+          "rehab_capacity": {
+            "standard": 58,
+            "accessible": 7,
+            "livelihood": 11
+          },
+          "total_cost_inr": 69000000,
+          "sale_revenue_inr": 73000000,
+          "livelihood_penalty": 2,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+        }
+      ]
+    },
+    {
+      "block_id": "DRH_BDC7D7237146",
+      "geometry_id": "DRH_BDC7D7237146",
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 33,
+        "accessible": 2,
+        "livelihood": 6
+      },
+      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1",
+      "configurations": [
+        {
+          "configuration_id": "Standard",
+          "duration_periods": 2,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 49,
+            "accessible": 4,
+            "livelihood": 9
+          },
+          "total_cost_inr": 48000000,
+          "sale_revenue_inr": 59000000,
+          "livelihood_penalty": 1,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+        },
+        {
+          "configuration_id": "Accelerated",
+          "duration_periods": 1,
+          "crew_requirement": 2,
+          "rehab_capacity": {
+            "standard": 49,
+            "accessible": 4,
+            "livelihood": 9
+          },
+          "total_cost_inr": 57000000,
+          "sale_revenue_inr": 59000000,
+          "livelihood_penalty": 2,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+        }
+      ]
+    },
+    {
+      "block_id": "DRH_D96AD8532171",
+      "geometry_id": "DRH_D96AD8532171",
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 38,
+        "accessible": 4,
+        "livelihood": 7
+      },
+      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1",
+      "configurations": [
+        {
+          "configuration_id": "Standard",
+          "duration_periods": 2,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 54,
+            "accessible": 6,
+            "livelihood": 10
+          },
+          "total_cost_inr": 56000000,
+          "sale_revenue_inr": 68000000,
+          "livelihood_penalty": 1,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+        },
+        {
+          "configuration_id": "Accelerated",
+          "duration_periods": 1,
+          "crew_requirement": 2,
+          "rehab_capacity": {
+            "standard": 54,
+            "accessible": 6,
+            "livelihood": 10
+          },
+          "total_cost_inr": 65000000,
+          "sale_revenue_inr": 68000000,
+          "livelihood_penalty": 2,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+        }
+      ]
+    },
+    {
+      "block_id": "DRH_E10EE4011D2C",
+      "geometry_id": "DRH_E10EE4011D2C",
+      "land_status": "scenario_approved",
+      "required_redevelopment": true,
+      "existing_households": {
+        "standard": 31,
+        "accessible": 3,
+        "livelihood": 6
+      },
+      "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1",
+      "configurations": [
+        {
+          "configuration_id": "Standard",
+          "duration_periods": 2,
+          "crew_requirement": 1,
+          "rehab_capacity": {
+            "standard": 47,
+            "accessible": 5,
+            "livelihood": 9
+          },
+          "total_cost_inr": 44000000,
+          "sale_revenue_inr": 55000000,
+          "livelihood_penalty": 1,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+        },
+        {
+          "configuration_id": "Accelerated",
+          "duration_periods": 1,
+          "crew_requirement": 2,
+          "rehab_capacity": {
+            "standard": 47,
+            "accessible": 5,
+            "livelihood": 9
+          },
+          "total_cost_inr": 53000000,
+          "sale_revenue_inr": 55000000,
+          "livelihood_penalty": 2,
+          "height_m": null,
+          "gross_floor_area_m2": null,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V1"
+        }
+      ]
+    }
+  ],
+  "provenance": [
+    {
+      "id": "DHARAVI_DEMO_ASSUMPTIONS_V1",
+      "category": "synthetic",
+      "source_name": "PUNARNIRMAN demonstration assumptions",
+      "source_url": null,
+      "dataset_version": null,
+      "acquisition_date": null,
+      "retrieved_at": null,
+      "license": null,
+      "method": "Eight identifiers sampled from published blocks. Household, cost, sale and capacity inputs are invented scenario parameters for testing the model.",
+      "limitations": [
+        "Scope is the provisional Kumbhar Wada study area. Geometry is sourced independently.",
+        "Values are not household observations, construction quotations, or estimates of real Dharavi conditions.",
+        "Scenario approval is hypothetical and creates no legal eligibility, land access, or resident consent.",
+        "Starter housing is assumed to be available. Its actual locations are unknown."
+      ]
+    }
+  ]
+}

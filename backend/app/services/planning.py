@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from app.finance import calculate_metrics
 from app.optimizer.model import validate_model_domains
+from app.schemas.finance import PlanBlockDetails
 from app.schemas import (
     OptimizationRequest, PlanResult, ReplanRequest, Scenario, ScheduleResult,
     VerificationReport, VerificationVerdict,
 )
 from app.storage import JobRecord, ResultNotFoundError, ResultRecord, utc_now_iso
+from app.verification.disruption import expenditure_at
 
 from .runtime import Runtime
 
@@ -71,16 +73,29 @@ def build_plan(
         block.existing_households.total() for block in scenario.blocks if block.required_redevelopment
     )
     metrics.households_accounted_for = households.total() if households is not None else None
+    blocks = {block.block_id: block for block in scenario.blocks}
+    details = {}
+    disruption = replan.disruption if replan else None
+    for item in schedule.schedule:
+        block = blocks[item.block_id]
+        config = next(c for c in block.configurations if c.configuration_id == item.configuration_id)
+        details[item.block_id] = PlanBlockDetails(
+            geometry_id=block.geometry_id, existing_households=block.existing_households,
+            rehab_capacity=config.rehab_capacity, crew_requirement=config.crew_requirement,
+            construction_expenditure_inr=expenditure_at(config.total_cost_inr, item.start_period, disruption),
+            provenance_ref=config.provenance_ref,
+        )
     return PlanResult(
         plan_id=verification.plan_id, scenario_id=scenario.scenario_id,
         scenario_hash=scenario_hash, job_id=job.job_id, preset=job.preset,
         created_at=utc_now_iso(), dataset_kind=scenario.dataset_kind,
-        horizon_periods=scenario.horizon_periods, max_parallel_crews=scenario.max_parallel_crews,
+        horizon_periods=scenario.horizon_periods, period_months=scenario.period_months,
+        max_parallel_crews=scenario.max_parallel_crews,
         parent_plan_id=replan.plan_id if replan else None, solver_status=schedule.status,
         solver_runtime_ms=schedule.solver_runtime_ms, objective_value=schedule.objective_value,
         best_objective_bound=schedule.best_objective_bound,
         objective_gap=schedule.solver_metadata.get("objective_gap"),
         verification_status=verification.verdict, schedule=schedule.schedule,
-        period_states=verification.period_states,
+        period_states=verification.period_states, block_details=details,
         metrics=metrics,
     )

@@ -32,8 +32,10 @@ This administrative/planning reference does not make every parcel available for 
 - Endpoint: https://earth-search.aws.element84.com/v1
 - Collection: `sentinel-2-l2a`
 - Product: Sentinel-2 Level-2A surface reflectance
-- Bands planned for RGB: B04 (red), B03 (green), B02 (blue)
-- Scene ID, acquisition datetime, asset hrefs, and processing metadata: to be populated from the selected STAC item
+- RGB bands: B04 (red), B03 (green), B02 (blue)
+- Published scene: `S2C_43QBB_20261112_0_L2A`, acquired 12 November 2026
+- The 282 × 285 RGBA map image covers the study bounding box and 900 metres of surrounding terrain. WGS84 corners, asset URLs, scaling, and attribution are in [the raster sidecar](../data/processed/dharavi/satellite_rgb.metadata.json).
+- The scene classification layer detected 0% cloud and 0% shadow over valid pixels inside the study polygon.
 - Copernicus legal notice: https://cds.climate.copernicus.eu/licences/ec-sentinel
 - Derived PNG attribution: `Contains modified Copernicus Sentinel data [Year]`
 - Scene-level cloud percentage is only a coarse filter; cloud contamination must be checked over the actual study area
@@ -61,11 +63,11 @@ The processing pipeline clips the downloaded polygons to the pilot boundary and 
 
 OpenStreetMap building polygons are a documented fallback if the Open Buildings shard is missing or unsuitable. OSM attribution and ODbL obligations must be followed. The source and completeness limitations must be stated separately. OSM data is not silently mixed into Google Open Buildings output.
 
-Acquisition status: code is committed; no real S2 shard has yet been downloaded into the repository.
+The published layer has 1,785 detections clipped to the pilot boundary. The underlying Open Buildings shard was retrieved on 28 November 2026. The [footprint sidecar](../data/processed/dharavi/buildings_published_min.provenance.json) records the shard ID, the published minimum confidence of 0.65 and the clipping method.
 
 ## Study boundary
 
-The pilot boundary must be selected from an inspectable geographic source and documented with its source, retrieval date, selection rationale, and limitations. It must not be invented or described as representing all of Dharavi.
+The current pilot is the historical Kumbhar Wada cluster union documented below. The WGS84 publication is [boundary.geojson](../data/processed/dharavi/boundary.geojson).
 
 ## Processing conventions
 
@@ -83,7 +85,7 @@ Household counts, eligibility categories, FSI, height limits, construction costs
 
 ## Retrieval log
 
-No external geospatial dataset has yet been downloaded into the repository. Add a dated entry for each actual acquisition, including source URL, acquisition/retrieval date, exact dataset/item ID, licence, processing steps, and known limitations.
+The checked-in Sentinel-2 image, 1,785 Google Open Buildings detections and 20 OpenStreetMap road features are usable without network access at runtime. The [road sidecar](../data/processed/dharavi/roads.provenance.json) records the 28 November 2026 query, OSM identifiers, licensing, and extent.
 
 
 ## Redevelopment block partition
@@ -91,6 +93,8 @@ No external geospatial dataset has yet been downloaded into the repository. Add 
 The initial block generator uses a bounded grid clipped to the approved study-area geometry. The generated polygons are computational units for modelling only, not official land parcels, cadastral boundaries, or statutory redevelopment blocks. The grid selection, geometry hashes, coverage, and area checks are written to a block manifest. Each building-footprint feature is assigned to one block using maximum intersection area with a deterministic block-ID tie-break. Footprint area is unioned inside each block to avoid double-counting overlapping detections.
 
 All blocks default to `land_status=unknown`. No visually vacant-looking or merely included parcel is promoted to `scenario_approved`. That status requires an explicit, separately justified scenario authorization from the project team.
+
+The published set contains 15 computational blocks. The [Dharavi spatial demonstration](../data/synthetic/dharavi_spatial_demo.json) links eight blocks by their stable GeoJSON IDs. The demonstration assumes eligibility for these eight blocks within the model only. Household counts, starter homes, construction configurations, crews, costs and revenue are synthetic. Starter housing has no published location. The published GIS retains its recorded land status.
 
 
 ## Roads and street network

@@ -22,6 +22,8 @@ Check identifiers and their sources:
     12  revenue_receipt_timing                   §4.4 + §5 step 4
     13  event_ordering_within_period             §5
     14  event_consistency                        §5
+    15  scenario_land_eligibility                scenario block contract
+    16  final_rehabilitation_accounting           §4.1 + §4.2
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ from __future__ import annotations
 from app.schemas import (
     HOUSING_CATEGORIES,
     CostIncreaseDisruption,
+    LandStatus,
     ScheduleEvent,
     ScheduleEventType,
     ScheduleResult,
@@ -59,11 +62,13 @@ def run_checks(
         _check_required_blocks_exactly_once(scenario, events),
         _check_no_duplicate_scheduling(scenario, events),
         _check_valid_block_references(scenario, events),
+        _check_scenario_land_eligibility(scenario, events),
         _check_valid_configuration_references(scenario, events),
         _check_duration_matches_configuration(scenario, events),
         _check_completes_within_horizon(scenario, events),
         _check_housing_cascade(scenario, events),
         _check_compatibility_allocation(scenario, events),
+        _check_final_rehabilitation_accounting(scenario, events),
         _check_temporary_accommodation(scenario, events),
         _check_crew_capacity(scenario, events),
         _check_cash_nonnegative(scenario, events),
@@ -317,6 +322,40 @@ def _check_valid_configuration_references(
         expected="every event references a configuration defined on its block",
         actual="; ".join(problems),
         explanation=f"The schedule references unknown configurations: {'; '.join(problems)}.",
+    )
+
+
+def _check_scenario_land_eligibility(scenario: Scenario, events: list[ScheduleEvent]) -> VerificationCheck:
+    statuses = {block.block_id: block.land_status for block in scenario.blocks}
+    blocked = [
+        event for event in _events_of_type(events, ScheduleEventType.CONSTRUCTION_START)
+        if event.block_id in statuses and statuses[event.block_id] != LandStatus.SCENARIO_APPROVED
+    ]
+    identifier = "scenario_land_eligibility"
+    if not blocked:
+        return _pass(identifier, "scenario.blocks.land_status", "Every construction start is eligible under the scenario inputs.")
+    block_ids = sorted({event.block_id or "" for event in blocked})
+    return _fail(
+        identifier, "scenario.blocks.land_status", "Construction starts on land unavailable under the scenario inputs.",
+        block_ids=block_ids, periods=sorted({event.period for event in blocked}), expected="scenario_approved",
+        actual=", ".join(f"{block_id} ({statuses[block_id].value})" for block_id in block_ids),
+    )
+
+
+def _check_final_rehabilitation_accounting(scenario: Scenario, events: list[ScheduleEvent]) -> VerificationCheck:
+    required = {
+        category: sum(getattr(block.existing_households, category) for block in scenario.blocks if block.required_redevelopment)
+        for category in HOUSING_CATEGORIES
+    }
+    period = scenario.horizon_periods
+    allocated = displaced_by_period(events, period + 1)[period]
+    capacity = capacity_by_period(scenario, events, period + 1)[period]
+    identifier = "final_rehabilitation_accounting"
+    if allocated == required and all(capacity[category] >= required[category] for category in HOUSING_CATEGORIES):
+        return _pass(identifier, "4.1 / 4.2", "All required households have compatible capacity at the planning horizon.")
+    return _fail(
+        identifier, "4.1 / 4.2", "Required households are missing from final compatible housing accounting.",
+        periods=[period], expected=str(required), actual=f"Allocated {allocated}. Capacity {capacity}.",
     )
 
 

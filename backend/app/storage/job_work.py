@@ -186,3 +186,9 @@ class JobWork:
         if request is None or request["outcome_json"] is None:
             return None
         return ScheduleResult.model_validate_json(request["outcome_json"])
+
+    def rejected_verification(self, job_id: str) -> VerificationReport | None:
+        request = self._request(job_id)
+        if request is None or request["verification_json"] is None:
+            return None
+        return VerificationReport.model_validate_json(request["verification_json"])

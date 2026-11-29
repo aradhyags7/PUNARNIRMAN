@@ -128,6 +128,52 @@
       "title": "PeriodState",
       "type": "object"
     },
+    "PlanBlockDetails": {
+      "additionalProperties": false,
+      "properties": {
+        "construction_expenditure_inr": {
+          "minimum": 0,
+          "title": "Construction Expenditure Inr",
+          "type": "integer"
+        },
+        "crew_requirement": {
+          "exclusiveMinimum": 0,
+          "title": "Crew Requirement",
+          "type": "integer"
+        },
+        "existing_households": {
+          "$ref": "#/$defs/HousingCounts"
+        },
+        "geometry_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Geometry Id"
+        },
+        "provenance_ref": {
+          "title": "Provenance Ref",
+          "type": "string"
+        },
+        "rehab_capacity": {
+          "$ref": "#/$defs/HousingCounts"
+        }
+      },
+      "required": [
+        "existing_households",
+        "rehab_capacity",
+        "construction_expenditure_inr",
+        "crew_requirement",
+        "provenance_ref"
+      ],
+      "title": "PlanBlockDetails",
+      "type": "object"
+    },
     "PlanMetrics": {
       "additionalProperties": false,
       "description": "Financial/timeline totals; field names match the optimizer's economics\nsummary exactly (``app/optimizer/extraction.py`` +\n``benchmarks/results/results.json``).",
@@ -274,6 +320,13 @@
       "default": null,
       "title": "Best Objective Bound"
     },
+    "block_details": {
+      "additionalProperties": {
+        "$ref": "#/$defs/PlanBlockDetails"
+      },
+      "title": "Block Details",
+      "type": "object"
+    },
     "created_at": {
       "anyOf": [
         {
@@ -376,6 +429,19 @@
       ],
       "default": null,
       "title": "Parent Plan Id"
+    },
+    "period_months": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Period Months"
     },
     "period_states": {
       "items": {

@@ -1,3 +1,4 @@
+import json
 from dataclasses import replace
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from app.workers.queue import Delivery
 from app.workers.worker import Worker
 
 FIXTURE_ID = "TEST_FINANCE_001"
+DHARAVI_ID = "DHARAVI_SPATIAL_DEMO"
 
 
 @pytest.fixture
@@ -99,6 +101,51 @@ def test_idempotency_limits_and_successful_infeasible_solve(settings):
         assert client.get(f"/api/v1/scenarios/{FIXTURE_ID}").json()["initial_capital_inr"] == 60_000_000
 
 
+def test_dharavi_verified_schedule_links_to_published_blocks_and_preserves_commitments(settings):
+    source = Path(__file__).resolve().parents[3] / "data" / "processed" / "dharavi" / "blocks.geojson"
+    mapped_blocks = {feature["properties"]["block_id"] for feature in json.loads(source.read_text(encoding="utf-8"))["features"]}
+
+    with TestClient(create_app(settings)) as client, open_runtime(settings) as runtime:
+        worker = Worker(runtime)
+
+        def solve(path, payload):
+            submitted = client.post(path, json=payload)
+            assert submitted.status_code == 202
+            job_id = submitted.json()["job_id"]
+            assert worker.poll_once()
+            outcome = client.get(f"/api/v1/jobs/{job_id}/result")
+            assert outcome.status_code == 200
+            plan = outcome.json()
+            replay = client.get(f"/api/v1/jobs/{job_id}/verification")
+            assert replay.status_code == 200
+            assert replay.json()["verdict"] == "ACCEPTED"
+            assert replay.json()["period_states"] == plan["period_states"]
+            assert {"scenario_land_eligibility", "final_rehabilitation_accounting"} <= {
+                check["check_id"] for check in replay.json()["checks"] if check["passed"]
+            }
+            assert sum(block["construction_expenditure_inr"] for block in plan["block_details"].values()) == plan["metrics"]["total_cost_inr"]
+            return plan
+
+        original = solve("/api/v1/optimize", {"scenario_id": DHARAVI_ID})
+        assert original["dataset_kind"] == "synthetic"
+        assert original["period_months"] == 6
+        assert {entry["block_id"] for entry in original["schedule"]} == set(original["block_details"])
+        assert all(block_id == block["geometry_id"] in mapped_blocks for block_id, block in original["block_details"].items())
+        assert original["period_states"][-1]["period"] == original["horizon_periods"]
+        plan_id = original["plan_id"]
+        revised = solve(f"/api/v1/plans/{plan_id}/replan", {
+            "plan_id": plan_id,
+            "disruption": {"effective_period": 2, "increase_basis_points": 2_500},
+        })
+        assert revised["parent_plan_id"] == plan_id
+        assert revised["metrics"]["total_cost_inr"] > original["metrics"]["total_cost_inr"]
+        early = [entry for entry in original["schedule"] if entry["start_period"] < 2]
+        assert early and early == [entry for entry in revised["schedule"] if entry["start_period"] < 2]
+        for before, after in zip(original["period_states"][:2], revised["period_states"][:2], strict=True):
+            for key in ("cash_balance_inr", "construction_expenditure_inr", "vacant_housing", "available_crews"):
+                assert before[key] == after[key]
+
+
 def test_public_validation_and_asset_allowlist(settings, tmp_path):
     assets = tmp_path / "assets" / FIXTURE_ID
     assets.mkdir(parents=True)
@@ -115,6 +162,28 @@ def test_public_validation_and_asset_allowlist(settings, tmp_path):
         assert invalid.json()["error"]["code"] == "INVALID_REQUEST"
         assert invalid.status_code == 422
         assert client.post("/api/v1/optimize", content=b" " * 257).status_code == 413
+
+
+def test_worker_exposes_rejection_evidence_without_publishing_a_plan(settings, monkeypatch):
+    from app.workers import worker as worker_module
+
+    solve = worker_module.solve
+
+    def incomplete_candidate(*args, **kwargs):
+        schedule = solve(*args, **kwargs)
+        return schedule.model_copy(update={"schedule": schedule.schedule[:-1]})
+
+    monkeypatch.setattr(worker_module, "solve", incomplete_candidate)
+    with TestClient(create_app(settings)) as client, open_runtime(settings) as runtime:
+        job_id = client.post("/api/v1/optimize", json={"scenario_id": FIXTURE_ID}).json()["job_id"]
+        assert Worker(runtime).poll_once()
+        job = client.get(f"/api/v1/jobs/{job_id}").json()
+        assert job["status"] == "FAILED"
+        assert job["plan_id"] is None
+        report = client.get(f"/api/v1/jobs/{job_id}/verification").json()
+        assert report["verdict"] == "REJECTED"
+        assert any(check["check_id"] == "required_blocks_exactly_once" and not check["passed"] for check in report["checks"])
+        assert client.get(f"/api/v1/plans/{report['plan_id']}").status_code == 404
 
 
 def test_sqs_dispatch_recovers_publication_failure_and_ignores_duplicate(settings):

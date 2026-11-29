@@ -79,6 +79,15 @@ class PlanMetrics(BaseContractModel):
     households_accounted_for: int | None = Field(default=None, ge=0)
 
 
+class PlanBlockDetails(BaseContractModel):
+    geometry_id: str | None = None
+    existing_households: HousingCounts
+    rehab_capacity: HousingCounts
+    construction_expenditure_inr: int = Field(ge=0)
+    crew_requirement: int = Field(gt=0)
+    provenance_ref: str
+
+
 class PlanResult(BaseContractModel):
     schema_version: Literal["1.0"] = "1.0"
     plan_id: str = Field(min_length=1)
@@ -90,6 +99,7 @@ class PlanResult(BaseContractModel):
     created_at: str | None = Field(default=None, min_length=1)
     dataset_kind: DatasetKind | None = None
     horizon_periods: int | None = Field(default=None, gt=0)
+    period_months: int | None = Field(default=None, gt=0)
     max_parallel_crews: int | None = Field(default=None, gt=0)
     scenario_hash: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     solver_runtime_ms: float | None = Field(default=None, ge=0)
@@ -100,6 +110,7 @@ class PlanResult(BaseContractModel):
     schedule: list[ScheduleItem] = Field(default_factory=list)
     metrics: PlanMetrics
     period_states: list[PeriodState] = Field(default_factory=list)
+    block_details: dict[str, PlanBlockDetails] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _validate_plan(self) -> "PlanResult":

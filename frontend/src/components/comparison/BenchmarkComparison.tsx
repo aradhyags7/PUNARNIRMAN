@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api, type BenchmarkRow } from '../../services/api';
 import { ProvenanceBadge } from '../common/ProvenanceBadge';
+import { number, rupees } from '../../workspace/model';
 
 const FINANCIAL_FIXTURE_ID = 'TEST_FINANCE_001';
-const money = new Intl.NumberFormat('en-IN');
 const algorithms: Record<string, string> = {
   cp_sat: 'CP-SAT optimizer',
   B1_smallest_occupied_first: 'Smallest occupied block first',
@@ -35,20 +35,30 @@ export function BenchmarkComparison() {
       {status !== 'ready' ? (
         <p>{status === 'loading' ? 'Loading published benchmark results…' : 'Published benchmark results are unavailable.'}</p>
       ) : (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', textAlign: 'left' }}>
+        <div className="table-scroll">
+          <p>Executed experiments on the same cash-constrained fixture. Crew utilization is measured through completion.</p>
+          <table>
             <thead><tr>
               <th scope="col">Strategy</th><th scope="col">Outcome</th>
-              <th scope="col">Replay</th><th scope="col">Periods</th><th scope="col">Final cash (INR)</th>
+              <th scope="col">Replay</th><th scope="col">Periods</th><th scope="col">Cost</th>
+              <th scope="col">Minimum cash</th><th scope="col">Final cash</th>
+              <th scope="col">Housing fit</th><th scope="col">Crew utilization</th>
+              <th scope="col">Livelihood penalty</th><th scope="col">Runtime (ms)</th>
             </tr></thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={row.algorithm}>
                   <th scope="row">{algorithms[row.algorithm] ?? row.algorithm}</th>
-                  <td>{row.status.replaceAll('_', ' ')}</td>
+                  <td>{row.status.replaceAll('_', ' ')}{row.failure_reason && <small className="benchmark-reason">{row.failure_reason}</small>}</td>
                   <td>{row.verification_status === 'PASSED' ? 'Passed' : row.verification_status.replaceAll('_', ' ')}</td>
                   <td>{row.makespan_periods ?? '—'}</td>
-                  <td>{row.final_cash_balance_inr === null ? '—' : money.format(row.final_cash_balance_inr)}</td>
+                  <td>{rupees(row.total_cost_inr)}</td>
+                  <td>{rupees(row.min_cash_balance_inr)}</td>
+                  <td>{rupees(row.final_cash_balance_inr)}</td>
+                  <td>{row.housing_compatibility_passed == null ? '—' : row.housing_compatibility_passed ? 'Passed' : 'Failed'}</td>
+                  <td>{row.crew_utilization_percent == null ? '—' : number(row.crew_utilization_percent) + '%'}</td>
+                  <td>{number(row.livelihood_penalty)}</td>
+                  <td>{number(row.runtime_ms)}</td>
                 </tr>
               ))}
             </tbody>

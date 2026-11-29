@@ -12,6 +12,7 @@
   "aoi_cloud_assessment": "SCL classes 8, 9, 10",
   "aoi_shadow_fraction": 0.0,
   "source_resolution_m": 10,
+  "context_buffer_m": 900,
   "bands": {
     "red": {
       "asset_href": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/43/Q/BB/2026/11/S2C_43QBB_20261112_0_L2A/B04.tif",
@@ -31,32 +32,33 @@
   },
   "image_path": "satellite_rgb.png",
   "target_crs": "EPSG:4326",
-  "width": 95,
-  "height": 108,
+  "width": 282,
+  "height": 285,
   "coordinates": [
     [
-      72.85376345301309,
-      19.046748621602564
+      72.84511107031332,
+      19.05497565921409
     ],
     [
-      72.86253355282997,
-      19.046748621602564
+      72.87121984734155,
+      19.05497565921409
     ],
     [
-      72.86253355282997,
-      19.03677840286337
+      72.87121984734155,
+      19.02858912923875
     ],
     [
-      72.85376345301309,
-      19.03677840286337
+      72.84511107031332,
+      19.02858912923875
     ]
   ],
   "processing": [
     "AOI polygon reprojected to each source raster CRS",
-    "COG windows clipped to the AOI",
+    "COG windows cropped to the study bounding box with 900 m of surrounding context",
     "STAC raster:bands scale and offset applied when present",
     "RGB display stretch using percentiles (2.0, 98.0)",
-    "Reprojected to target CRS and bounded to max_dimension"
+    "Reprojected to target CRS and bounded to max_dimension",
+    "Missing raster pixels are transparent"
   ],
   "limitations": [
     "10 m optical imagery provides neighbourhood context, not household identification",

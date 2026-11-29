@@ -24,6 +24,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from app.optimizer import Scenario, ScheduleResult, SolverStatus, run_baseline, solve
 from app.optimizer.extraction import summarize_schedule_economics
+from app.schemas import VerificationReport
 from app.verification import verify_schedule as verify_candidate
 from backend.tests.optimizer.fixtures import (
     fixture_a_housing_cascade,
@@ -70,12 +71,26 @@ def record_row(
     status = res.status.value
     verification_status = "NOT_APPLICABLE"
     failure_reason = None
+    crew_utilization_percent = None
+    housing_compatibility_passed = None
     econ: dict[str, int] = {}
     if res.status in (SolverStatus.OPTIMAL, SolverStatus.FEASIBLE):
         if verify_schedule is None:
             verification_status = "PENDING_INDEPENDENT_VERIFIER"
         else:
-            verification_status = "PASSED" if verify_schedule(scenario, res).verified else "FAILED"
+            report = verify_schedule(scenario, res)
+            verification_status = "PASSED" if report.verified else "FAILED"
+            if isinstance(report, VerificationReport) and report.verified:
+                housing_check = next(
+                    (check for check in report.checks if check.check_id == "housing_compatibility_allocation"), None,
+                )
+                if housing_check is not None:
+                    housing_compatibility_passed = housing_check.passed
+                makespan = max((item.completion_period for item in res.schedule), default=0)
+                if makespan:
+                    crew_limit = scenario.max_parallel_crews
+                    crew_periods = sum(crew_limit - state.available_crews for state in report.period_states[:makespan])
+                    crew_utilization_percent = round(100 * crew_periods / (crew_limit * makespan), 2)
         if verification_status == "FAILED":
             failure_reason = "Independent replay rejected the candidate schedule"
         else:
@@ -104,6 +119,8 @@ def record_row(
         "final_cash_balance_inr": econ.get("final_cash_balance_inr"),
         "min_cash_balance_inr": econ.get("min_cash_balance_inr"),
         "livelihood_penalty": econ.get("total_livelihood_penalty"),
+        "housing_compatibility_passed": housing_compatibility_passed,
+        "crew_utilization_percent": crew_utilization_percent,
         "objective_value": res.objective_value,
         "best_objective_bound": res.best_objective_bound,
         "failure_reason": failure_reason,

@@ -1,637 +1,330 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import MapWorkspace from './components/MapWorkspace';
-import { PhasingWorkspace } from './components/phasing/PhasingWorkspace';
-import { FinanceWorkspace } from './components/finance/FinanceWorkspace';
-import { SocialWorkspace } from './components/social/SocialWorkspace';
-import { ComparisonWorkspace } from './components/comparison/ComparisonWorkspace';
-import { SpatialWorkspace } from './components/spatial/SpatialWorkspace';
-import { EmptyState } from './components/common/EmptyState';
-import { ErrorBanner } from './components/common/ErrorBanner';
-import { LoadingState } from './components/common/LoadingState';
-import { ProvenanceBadge } from './components/common/ProvenanceBadge';
-import {
-  VerificationGate,
-  type VerificationStatus,
-} from './components/common/VerificationGate';
-import { AppShell } from './components/layout/AppShell';
-import type { WorkspaceId } from './components/layout/WorkspaceNav';
-import { useTheme } from './hooks/useTheme';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { api, type Preset, type ScenarioSummary } from './services/api';
-import { planningService } from './services/planningService';
-import { compareReplan, type PlanComparison } from './domain/comparison';
-import type {
-  OptimizationJob,
-  PlanResult,
-  VerificationReport,
-} from './domain/planning';
+import { Comparison, Feasibility, PlanOverview } from './workspace/Results';
+import { defaultLayers, layerLabels, loadStudy, StudyMap, type Basemap, type Layer, type StudyData } from './workspace/StudyMap';
+import { Timeline } from './workspace/Timeline';
+import {
+  DHARAVI_SCENARIO, number, phaseAt, readVerifiedPlan, rupees, totalHousing,
+  type Diagnostics, type Housing, type Phase, type Plan, type Report, type ScenarioData, type Selection, type VerifiedPlan,
+} from './workspace/model';
+
+const housingFields = ['standard', 'accessible', 'livelihood'] as const;
+type View = 'workspace' | 'compare' | 'report';
+type Config = { capital: number; crews: number; horizon: number; starter: Housing };
+type Replan = { original: VerifiedPlan; effective: number };
+
+function initialConfig(scenario: ScenarioData): Config {
+  return { capital: scenario.initial_capital_inr, crews: scenario.max_parallel_crews,
+    horizon: scenario.horizon_periods, starter: scenario.starter_housing };
+}
+
+const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
 export default function App() {
-  const { theme, toggleTheme } = useTheme();
-  const [workspace, setWorkspace] = useState<WorkspaceId>('overview');
-
-  const [health, setHealth] = useState<{ schema_version?: string } | null>(null);
+  const [view, setView] = useState<View>('workspace');
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>([]);
-  const [scenario, setScenario] = useState('');
-  const [configuredScenario, setConfiguredScenario] = useState('');
-  const [periodMonths, setPeriodMonths] = useState(6);
+  const [scenarioId, setScenarioId] = useState('');
+  const [scenario, setScenario] = useState<ScenarioData | null>(null);
+  const [config, setConfig] = useState<Config | null>(null);
   const [preset, setPreset] = useState<Preset>('balanced');
-  const [capital, setCapital] = useState(100000000);
-  const [crews, setCrews] = useState(2);
-  const [standard, setStandard] = useState(100);
-  const [accessible, setAccessible] = useState(10);
-  const [livelihood, setLivelihood] = useState(20);
-  const [horizon, setHorizon] = useState(8);
-  const [job, setJob] = useState<OptimizationJob | null>(null);
-  const [state, setState] = useState('READY');
-  const [error, setError] = useState('');
-  const [apiUp, setApiUp] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [plan, setPlan] = useState<PlanResult | null>(null);
-  const [comparison, setComparison] = useState<PlanComparison | null>(null);
-  const [verification, setVerification] = useState<VerificationReport | null>(
-    null
-  );
+  const [study, setStudy] = useState<StudyData | null>(null);
+  const [basemap, setBasemap] = useState<Basemap>('satellite');
+  const [layers, setLayers] = useState(defaultLayers);
+  const [leftOpen, setLeftOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(true);
+  const [tool, setTool] = useState<'scenario' | 'layers'>('scenario');
+  const [selected, setSelected] = useState<Selection | null>(null);
+  const [status, setStatus] = useState('Connecting to planning service');
+  const [busy, setBusy] = useState(false);
+  const [issue, setIssue] = useState('');
+  const [diagnostics, setDiagnostics] = useState<Diagnostics | null>(null);
+  const [rejected, setRejected] = useState<Report | null>(null);
+  const [original, setOriginal] = useState<VerifiedPlan | null>(null);
+  const [revised, setRevised] = useState<VerifiedPlan | null>(null);
+  const [showRevised, setShowRevised] = useState(false);
   const [shockPeriod, setShockPeriod] = useState(2);
-  const timer = useRef<number | null>(null);
-  const generationRef = useRef(0);
+  const [appliedShockPeriod, setAppliedShockPeriod] = useState(2);
+  const [period, setPeriod] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const request = useRef<AbortController>();
+  const displayed = showRevised && revised ? revised : original;
+  const plan = displayed?.plan ?? null;
+  const last = (plan?.period_states.length ?? 1) - 1;
+  const monthSize = plan?.period_months ?? scenario?.period_months ?? 6;
+  const blocks = study?.blocks.status === 'loaded' ? study.blocks.data.features : undefined;
 
   useEffect(() => {
-    let live = true;
-    Promise.allSettled([api.health(), api.scenarios()]).then(([h, s]) => {
-      if (!live) return;
-      if (h.status === 'fulfilled') {
-        setHealth(h.value);
-        setApiUp(true);
+    const controller = new AbortController();
+    void loadStudy(controller.signal).then((data) => { if (!controller.signal.aborted) setStudy(data); });
+    api.scenarios().then((entries) => {
+      if (controller.signal.aborted) return;
+      setScenarios(entries);
+      setScenarioId(entries.find((entry) => entry.scenario_id === DHARAVI_SCENARIO)?.scenario_id ?? entries[0]?.scenario_id ?? '');
+      setStatus(entries.length ? 'Loading scenario' : 'No published scenarios');
+    }).catch(() => {
+      if (!controller.signal.aborted) {
+        setStatus('API unavailable');
+        setIssue('Start the local API and optimization worker to load planning scenarios.');
       }
-      if (s.status === 'fulfilled') {
-        setScenarios(s.value);
-        if (s.value.length) setScenario(s.value[0].scenario_id);
-      }
-      setLoading(false);
     });
-    return () => {
-      live = false;
-      generationRef.current += 1;
-      if (timer.current !== null) {
-        clearTimeout(timer.current);
-        timer.current = null;
-      }
-    };
+    return () => { controller.abort(); request.current?.abort(); };
   }, []);
 
   useEffect(() => {
-    if (!scenario) return;
+    if (!scenarioId) return;
     let live = true;
-    api.scenario(scenario).then((defaults) => {
+    api.scenario(scenarioId).then((data) => {
       if (!live) return;
-      if (defaults.scenario_id !== scenario) throw new Error('The backend returned another scenario.');
-      setCapital(defaults.initial_capital_inr);
-      setCrews(defaults.max_parallel_crews);
-      setStandard(defaults.starter_housing.standard);
-      setAccessible(defaults.starter_housing.accessible);
-      setLivelihood(defaults.starter_housing.livelihood);
-      setHorizon(defaults.horizon_periods);
-      setPeriodMonths(defaults.period_months);
-      setShockPeriod(Math.min(2, defaults.horizon_periods - 1));
-      setConfiguredScenario(scenario);
-    }).catch((reason: unknown) => {
-      if (live) setError(reason instanceof Error ? reason.message : 'Could not load scenario defaults.');
+      if (data.scenario_id !== scenarioId) throw new Error('The API returned a different scenario.');
+      setScenario(data);
+      setConfig(initialConfig(data));
+      setShockPeriod(Math.min(2, data.horizon_periods - 1));
+      setStatus('Ready to optimize');
+    }).catch((error: unknown) => {
+      if (live) { setStatus('Scenario unavailable'); setIssue(String(error)); }
     });
     return () => { live = false; };
-  }, [scenario]);
+  }, [scenarioId]);
 
-  function selectScenario(scenarioId: string) {
-    setScenario(scenarioId);
-    setConfiguredScenario('');
-    setJob(null);
-    setPlan(null);
-    setVerification(null);
-    setComparison(null);
-    setError('');
-    setState('READY');
+  useEffect(() => {
+    if (!playing || !plan) return;
+    if (period >= last) { setPlaying(false); return; }
+    const timer = window.setTimeout(() => setPeriod(period + 1), 1120 / speed);
+    return () => window.clearTimeout(timer);
+  }, [playing, period, last, plan, speed]);
+
+  const orderedIds = useMemo(() => (blocks ?? []).flatMap((block) =>
+    typeof block.properties?.block_id === 'string' ? [block.properties.block_id] : []).sort(), [blocks]);
+  const modelled = useMemo(() => new Set(scenario?.blocks.flatMap((block) =>
+    block.land_status === 'scenario_approved' && block.geometry_id ? [block.geometry_id] : []) ?? []), [scenario]);
+  const phases = useMemo(() => {
+    const result = new Map<string, Phase>();
+    if (!plan) return result;
+    for (const item of plan.schedule) {
+      const geometryId = plan.block_details?.[item.block_id]?.geometry_id ??
+        scenario?.blocks.find((block) => block.block_id === item.block_id)?.geometry_id;
+      if (geometryId) result.set(geometryId, phaseAt(item, period));
+    }
+    return result;
+  }, [plan, period, scenario]);
+
+  function selectScenario(next: string) {
+    request.current?.abort();
+    setScenarioId(next); setScenario(null); setConfig(null); setSelected(null);
+    setOriginal(null); setRevised(null); setShowRevised(false);
+    setPlaying(false); setPeriod(0); setIssue(''); setRejected(null); setDiagnostics(null);
+    setStatus('Loading scenario');
   }
 
-  const poll = useCallback(
-    async (id: string, scenarioId: string, token: number, original?: PlanResult) => {
-      if (token !== generationRef.current) return;
-      try {
-        const next = await planningService.getJob(id, scenarioId);
-        if (token !== generationRef.current) return;
-        setJob(next);
-        if (next.status === 'QUEUED' || next.status === 'RUNNING') {
-          setState(next.status);
-          timer.current = window.setTimeout(
-            () => void poll(id, scenarioId, token, original),
-            2500
-          );
+  function selectFeature(selection: Selection | null) {
+    setSelected(selection);
+    if (selection) setRightOpen(true);
+  }
+
+  function navigate(next: View) { setPlaying(false); setView(next); }
+  function changePeriod(next: number) { setPlaying(false); setPeriod(next); }
+
+  async function solvePlan(replan?: Replan) {
+    if (!scenario || !config || busy) return;
+    const controller = new AbortController();
+    request.current?.abort();
+    request.current = controller;
+    const { signal } = controller;
+    setIssue(''); setDiagnostics(null); setRejected(null);
+    setBusy(true); setPlaying(false); setStatus('Submitting');
+    if (!replan) {
+      setOriginal(null); setRevised(null); setShowRevised(false); setPeriod(0);
+    }
+    try {
+      const submitted = replan ? await api.replan(replan.original.plan.plan_id, {
+        schema_version: '1.0', plan_id: replan.original.plan.plan_id, preset: replan.original.plan.preset,
+        disruption: { type: 'construction_cost_increase', effective_period: replan.effective, increase_basis_points: 2500 },
+      }, signal) : await api.optimize({ scenario_id: scenario.scenario_id, preset,
+        overrides: { initial_capital_inr: config.capital, max_parallel_crews: config.crews,
+          starter_housing: config.starter, horizon_periods: config.horizon } }, signal);
+      const deadline = Date.now() + 150_000;
+      while (Date.now() < deadline && !controller.signal.aborted) {
+        const job = await api.job(submitted.job_id, signal);
+        if (controller.signal.aborted) return;
+        if (job.status === 'QUEUED' || job.status === 'RUNNING') {
+          setStatus(job.status === 'QUEUED' ? 'Queued' : 'Running optimizer and verification');
+          await wait(750);
+          continue;
+        }
+        if (job.status === 'FAILED') {
+          if (job.error?.includes('verifier rejected')) {
+            const report = await api.jobVerification(job.job_id, signal) as Report;
+            if (controller.signal.aborted) return;
+            setRejected(report); setStatus('Verification failed'); setIssue(job.error);
+            setView('report');
+            return;
+          }
+          throw new Error(job.error ?? 'The optimization job failed.');
+        }
+        if (job.solver_status === 'INFEASIBLE' || job.solver_status === 'UNKNOWN') {
+          const outcome = await api.jobResult(job.job_id, signal) as { diagnostics?: Diagnostics | null };
+          if (controller.signal.aborted) return;
+          setDiagnostics(outcome.diagnostics ?? null);
+          setStatus(job.solver_status === 'INFEASIBLE' ? 'Infeasible' : 'Unknown');
+          setIssue(job.solver_status === 'INFEASIBLE'
+            ? 'The solver proved that the configured constraints cannot all be satisfied.'
+            : 'The solver did not find a feasible plan within its search budget.');
           return;
         }
-        if (next.status === 'FAILED') {
-          setState('FAILED');
-          setError(next.error || 'The job failed. No plan was produced.');
-          return;
+        if (!job.plan_id) throw new Error('The completed job did not publish a plan.');
+        const [rawPlan, rawReport] = await Promise.all([api.plan(job.plan_id, signal), api.verification(job.plan_id, signal)]);
+        if (controller.signal.aborted) return;
+        const verified = readVerifiedPlan(rawPlan, rawReport, job.plan_id, scenario.scenario_id);
+        if (replan) {
+          if (verified.plan.parent_plan_id !== replan.original.plan.plan_id) throw new Error('The replan does not match its original plan.');
+          setRevised(verified); setShowRevised(true); setAppliedShockPeriod(replan.effective); setView('compare');
+        } else {
+          setOriginal(verified);
+          setShockPeriod(Math.min(2, verified.plan.period_states.length - 2));
         }
-        if (next.status === 'SUCCEEDED') {
-          if (next.solverOutcome === 'INFEASIBLE') {
-            setState('INFEASIBLE');
-            setError('The solver proved the configured scenario infeasible.');
-            return;
-          }
-          if (
-            next.solverOutcome === 'UNKNOWN' ||
-            next.solverOutcome === 'MODEL_INVALID'
-          ) {
-            setState(next.solverOutcome);
-            setError(
-              `Solver status is ${next.solverOutcome}. This is not an infeasibility verdict.`
-            );
-            return;
-          }
-          if (!next.planId) {
-            setState('FAILED');
-            setError('The completed job did not return a plan identifier.');
-            return;
-          }
-          const [candidate, report] = await Promise.all([
-            planningService.getPlan(next.planId),
-            planningService.getVerification(next.planId),
-          ]);
-          if (token !== generationRef.current) return;
-          if (candidate.scenarioId !== scenarioId) {
-            throw new Error('The returned plan belongs to another scenario.');
-          }
-          setVerification(report);
-          if (report.status !== 'verified') {
-            setPlan(null);
-            setState('FAILED');
-            setError('The returned plan could not be verified for this scenario.');
-            return;
-          }
-          setPlan(candidate);
-          setComparison(original ? compareReplan(original, candidate) : null);
-          setState('VERIFIED');
-          return;
-        }
-        setState('FAILED');
-        setError(`Unexpected job status: ${String(next.status)}`);
-      } catch (e) {
-        if (token !== generationRef.current) return;
-        setState('FAILED');
-        setError(
-          e instanceof Error ? e.message : 'Unable to retrieve job status.'
-        );
+        setStatus(verified.plan.solver_status === 'OPTIMAL' ? 'Optimal · independently verified' : 'Feasible · independently verified');
+        setPeriod(0);
+        return;
       }
-    },
-    []
-  );
-
-  async function run() {
-    if (configuredScenario !== scenario) return;
-    if (timer.current !== null) {
-      clearTimeout(timer.current);
-      timer.current = null;
-    }
-    const token = ++generationRef.current;
-    setError('');
-    setPlan(null);
-    setComparison(null);
-    setVerification(null);
-    setState('SUBMITTING');
-    try {
-      const created = await planningService.startOptimization(scenario, {
-        scenario_id: scenario,
-        preset,
-        overrides: {
-          initial_capital_inr: capital,
-          max_parallel_crews: crews,
-          starter_housing: { standard, accessible, livelihood },
-          horizon_periods: horizon,
-        },
-      });
-      if (token !== generationRef.current) return;
-      setJob(created);
-      void poll(created.jobId, created.scenarioId, token);
-    } catch (e) {
-      if (token !== generationRef.current) return;
-      setState('FAILED');
-      setError(
-        e instanceof Error ? e.message : 'Optimization request failed.'
-      );
+      if (!controller.signal.aborted) {
+        setStatus('Polling timed out'); setIssue(`The job is still being handled by the service. Job ${submitted.job_id}.`);
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setStatus('Operational error'); setIssue(error instanceof Error ? error.message : 'The planning service could not complete the request.');
+      }
+    } finally {
+      if (request.current === controller && !controller.signal.aborted) setBusy(false);
     }
   }
 
-  async function stress() {
-    if (!job?.planId || !plan || plan.parentPlanId || verification?.status !== 'verified') return;
-    const original = plan;
-    if (timer.current !== null) {
-      clearTimeout(timer.current);
-      timer.current = null;
-    }
-    const token = ++generationRef.current;
-    setError('');
-    setPlan(null);
-    setComparison(null);
-    setVerification(null);
-    setState('SUBMITTING');
-    try {
-      const created = await planningService.startReplan(
-        job.planId,
-        job.scenarioId,
-        {
-          schema_version: '1.0',
-          plan_id: job.planId,
-          disruption: {
-            type: 'construction_cost_increase',
-            effective_period: shockPeriod,
-            increase_basis_points: 2500,
-          },
-          preset,
-        }
-      );
-      if (token !== generationRef.current) return;
-      setJob(created);
-      void poll(created.jobId, created.scenarioId, token, original);
-    } catch (e) {
-      if (token !== generationRef.current) return;
-      setState('FAILED');
-      setError(
-        e instanceof Error ? e.message : 'Replanning request failed.'
-      );
-    }
-  }
-
-  const busy =
-    state === 'SUBMITTING' || state === 'QUEUED' || state === 'RUNNING';
-
-  const verificationStatus: VerificationStatus =
-    verification?.status ?? 'unavailable';
-  const selectedDatasetKind = scenarios.find((item) => item.scenario_id === scenario)?.dataset_kind;
+  function onSubmit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void solvePlan(); }
 
   return (
-    <AppShell
-      activeWorkspace={workspace}
-      onSelectWorkspace={setWorkspace}
-      apiUp={apiUp}
-      schemaVersion={health?.schema_version}
-      theme={theme}
-      onToggleTheme={toggleTheme}
-    >
-      {workspace === 'overview' && (
-        <>
-          <div className="workspace-header">
-            <div>
-              <h1>Rebuild cities. Preserve communities.</h1>
+    <div className="application">
+      <header className="masthead">
+        <div className="identity"><span className="brand-mark" aria-hidden="true"><i/><i/><i/><i/></span><strong>PUNARNIRMAN</strong><span className="identity-divider" /><span>Dharavi, Mumbai</span></div>
+        <nav aria-label="Planning workspace">
+          <button aria-current={view === 'workspace' ? 'page' : undefined} onClick={() => navigate('workspace')}>Workspace</button>
+          <button aria-current={view === 'compare' ? 'page' : undefined} onClick={() => navigate('compare')}>Compare</button>
+          <button aria-current={view === 'report' ? 'page' : undefined} onClick={() => navigate('report')}>Report</button>
+        </nav>
+        <div className="header-status" role="status"><i className={busy ? 'working' : plan ? 'positive' : ''} />{status}</div>
+      </header>
+      <main className="app-body">
+        <div hidden={view !== 'workspace'} className="workspace">
+          <div className="study-strip">
+            <div><h1>Kumbhar Wada study</h1><p>Redevelopment planning workspace</p></div>
+            <div className="study-tools">
+              <button className="secondary" aria-pressed={leftOpen} onClick={() => setLeftOpen(!leftOpen)}>Controls</button>
+              <button className="secondary" aria-pressed={rightOpen} onClick={() => setRightOpen(!rightOpen)}>Inspector</button>
             </div>
           </div>
-
-          <div className="overview-grid">
-            <aside className="stack">
-              <section className="panel">
-                <div className="section-title">
-                  <span className="section-index">01</span>
-                  <div>
-                    <h2>Scenario setup</h2>
-                    <p>Configure planning assumptions</p>
+          <div className={`workbench${leftOpen ? ' has-left' : ''}${rightOpen ? ' has-right' : ''}`}>
+            {leftOpen && <aside className="rail left-rail" aria-label="Study controls">
+              <div className="rail-tabs">
+                <button aria-pressed={tool === 'scenario'} onClick={() => setTool('scenario')}>Scenario</button>
+                <button aria-pressed={tool === 'layers'} onClick={() => setTool('layers')}>Map layers</button>
+              </div>
+              <div className="rail-content">
+              {tool === 'scenario' ? <>
+                <section className="rail-section">
+                  <label className="field">Study scenario
+                    <select value={scenarioId} disabled={busy || !scenarios.length} onChange={(event) => selectScenario(event.target.value)}>
+                      {!scenarios.length && <option value="">Scenarios unavailable</option>}
+                      {scenarios.map((entry) => <option key={entry.scenario_id} value={entry.scenario_id}>{entry.name}</option>)}
+                    </select>
+                  </label>
+                  {scenario?.dataset_kind === 'synthetic' && <p className="subtle scenario-note">Synthetic planning inputs{scenarioId === DHARAVI_SCENARIO ? ' · published Dharavi geography' : ' · no Dharavi map linkage'}</p>}
+                  {scenarioId === DHARAVI_SCENARIO && <p className="subtle">Eligibility is hypothetical. Starter housing has no published location.</p>}
+                </section>
+                {scenario && config && <form id="planning-config" onSubmit={onSubmit} className="rail-section options">
+                  <h2>Planning parameters</h2>
+                  <label className="field">Initial capital <span>{rupees(config.capital)}</span>
+                    <input type="number" min="0" max="1000000000000000" step="1" value={config.capital} required disabled={busy}
+                      onChange={(event) => setConfig({ ...config, capital: Number(event.target.value) })} />
+                  </label>
+                  <div className="two-fields">
+                    <label className="field">Crews<input type="number" min="1" step="1" value={config.crews} disabled={busy}
+                      onChange={(event) => setConfig({ ...config, crews: Number(event.target.value) })} /></label>
+                    <label className="field">Horizon<input type="number" min="1" max="32" step="1" value={config.horizon} disabled={busy}
+                      onChange={(event) => setConfig({ ...config, horizon: Number(event.target.value) })} /></label>
                   </div>
+                  <p className="subtle">Horizon in {scenario.period_months}-month periods</p>
+                  <fieldset className="housing-options"><legend>Starter homes</legend>
+                    {housingFields.map((key) => <label className="field capitalized" key={key}>{key}
+                      <input type="number" min="0" step="1" value={config.starter[key]} disabled={busy}
+                        onChange={(event) => setConfig({ ...config, starter: { ...config.starter, [key]: Number(event.target.value) } })} />
+                    </label>)}
+                  </fieldset>
+                  <label className="field">Optimization strategy
+                    <select value={preset} disabled={busy} onChange={(event) => setPreset(event.target.value as Preset)}>
+                      <option value="balanced">Balanced</option><option value="cost">Lowest cost</option><option value="time">Fastest completion</option>
+                    </select>
+                  </label>
+                  <details className="source-details"><summary>Construction assumptions</summary>
+                    <p>{scenario.blocks.filter((block) => block.required_redevelopment).length} required blocks. Construction is paid at start. Sales are received {scenario.finance_policy.sale_revenue_lag_periods} period(s) after completion.</p>
+                    {scenario.provenance.map((entry) => <p key={entry.id}><strong>{entry.source_name}</strong><br />{entry.method}</p>)}
+                  </details>
+                </form>}
+                {original && <section className="rail-section stress-controls">
+                  <h2>Cost stress test</h2>
+                  <label className="field">Effective period<input type="number" min="0"
+                    max={original.plan.period_states.length - 2} step="1" value={shockPeriod} disabled={busy}
+                    onChange={(event) => setShockPeriod(Math.max(0, Math.min(original.plan.period_states.length - 2, Number(event.target.value))))} />
+                  </label>
+                </section>}
+              </> : <section className="rail-section layer-controls">
+                <h2>Basemap</h2>
+                <div className="segmented">
+                  <button aria-pressed={basemap === 'satellite'} disabled={study?.satellite.status !== 'loaded'} onClick={() => setBasemap('satellite')}>Satellite</button>
+                  <button aria-pressed={basemap === 'street'} onClick={() => setBasemap('street')}>Street</button>
                 </div>
-
-                {loading ? (
-                  <LoadingState message="Loading available scenarios…" />
-                ) : scenarios.length ? (
-                  <>
-                    <label className="field-label">
-                      Study scenario
-                      <select
-                        value={scenario}
-                        disabled={busy}
-                        onChange={(e) => selectScenario(e.target.value)}
-                      >
-                        {scenarios.map((s) => (
-                          <option key={s.scenario_id} value={s.scenario_id}>
-                            {s.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label className="field-label">
-                      Optimization objective
-                      <select
-                        value={preset}
-                        onChange={(e) => setPreset(e.target.value as Preset)}
-                      >
-                        <option value="balanced">Balanced redevelopment</option>
-                        <option value="cost">Cost-conscious</option>
-                        <option value="time">Time-conscious</option>
-                      </select>
-                    </label>
-
-                    <label className="field-label">
-                      Initial capital{' '}
-                      <strong>{(capital / 10000000).toFixed(1)} Cr</strong>
-                      <input
-                        type="number"
-                        min="0"
-                        max="1000000000000000"
-                        step="1"
-                        value={capital}
-                        onChange={(e) => setCapital(Number(e.target.value))}
-                      />
-                    </label>
-
-                    <label className="field-label">
-                      Parallel construction crews <strong>{crews}</strong>
-                      <input
-                        type="range"
-                        min="1"
-                        max="8"
-                        value={crews}
-                        onChange={(e) => setCrews(Number(e.target.value))}
-                      />
-                    </label>
-
-                    <div className="subhead">
-                      STARTER REHABILITATION HOUSING
-                    </div>
-                    <div className="numbers-grid">
-                      <label className="field-label">
-                        Standard
-                        <input
-                          type="number"
-                          min="0"
-                          step="1"
-                          value={standard}
-                          onChange={(e) =>
-                            setStandard(
-                              Math.max(0, Math.floor(Number(e.target.value) || 0))
-                            )
-                          }
-                        />
-                      </label>
-                      <label className="field-label">
-                        Accessible
-                        <input
-                          type="number"
-                          min="0"
-                          step="1"
-                          value={accessible}
-                          onChange={(e) =>
-                            setAccessible(
-                              Math.max(0, Math.floor(Number(e.target.value) || 0))
-                            )
-                          }
-                        />
-                      </label>
-                      <label className="field-label">
-                        Livelihood
-                        <input
-                          type="number"
-                          min="0"
-                          step="1"
-                          value={livelihood}
-                          onChange={(e) =>
-                            setLivelihood(
-                              Math.max(0, Math.floor(Number(e.target.value) || 0))
-                            )
-                          }
-                        />
-                      </label>
-                    </div>
-
-                    <label className="field-label">
-                      Planning horizon{' '}
-                      <strong>
-                        {horizon} periods / {horizon * periodMonths} months
-                      </strong>
-                      <input
-                        type="range"
-                        min="1"
-                        max="32"
-                        value={horizon}
-                        onChange={(e) => setHorizon(Number(e.target.value))}
-                      />
-                    </label>
-
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      disabled={!apiUp || busy || !scenario || configuredScenario !== scenario}
-                      onClick={() => void run()}
-                    >
-                      {busy
-                        ? 'Processing job…'
-                        : 'Generate redevelopment plan'}
-                    </button>
-                    <small className="hint">
-                      Every run submits a validated scenario to the backend. No
-                      browser-generated schedule is used.
-                    </small>
-                  </>
-                ) : (
-                  <EmptyState
-                    title="No scenarios published"
-                    description="The backend scenario API and geospatial dataset are not available yet. This workspace will populate when those workstreams publish their outputs."
-                    badge={<ProvenanceBadge kind="unavailable" />}
-                  />
-                )}
-              </section>
-
-              <section className="panel">
-                <div className="section-title">
-                  <span className="section-index">02</span>
-                  <div>
-                    <h2>Data integrity</h2>
-                    <p>Evidence and assumptions</p>
-                  </div>
-                </div>
-                <div className="provenance-row">
-                  <span>Geospatial layers</span>
-                  <button className="btn-secondary" type="button" onClick={() => setWorkspace('spatial')}>
-                    Inspect map sources
-                  </button>
-                </div>
-                <div className="provenance-row">
-                  <span>Household assumptions</span>
-                  <ProvenanceBadge
-                    kind={selectedDatasetKind === 'synthetic' ? 'synthetic' : 'estimated'}
-                    label={selectedDatasetKind === 'synthetic' ? 'Synthetic scenario' : 'Scenario-configured'}
-                  />
-                </div>
-                <div className="provenance-row">
-                  <span>Financial inputs</span>
-                  <ProvenanceBadge kind="user-provided" label="User-configured" />
-                </div>
-              </section>
-            </aside>
-
-            <section className="stack">
-              <MapWorkspace theme={theme} />
-
-              <section className="panel">
-                <div className="section-title">
-                  <span className="section-index">03</span>
-                  <div>
-                    <h2>Optimization execution</h2>
-                    <p>Asynchronous solver workflow</p>
-                  </div>
-                  <span className="status-pill">{state}</span>
-                </div>
-
-                {job ? (
-                  <div className="job-grid">
-                    <div>
-                      <small>JOB IDENTIFIER</small>
-                      <code>{job.jobId}</code>
-                    </div>
-                    <div>
-                      <small>JOB STATE</small>
-                      <strong>{job.status}</strong>
-                    </div>
-                    <div>
-                      <small>SOLVER STATE</small>
-                      <strong>{job.solverOutcome ?? 'PENDING'}</strong>
-                    </div>
-                  </div>
-                ) : (
-                  <EmptyState
-                    title="No active optimization job"
-                    description="Configure a scenario and run the optimizer to inspect a real job."
-                  />
-                )}
-
-                {error && <ErrorBanner message={error} />}
-
-                {plan ? (
-                  <div className="state-box">
-                    <strong>Plan passed independent verification</strong>
-                    <p>
-                      Review construction periods, financial results, and household figures
-                      in the plan workspaces.
-                    </p>
-                    {!plan.parentPlanId && <><label className="field-label">
-                      Effective period
-                      <input
-                        type="number"
-                        min="0"
-                        max={Math.max(0, (plan.phasing.horizonPeriods.value ?? horizon) - 1)}
-                        value={shockPeriod}
-                        onChange={(e) =>
-                          setShockPeriod(
-                            Math.max(0, Math.floor(Number(e.target.value) || 0))
-                          )
-                        }
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={() => void stress()}
-                    >
-                      Replan with +25% construction cost
-                    </button></>}
-                    {comparison && (
-                      <button type="button" className="btn-secondary" onClick={() => setWorkspace('compare')}>
-                        Compare with original plan
-                      </button>
-                    )}
-                  </div>
-                ) : null}
-              </section>
-            </section>
-
-            <aside className="stack">
-              <section className="panel">
-                <div className="section-title">
-                  <span className="section-index">04</span>
-                  <div>
-                    <h2>Plan intelligence</h2>
-                    <p>Verified outputs only</p>
-                  </div>
-                </div>
-                <VerificationGate
-                  status={verificationStatus}
-                  title={
-                    verification
-                      ? 'Independent verification'
-                      : 'Awaiting verified plan'
-                  }
-                  message="The plan uses the optimizer schedule and independently replayed financial and housing results."
-                />
-              </section>
-
-              <section className="panel">
-                <div className="section-title">
-                  <span className="section-index">05</span>
-                  <div>
-                    <h2>Map state legend</h2>
-                    <p>Block status visual language</p>
-                  </div>
-                </div>
-                {[
-                  ['#89958c', 'Existing occupied block'],
-                  ['#8eb2f4', 'Planned construction'],
-                  ['#d9ad68', 'Active construction'],
-                  ['#83b99b', 'Completed rehabilitation'],
-                  ['#d98179', 'Restricted / unavailable'],
-                ].map(([color, label]) => (
-                  <div className="legend-row" key={label}>
-                    <i style={{ background: color }} aria-hidden="true" />
-                    <span>{label}</span>
-                  </div>
-                ))}
-                <small className="hint">
-                  The legend defines the visual language. No block receives a
-                  construction state until verified schedule events are
-                  available.
-                </small>
-              </section>
-
-              <section className="panel caution-panel">
-                <strong>Decision-support, not authorization</strong>
-                <p>
-                  Outputs depend on supplied data and assumptions. They are not
-                  statutory approvals, structural certifications, or resident
-                  consent.
-                </p>
-              </section>
-            </aside>
+                {study?.satellite.status === 'loaded' ? <p className="subtle">Sentinel-2 at 10 m resolution. Footprint detail comes from the vector layer.</p> : <p className="subtle">Satellite imagery unavailable. Published street and footprint layers are used.</p>}
+                <h2>Overlays</h2>
+                {(Object.keys(layerLabels) as Layer[]).map((key) => {
+                  const asset = key === 'blocks' || key === 'buildings' || key === 'roads' ? study?.[key] : null;
+                  const missing = key === 'facilities' || (asset !== null && asset?.status !== 'loaded');
+                  return <label className="toggle" key={key}>
+                    <input type="checkbox" checked={!missing && layers[key]} disabled={missing}
+                      onChange={() => setLayers((current) => ({ ...current, [key]: !current[key] }))} />
+                    <span>{layerLabels[key]}{missing && <small> · unavailable</small>}</span>
+                  </label>;
+                })}
+                <details className="source-details"><summary>Sources and limitations</summary>
+                  <p>Historical Kumbhar Wada cluster geometry defines this provisional study area. Redevelopment blocks are computational partitions.</p>
+                  <p>Contains modified Copernicus Sentinel data. Building detections come from Google Open Buildings V3. Road geometry is © OpenStreetMap contributors.</p>
+                </details>
+              </section>}
+              </div>
+              {tool === 'scenario' && config && <div className="rail-footer">
+                <button form="planning-config" type="submit" className="primary" disabled={busy}>{busy ? 'Processing…' : 'Generate plan'}</button>
+                {original && <button className="secondary" disabled={busy} onClick={() => void solvePlan({ original, effective: shockPeriod })}>Replan with +25% cost</button>}
+              </div>}
+            </aside>}
+            <StudyMap study={study} basemap={basemap} layers={layers} phases={phases} modelled={modelled} selected={selected} onSelect={selectFeature} />
+            {rightOpen && <PlanOverview study={study} scenario={scenario} plan={plan} report={displayed?.report ?? null}
+              period={period} monthSize={monthSize} orderedIds={orderedIds} selection={selected}
+              onSelect={selectFeature} onReport={() => navigate('report')} />}
           </div>
-        </>
-      )}
-
-      {workspace === 'spatial' && <SpatialWorkspace theme={theme} />}
-
-      {workspace === 'phasing' && (
-        <PhasingWorkspace
-          verificationStatus={verificationStatus}
-          activeJobId={job?.jobId ?? null}
-          plan={plan}
-        />
-      )}
-
-      {workspace === 'finance' && (
-        <FinanceWorkspace
-          verificationStatus={verificationStatus}
-          activeJobId={job?.jobId ?? null}
-          plan={plan}
-        />
-      )}
-
-      {workspace === 'social' && (
-        <SocialWorkspace
-          verificationStatus={verificationStatus}
-          activeJobId={job?.jobId ?? null}
-          plan={plan}
-        />
-      )}
-
-      {workspace === 'compare' && (
-        <ComparisonWorkspace
-          verificationStatus={verificationStatus}
-          activeJobId={job?.jobId ?? null}
-          comparison={comparison}
-        />
-      )}
-    </AppShell>
+          {issue && <div className="workspace-issue" role="alert">{issue} <button className="text-action" onClick={() => navigate('report')}>View report</button></div>}
+          <Timeline plan={plan} period={period} monthSize={monthSize} playing={playing} speed={speed}
+            selected={selected} orderedIds={orderedIds} onPeriod={changePeriod} onPlay={() => {
+              if (!playing && period >= last) setPeriod(0);
+              setPlaying(!playing);
+            }} onSpeed={setSpeed} onSelect={selectFeature} />
+        </div>
+        {view === 'compare' && <Comparison original={original?.plan ?? null} revised={revised?.plan ?? null}
+          orderedIds={orderedIds}
+          shockPeriod={appliedShockPeriod} onExplore={(entry: Plan) => {
+            setShowRevised(entry.plan_id === revised?.plan.plan_id); setPeriod(0);
+            setIssue(''); setDiagnostics(null); setRejected(null);
+            setStatus(entry.solver_status === 'OPTIMAL' ? 'Optimal · independently verified' : 'Feasible · independently verified');
+            navigate('workspace');
+          }} />}
+        {view === 'report' && <Feasibility report={issue ? rejected : displayed?.report ?? null} diagnostics={diagnostics} failed={issue} />}
+      </main>
+    </div>
   );
 }

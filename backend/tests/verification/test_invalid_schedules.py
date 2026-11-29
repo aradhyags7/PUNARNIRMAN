@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.schemas import ScheduleEventType, VerificationVerdict
+from app.schemas import LandStatus, ScheduleEventType, VerificationVerdict
 from app.verification import parse_schedule_result, run_checks, verify_schedule
 
 from .conftest import (
@@ -43,6 +43,26 @@ def _check(report, check_id):
 
 def _check_in(checks, check_id):
     return next(c for c in checks if c.check_id == check_id)
+
+
+def test_restricted_land_start_is_rejected():
+    restricted = make_block("R", required_redevelopment=False).model_copy(update={"land_status": LandStatus.RESTRICTED})
+    scenario = make_scenario(blocks=[make_block(), restricted])
+    report = verify_schedule(scenario, make_result([make_item(), make_item("R")]), "PLAN_RESTRICTED")
+    check = _check(report, "scenario_land_eligibility")
+    assert report.verdict is VerificationVerdict.REJECTED
+    assert not check.passed and check.block_ids == ["R"] and check.periods == [0]
+
+
+def test_final_rehabilitation_accounts_for_required_households():
+    scenario = make_scenario(blocks=[make_block(), make_block("B2")])
+    schedule = make_result([make_item(), make_item("B2")])
+    events = parse_schedule_result(scenario, schedule)
+    events = [event for event in events if event.block_id != "B2" or event.event_type != ScheduleEventType.HOUSING_ALLOCATION]
+    checks = run_checks(scenario, events)
+    assert _check_in(checks, "required_blocks_exactly_once").passed
+    check = _check_in(checks, "final_rehabilitation_accounting")
+    assert not check.passed and check.periods == [scenario.horizon_periods]
 
 
 class TestAdversarialCrewCapacity:
@@ -194,12 +214,11 @@ class TestAdversarialRevenueTooEarly:
 
 class TestAdversarialMissingEvents:
     def test_missing_required_block_rejected(self):
-        """Case 9 (first form): an empty schedule misses the required block.
-        This is the ONLY violated constraint."""
+        """An empty schedule misses the required block and its rehousing."""
         scenario = make_scenario()
         report = verify_schedule(scenario, make_result([]), "PLAN_MISS")
         assert report.verdict is VerificationVerdict.REJECTED
-        assert _failed_ids(report) == {"required_blocks_exactly_once"}
+        assert _failed_ids(report) == {"required_blocks_exactly_once", "final_rehabilitation_accounting"}
         check = _check(report, "required_blocks_exactly_once")
         assert "B1" in (check.actual or "")
 

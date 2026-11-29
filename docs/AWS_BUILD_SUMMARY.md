@@ -23,9 +23,11 @@ Set-Location backend
 ..\.venv\Scripts\python.exe -m app.workers.worker
 ```
 
-Alternatively, start both processes with `docker compose up --build`. The default catalog contains the synthetic financial fixture and both scalability fixtures. No AWS credentials are required. Run `python scripts/smoke_backend.py http://127.0.0.1:8000` to submit and replan the small fixture through HTTP.
+Alternatively, start both processes with `docker compose up --build`. The default catalog includes the Dharavi spatial demonstration, the financial deadlock fixture and both scalability fixtures. No AWS credentials are required. Run `python scripts/smoke_backend.py http://127.0.0.1:8000` to submit and replan the small fixture through HTTP.
 
 Run `npm ci` and `npm run dev` from `frontend/` to open the application at `http://localhost:5173`. The development server forwards `/api/v1` to the local backend. Set `PUNARNIRMAN_DEV_API_TARGET` if the backend uses another port. `VITE_API_BASE_URL` is only a public API URL for an intentional cross-origin deployment. The same-origin CloudFront build leaves it unset.
+
+The Dharavi map uses the checked-in Sentinel-2 crop and vector layers. Click **Generate plan**, step through the **Redevelopment timeline** and use **Replan with +25% cost** to compare independently verified plans. The scenario inputs and benchmark figures are synthetic. Geographic sources, limits and rights are documented in [DATA_PROVENANCE.md](DATA_PROVENANCE.md).
 
 ## AWS credentials
 
@@ -56,7 +58,7 @@ Routes use `/api/v1`. Requests may override capital, crews, starter housing, and
 
 Send an optional `Idempotency-Key` with either POST to safely recover a submission after a network error. Optimization outcomes such as `INFEASIBLE` and `UNKNOWN` complete the job successfully and carry no plan. The API returns a public plan only after the verifier accepts it. For replans the worker loads the persisted disruption and original schedule. The verifier checks frozen commitments and reconstructs shocked expenditures independently. Period states include the terminal period, so cash received and construction completed exactly at the horizon appear in the plan.
 
-Set `PUNARNIRMAN_SCENARIOS_DIR` to a directory of validated scenario JSON files to publish a different catalog. If map data is available, mount approved files at `PUNARNIRMAN_ASSETS_DIR/<scenario_id>/`. The API lists only allowlisted files that exist. A Dharavi scenario and its corresponding assets must be supplied by the geospatial integration.
+Set `PUNARNIRMAN_SCENARIOS_DIR` to a directory of validated scenario JSON files to publish a different catalog. If map data is available, mount approved files at `PUNARNIRMAN_ASSETS_DIR/<scenario_id>/`. The API lists only allowlisted files that exist. The frontend bundles the published Dharavi assets at build time.
 
 ## AWS deployment
 

@@ -9,6 +9,9 @@ export const SPATIAL_ASSET_PATHS = {
   blocks: `${DHARAVI_ASSET_ROOT}blocks.geojson`,
   buildings: `${DHARAVI_ASSET_ROOT}buildings_published_min.geojson`,
   roads: `${DHARAVI_ASSET_ROOT}roads.geojson`,
+  contextBuildings: `${DHARAVI_ASSET_ROOT}context_buildings.geojson`,
+  contextRoads: `${DHARAVI_ASSET_ROOT}context_roads.geojson`,
+  contextRailways: `${DHARAVI_ASSET_ROOT}context_railways.geojson`,
   satelliteMetadata: `${DHARAVI_ASSET_ROOT}satellite_rgb.metadata.json`,
 } as const;
 

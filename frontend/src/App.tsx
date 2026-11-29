@@ -33,6 +33,7 @@ export default function App() {
   const [study, setStudy] = useState<StudyData | null>(null);
   const [sceneMode, setSceneMode] = useState<SceneMode>('massing');
   const [sceneView, setSceneView] = useState<SceneView>('before');
+  const [splitCompare, setSplitCompare] = useState(false);
   const [guideStep, setGuideStep] = useState<number | null>(null);
   const [layers, setLayers] = useState(defaultLayers);
   const [leftOpen, setLeftOpen] = useState(true);
@@ -125,7 +126,7 @@ export default function App() {
   function selectScenario(next: string) {
     request.current?.abort();
     setScenarioId(next); setScenario(null); setConfig(null); setSelected(null);
-    setOriginal(null); setRevised(null); setShowRevised(false);
+    setOriginal(null); setRevised(null); setShowRevised(false); setSplitCompare(false);
     setPlaying(false); setPeriod(0); setIssue(''); setRejected(null); setDiagnostics(null);
     setSceneView('before');
     setStatus('Loading scenario');
@@ -139,11 +140,12 @@ export default function App() {
   function navigate(next: View) { setPlaying(false); setView(next); }
   function changePeriod(next: number) {
     if (next !== period) markPeriodRequested();
-    setPlaying(false); setSceneView('phase'); setPeriod(next);
+    setPlaying(false); setSplitCompare(false); setSceneView('phase'); setPeriod(next);
   }
 
   function changeSceneView(next: SceneView) {
     setPlaying(false);
+    setSplitCompare(false);
     setSceneView(next);
     if (next === 'final' && plan) setPeriod(Math.min(plan.metrics.makespan_periods, last));
     if (next === 'before' && selected?.kind === 'proposed') setSelected(null);
@@ -151,19 +153,29 @@ export default function App() {
 
   function changeGuideStep(index: number) {
     setGuideStep(index);
-    navigate(index === 8 ? 'report' : 'workspace');
+    if (index === 6) {
+      navigate('compare');
+      return;
+    }
+    if (index === 8) {
+      navigate('report');
+      return;
+    }
+    navigate('workspace');
     if (index === 0 || index === 1) {
       setSceneMode(index === 0 && study?.satellite.status === 'loaded' ? 'satellite' : 'massing');
       changeSceneView('before');
     } else if (index === 2 || index === 3 || index === 7) {
+      setSplitCompare(false);
       setLeftOpen(true);
       setTool('scenario');
     } else if (index === 4 && plan) {
       setSceneMode('construction');
       changePeriod(0);
-    } else if ((index === 5 || index === 6) && plan) {
+    } else if (index === 5 && plan) {
       setSceneMode('massing');
-      changeSceneView('final');
+      setSceneView('final');
+      setSplitCompare(true);
     }
   }
 
@@ -247,7 +259,7 @@ export default function App() {
   const guideAction = guideStep === 3
     ? { label: 'Run optimizer', disabled: !scenario || busy, invoke: () => configurationForm.current?.requestSubmit() }
     : guideStep === 4
-      ? { label: 'Play timeline', disabled: !plan || playing, invoke: () => { setSceneView('phase'); setPlaying(true); } }
+      ? { label: 'Play timeline', disabled: !plan || playing, invoke: () => { setSplitCompare(false); setSceneView('phase'); setPlaying(true); } }
       : guideStep === 7
         ? { label: 'Run cost shock', disabled: !original || busy, invoke: () => { if (original) void solvePlan({ original, effective: shockPeriod }); } }
         : undefined;
@@ -362,17 +374,19 @@ export default function App() {
                 {original && <button className="secondary" disabled={busy} onClick={() => void solvePlan({ original, effective: shockPeriod })}>Replan with +25% cost</button>}
               </div>}
             </aside>}
-            <StudyMap study={study} mode={sceneMode} view={sceneView} period={period} speed={speed}
+            <StudyMap study={study} mode={sceneMode} view={sceneView} period={period} lastPeriod={last} speed={speed}
               twinPlan={twin} planReady={!!plan} layers={layers} phases={phases} modelled={modelled}
-              selected={selected} onSelect={selectFeature} onMode={setSceneMode} onView={changeSceneView} />
+              selected={selected} splitCompare={splitCompare} onSplitCompare={setSplitCompare}
+              onSelect={selectFeature} onMode={setSceneMode} onView={changeSceneView} />
             {rightOpen && <PlanOverview study={study} scenario={scenario} plan={plan} report={displayed?.report ?? null}
               period={period} monthSize={monthSize} orderedIds={orderedIds} selection={selected}
-              twin={twin} sceneView={sceneView} onSelect={selectFeature} onReport={() => navigate('report')} />}
+              twin={twin} sceneView={sceneView} onSelectPeriod={changePeriod} onSelect={selectFeature} onReport={() => navigate('report')} />}
           </div>
           {issue && <div className="workspace-issue" role="alert">{issue} {connectionFailed ? <button className="text-action" onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>Retry connection</button> : <button className="text-action" onClick={() => navigate('report')}>View report</button>}</div>}
           <Timeline plan={plan} period={period} monthSize={monthSize} playing={playing} speed={speed}
             selected={selected} orderedIds={orderedIds} onPeriod={changePeriod} onPlay={() => {
               if (!playing && period >= last) setPeriod(0);
+              setSplitCompare(false);
               setSceneView('phase');
               setPlaying(!playing);
             }} onSpeed={setSpeed} onSelect={selectFeature} />
@@ -381,12 +395,12 @@ export default function App() {
           orderedIds={orderedIds}
           shockPeriod={appliedShockPeriod} onExplore={(entry: Plan) => {
             setShowRevised(entry.plan_id === revised?.plan.plan_id);
-            setPeriod(0); setSceneView('phase'); setSelected(null);
+            setPeriod(0); setSplitCompare(false); setSceneView('phase'); setSelected(null);
             setIssue(''); setDiagnostics(null); setRejected(null);
             setStatus(entry.solver_status === 'OPTIMAL' ? 'Optimal · independently verified' : 'Feasible · independently verified');
             navigate('workspace');
           }} />}
-        {view === 'report' && <Feasibility report={issue ? rejected : displayed?.report ?? null} diagnostics={diagnostics} failed={issue} />}
+        {view === 'report' && <Feasibility plan={displayed?.plan ?? null} report={issue ? rejected : displayed?.report ?? null} diagnostics={diagnostics} failed={issue} />}
       </main>
     </div>
   );

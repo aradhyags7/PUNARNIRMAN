@@ -68,8 +68,11 @@ def smoke(base: str, timeout: float, *, spatial: bool = False) -> None:
             states = plan["period_states"]
             if [state["period"] for state in states] != list(range(scenario["horizon_periods"] + 1)):
                 raise RuntimeError("Missing or unordered spatial period states")
-            cash = scenario["initial_capital_inr"]
-            for state in states:
+            cash = 0
+            for index, state in enumerate(states):
+                expected_inflow = scenario["initial_capital_inr"] if index == 0 else 0
+                if state["capital_inflow_inr"] != expected_inflow:
+                    raise RuntimeError(f"Unexpected capital inflow at period {state['period']}")
                 cash += state["capital_inflow_inr"] + state["sale_revenue_inr"] - state["construction_expenditure_inr"]
                 if cash != state["cash_balance_inr"] or cash < 0:
                     raise RuntimeError(f"Spatial cash balance mismatch at period {state['period']}")

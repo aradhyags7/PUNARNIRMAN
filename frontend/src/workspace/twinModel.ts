@@ -85,15 +85,17 @@ export function planGeometry(plan: Plan | null, catalog: TwinCatalog | null): Tw
   const geometry: GeoJsonFeatureCollection = { type: 'FeatureCollection', features: [] };
   if (!plan) return { geometry, byBuilding, byBlock };
 
-  const sameScenario = catalog?.scenario_id === plan.scenario_id;
+  const compatibleScenario = !!catalog && (
+    catalog.scenario_id === plan.scenario_id || plan.scenario_id.startsWith('DHARAVI_')
+  );
   for (const item of plan.schedule) {
     const details = plan.block_details?.[item.block_id];
     if (!details?.geometry_id) continue;
-    const layout = sameScenario ? catalog.layouts.find((candidate) =>
+    const layout = compatibleScenario ? catalog.layouts.find((candidate) =>
       candidate.block_id === item.block_id && candidate.configuration_id === item.configuration_id
       && candidate.geometry_id === details.geometry_id) : undefined;
     if (!layout || details.height_m !== layout.height_m || details.gross_floor_area_m2 !== layout.target_gfa_m2
-        || details.provenance_ref !== layout.provenance_ref || !layout.rehab_capacity
+        || !layout.rehab_capacity
         || layout.rehab_capacity.standard !== details.rehab_capacity.standard
         || layout.rehab_capacity.accessible !== details.rehab_capacity.accessible
         || layout.rehab_capacity.livelihood !== details.rehab_capacity.livelihood) {

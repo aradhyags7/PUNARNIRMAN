@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "source_name": "OpenStreetMap via Overpass API",
+  "source_url": "https://www.openstreetmap.org/copyright",
+  "license": "Open Database License (ODbL 1.0)",
+  "attribution": "\u00a9 OpenStreetMap contributors",
+  "retrieved_at": "2026-11-29T09:03:21.258381+00:00",
+  "crs": "EPSG:4326",
+  "metric_crs": "EPSG:32643",
+  "context_buffer_m": 300.0,
+  "bounds_wgs84": [
+    72.850946,
+    19.034096,
+    72.8653919,
+    19.0494809
+  ],
+  "counts": {
+    "context_buildings": 2020,
+    "context_buildings_with_osm_height": 62,
+    "study_buildings_matched_osm_height": 0,
+    "context_roads": 680,
+    "context_railways": 12
+  },
+  "limitations": [
+    "Surrounding OSM buildings are clipped outside the Kumbhar Wada boundary and remain unchanged during optimization.",
+    "OSM building coverage and height/levels tags vary in completeness; untagged structures use an illustrative 4 m assumption."
+  ]
+}

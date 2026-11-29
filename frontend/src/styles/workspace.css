@@ -63,9 +63,9 @@ h3 { margin: 11px 0 3px; font-size: 12px; font-weight: 600; }
 .rail { background: var(--paper); min-width: 0; height: 100%; overflow: auto; scrollbar-width: thin; scrollbar-color: #c9d3ce transparent; }
 .left-rail { border-right: 1px solid var(--border); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
 .rail-content { min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: #c9d3ce transparent; }
-.rail-footer { display: grid; gap: 6px; padding: 9px 13px; border-top: 1px solid var(--border); background: #fcfdfd; }
+.rail-footer { display: grid; gap: 5px; padding: 8px 13px; border-top: 1px solid var(--border); background: #fcfdfd; }
 .right-rail { border-left: 1px solid var(--border); }
-.rail-section { padding: 11px 13px 12px; border-top: 1px solid var(--border); }
+.rail-section { padding: 10px 13px 11px; border-top: 1px solid var(--border); }
 .rail-section:first-child { border-top: 0; }
 .rail-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 8px 13px; background: #fcfdfd; position: sticky; top: 0; z-index: 1; }
 .rail-tabs button, .segmented button { background: #f3f5f5; border: 1px solid transparent; border-radius: 5px; min-height: 29px; font-size: 12px; font-weight: 600; }

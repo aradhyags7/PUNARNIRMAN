@@ -1,0 +1,3348 @@
+{
+  "schema_version": "1.0",
+  "snapshot_id": "DEMO_SNAPSHOT_DHARAVI_V1",
+  "snapshot_kind": "cached_verified_demonstration",
+  "generated_at": "2026-11-29T09:48:16.947870+00:00",
+  "scenario_sha256": "65f08b1d54b504027aec6778dbca2458f188829006f210be5dccfbb8c481bf0c",
+  "shock_period": 2,
+  "disclaimer": "Immutable precomputed snapshot produced by OR-Tools CP-SAT and verified by independent replay. Not a live solver run.",
+  "scenario": {
+    "schema_version": "1.0",
+    "scenario_id": "DHARAVI_SPATIAL_DEMO",
+    "name": "Dharavi spatial demonstration",
+    "dataset_kind": "synthetic",
+    "currency": "INR",
+    "period_months": 6,
+    "horizon_periods": 16,
+    "initial_capital_inr": 175000000,
+    "max_parallel_crews": 2,
+    "starter_housing": {
+      "standard": 64,
+      "accessible": 9,
+      "livelihood": 15
+    },
+    "finance_policy": {
+      "construction_payment": "upfront",
+      "sale_revenue_lag_periods": 1
+    },
+    "blocks": [
+      {
+        "block_id": "DRH_08F7822FE908",
+        "geometry_id": "DRH_08F7822FE908",
+        "land_status": "scenario_approved",
+        "required_redevelopment": true,
+        "existing_households": {
+          "standard": 28,
+          "accessible": 3,
+          "livelihood": 6
+        },
+        "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+        "configurations": [
+          {
+            "configuration_id": "Standard",
+            "duration_periods": 2,
+            "crew_requirement": 1,
+            "rehab_capacity": {
+              "standard": 44,
+              "accessible": 5,
+              "livelihood": 9
+            },
+            "total_cost_inr": 42000000,
+            "sale_revenue_inr": 54000000,
+            "livelihood_penalty": 1,
+            "height_m": 19.2,
+            "gross_floor_area_m2": 3016.0,
+            "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
+          },
+          {
+            "configuration_id": "Accelerated",
+            "duration_periods": 1,
+            "crew_requirement": 2,
+            "rehab_capacity": {
+              "standard": 44,
+              "accessible": 5,
+              "livelihood": 9
+            },
+            "total_cost_inr": 51000000,
+            "sale_revenue_inr": 54000000,
+            "livelihood_penalty": 2,
+            "height_m": 22.4,
+            "gross_floor_area_m2": 3016.0,
+            "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
+          }
+        ]
+      },
+      {
+        "block_id": "DRH_1B769FB2D934",
+        "geometry_id": "DRH_1B769FB2D934",
+        "land_status": "scenario_approved",
+        "required_redevelopment": true,
+        "existing_households": {
+          "standard": 40,
+          "accessible": 4,
+          "livelihood": 8
+        },
+        "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+        "configurations": [
+          {
+            "configuration_id": "Standard",
+            "duration_periods": 2,
+            "crew_requirement": 1,
+            "rehab_capacity": {
+              "standard": 56,
+              "accessible": 6,
+              "livelihood": 11
+            },
+            "total_cost_inr": 56000000,
+            "sale_revenue_inr": 70000000,
+            "livelihood_penalty": 1,
+            "height_m": 22.4,
+            "gross_floor_area_m2": 3796.0,
+            "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
+          },
+          {
+            "configuration_id": "Accelerated",
+            "duration_periods": 1,
+            "crew_requirement": 2,
+            "rehab_capacity": {
+              "standard": 56,
+              "accessible": 6,
+              "livelihood": 11
+            },
+            "total_cost_inr": 65000000,
+            "sale_revenue_inr": 70000000,
+            "livelihood_penalty": 2,
+            "height_m": 25.6,
+            "gross_floor_area_m2": 3796.0,
+            "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
+          }
+        ]
+      },
+      {
+        "block_id": "DRH_3570DD2B078F",
+        "geometry_id": "DRH_3570DD2B078F",
+        "land_status": "scenario_approved",
+        "required_redevelopment": true,
+        "existing_households": {
+          "standard": 36,
+          "accessible": 5,
+          "livelihood": 7
+        },
+        "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+        "configurations": [
+          {
+            "configuration_id": "Standard",
+            "duration_periods": 2,
+            "crew_requirement": 1,
+            "rehab_capacity": {
+              "standard": 52,
+              "accessible": 7,
+              "livelihood": 10
+            },
+            "total_cost_inr": 49000000,
+            "sale_revenue_inr": 59000000,
+            "livelihood_penalty": 1,
+            "height_m": 25.6,
+            "gross_floor_area_m2": 3588.0,
+            "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
+          },
+          {
+            "configuration_id": "Accelerated",
+            "duration_periods": 1,
+            "crew_requirement": 2,
+            "rehab_capacity": {
+              "standard": 52,
+              "accessible": 7,
+              "livelihood": 10
+            },
+            "total_cost_inr": 58000000,
+            "sale_revenue_inr": 59000000,
+            "livelihood_penalty": 2,
+            "height_m": 28.8,
+            "gross_floor_area_m2": 3588.0,
+            "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
+          }
+        ]
+      },
+      {
+        "block_id": "DRH_4B1402CB1162",
+        "geometry_id": "DRH_4B1402CB1162",
+        "land_status": "scenario_approved",
+        "required_redevelopment": true,
+        "existing_households": {
+          "standard": 27,
+          "accessible": 2,
+          "livelihood": 5
+        },
+        "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+        "configurations": [
+          {
+            "configuration_id": "Standard",
+            "duration_periods": 2,
+            "crew_requirement": 1,
+            "rehab_capacity": {
+              "standard": 43,
+              "accessible": 4,
+              "livelihood": 8
+            },
+            "total_cost_inr": 45000000,
+            "sale_revenue_inr": 60000000,
+            "livelihood_penalty": 1,
+            "height_m": 19.2,
+            "gross_floor_area_m2": 2860.0,
+            "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
+          },
+          {
+            "configuration_id": "Accelerated",
+            "duration_periods": 1,
+            "crew_requirement": 2,
+            "rehab_capacity": {
+              "standard": 43,
+              "accessible": 4,
+              "livelihood": 8
+            },
+            "total_cost_inr": 54000000,
+            "sale_revenue_inr": 60000000,
+            "livelihood_penalty": 2,
+            "height_m": 22.4,
+            "gross_floor_area_m2": 2860.0,
+            "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
+          }
+        ]
+      },
+      {
+        "block_id": "DRH_9BBA096DF68A",
+        "geometry_id": "DRH_9BBA096DF68A",
+        "land_status": "scenario_approved",
+        "required_redevelopment": true,
+        "existing_households": {
+          "standard": 42,
+          "accessible": 5,
+          "livelihood": 8
+        },
+        "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+        "configurations": [
+          {
+            "configuration_id": "Standard",
+            "duration_periods": 2,
+            "crew_requirement": 1,
+            "rehab_capacity": {
+              "standard": 58,
+              "accessible": 7,
+              "livelihood": 11
+            },
+            "total_cost_inr": 60000000,
+            "sale_revenue_inr": 73000000,
+            "livelihood_penalty": 1,
+            "height_m": 51.2,
+            "gross_floor_area_m2": 3952.0,
+            "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
+          },
+          {
+            "configuration_id": "Accelerated",
+            "duration_periods": 1,
+            "crew_requirement": 2,
+            "rehab_capacity": {
+              "standard": 58,
+              "accessible": 7,
+              "livelihood": 11
+            },
+            "total_cost_inr": 69000000,
+            "sale_revenue_inr": 73000000,
+            "livelihood_penalty": 2,
+            "height_m": 54.4,
+            "gross_floor_area_m2": 3952.0,
+            "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
+          }
+        ]
+      },
+      {
+        "block_id": "DRH_BDC7D7237146",
+        "geometry_id": "DRH_BDC7D7237146",
+        "land_status": "scenario_approved",
+        "required_redevelopment": true,
+        "existing_households": {
+          "standard": 33,
+          "accessible": 2,
+          "livelihood": 6
+        },
+        "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+        "configurations": [
+          {
+            "configuration_id": "Standard",
+            "duration_periods": 2,
+            "crew_requirement": 1,
+            "rehab_capacity": {
+              "standard": 49,
+              "accessible": 4,
+              "livelihood": 9
+            },
+            "total_cost_inr": 48000000,
+            "sale_revenue_inr": 59000000,
+            "livelihood_penalty": 1,
+            "height_m": 25.6,
+            "gross_floor_area_m2": 3224.0,
+            "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
+          },
+          {
+            "configuration_id": "Accelerated",
+            "duration_periods": 1,
+            "crew_requirement": 2,
+            "rehab_capacity": {
+              "standard": 49,
+              "accessible": 4,
+              "livelihood": 9
+            },
+            "total_cost_inr": 57000000,
+            "sale_revenue_inr": 59000000,
+            "livelihood_penalty": 2,
+            "height_m": 28.8,
+            "gross_floor_area_m2": 3224.0,
+            "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
+          }
+        ]
+      },
+      {
+        "block_id": "DRH_D96AD8532171",
+        "geometry_id": "DRH_D96AD8532171",
+        "land_status": "scenario_approved",
+        "required_redevelopment": true,
+        "existing_households": {
+          "standard": 38,
+          "accessible": 4,
+          "livelihood": 7
+        },
+        "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+        "configurations": [
+          {
+            "configuration_id": "Standard",
+            "duration_periods": 2,
+            "crew_requirement": 1,
+            "rehab_capacity": {
+              "standard": 54,
+              "accessible": 6,
+              "livelihood": 10
+            },
+            "total_cost_inr": 56000000,
+            "sale_revenue_inr": 68000000,
+            "livelihood_penalty": 1,
+            "height_m": 19.2,
+            "gross_floor_area_m2": 3640.0,
+            "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
+          },
+          {
+            "configuration_id": "Accelerated",
+            "duration_periods": 1,
+            "crew_requirement": 2,
+            "rehab_capacity": {
+              "standard": 54,
+              "accessible": 6,
+              "livelihood": 10
+            },
+            "total_cost_inr": 65000000,
+            "sale_revenue_inr": 68000000,
+            "livelihood_penalty": 2,
+            "height_m": 22.4,
+            "gross_floor_area_m2": 3640.0,
+            "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
+          }
+        ]
+      },
+      {
+        "block_id": "DRH_E10EE4011D2C",
+        "geometry_id": "DRH_E10EE4011D2C",
+        "land_status": "scenario_approved",
+        "required_redevelopment": true,
+        "existing_households": {
+          "standard": 31,
+          "accessible": 3,
+          "livelihood": 6
+        },
+        "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+        "configurations": [
+          {
+            "configuration_id": "Standard",
+            "duration_periods": 2,
+            "crew_requirement": 1,
+            "rehab_capacity": {
+              "standard": 47,
+              "accessible": 5,
+              "livelihood": 9
+            },
+            "total_cost_inr": 44000000,
+            "sale_revenue_inr": 55000000,
+            "livelihood_penalty": 1,
+            "height_m": 22.4,
+            "gross_floor_area_m2": 3172.0,
+            "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
+          },
+          {
+            "configuration_id": "Accelerated",
+            "duration_periods": 1,
+            "crew_requirement": 2,
+            "rehab_capacity": {
+              "standard": 47,
+              "accessible": 5,
+              "livelihood": 9
+            },
+            "total_cost_inr": 53000000,
+            "sale_revenue_inr": 55000000,
+            "livelihood_penalty": 2,
+            "height_m": 25.6,
+            "gross_floor_area_m2": 3172.0,
+            "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
+          }
+        ]
+      }
+    ],
+    "provenance": [
+      {
+        "id": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+        "category": "synthetic",
+        "source_name": "PUNARNIRMAN demonstration assumptions",
+        "source_url": null,
+        "dataset_version": null,
+        "acquisition_date": null,
+        "retrieved_at": null,
+        "license": null,
+        "method": "Eight identifiers sampled from published blocks. Household, cost, sale and capacity values are synthetic. Concept envelopes assume 52 m\u00b2 gross floor area per rehabilitation unit and a 3.2 m floor-to-floor height.",
+        "limitations": [
+          "Scope is the provisional Kumbhar Wada study area. Geometry is sourced independently.",
+          "Values are not household observations, construction quotations, or estimates of real Dharavi conditions.",
+          "Scenario approval is hypothetical and creates no legal eligibility, land access, or resident consent.",
+          "Starter housing is assumed to be available. Its actual locations are unknown.",
+          "Concept heights and floor area are scenario inputs. No commercial allotment, floor plan, structural or statutory constraint is inferred."
+        ]
+      }
+    ]
+  },
+  "original": {
+    "plan": {
+      "schema_version": "1.0",
+      "plan_id": "SNAPSHOT_DHARAVI_ORIG_V1",
+      "scenario_id": "DHARAVI_SPATIAL_DEMO",
+      "job_id": "snapshot_job_orig_v1",
+      "parent_plan_id": null,
+      "preset": "balanced",
+      "solver_status": "OPTIMAL",
+      "created_at": "2026-11-29T09:48:16.856272+00:00",
+      "dataset_kind": "synthetic",
+      "horizon_periods": 16,
+      "period_months": 6,
+      "max_parallel_crews": 2,
+      "scenario_hash": "65f08b1d54b504027aec6778dbca2458f188829006f210be5dccfbb8c481bf0c",
+      "solver_runtime_ms": 330.1525,
+      "objective_value": 1600000.0,
+      "best_objective_bound": 1600000.0,
+      "objective_gap": 0.0,
+      "verification_status": "ACCEPTED",
+      "schedule": [
+        {
+          "block_id": "DRH_E10EE4011D2C",
+          "configuration_id": "Standard",
+          "start_period": 0,
+          "completion_period": 2
+        },
+        {
+          "block_id": "DRH_BDC7D7237146",
+          "configuration_id": "Standard",
+          "start_period": 1,
+          "completion_period": 3
+        },
+        {
+          "block_id": "DRH_D96AD8532171",
+          "configuration_id": "Standard",
+          "start_period": 2,
+          "completion_period": 4
+        },
+        {
+          "block_id": "DRH_9BBA096DF68A",
+          "configuration_id": "Standard",
+          "start_period": 3,
+          "completion_period": 5
+        },
+        {
+          "block_id": "DRH_1B769FB2D934",
+          "configuration_id": "Standard",
+          "start_period": 4,
+          "completion_period": 6
+        },
+        {
+          "block_id": "DRH_3570DD2B078F",
+          "configuration_id": "Standard",
+          "start_period": 5,
+          "completion_period": 7
+        },
+        {
+          "block_id": "DRH_08F7822FE908",
+          "configuration_id": "Standard",
+          "start_period": 6,
+          "completion_period": 8
+        },
+        {
+          "block_id": "DRH_4B1402CB1162",
+          "configuration_id": "Standard",
+          "start_period": 7,
+          "completion_period": 9
+        }
+      ],
+      "metrics": {
+        "total_cost_inr": 400000000,
+        "makespan_periods": 9,
+        "total_livelihood_penalty": 8,
+        "realized_revenue_within_horizon_inr": 498000000,
+        "pending_revenue_after_horizon_inr": 0,
+        "final_cash_balance_inr": 273000000,
+        "min_cash_balance_inr": 22000000,
+        "total_modelled_households": 356,
+        "households_accounted_for": 356
+      },
+      "period_states": [
+        {
+          "period": 0,
+          "vacant_housing": {
+            "standard": 33,
+            "accessible": 6,
+            "livelihood": 9
+          },
+          "available_crews": 1,
+          "opening_cash_balance_inr": 0,
+          "capital_inflow_inr": 175000000,
+          "cash_balance_inr": 131000000,
+          "construction_expenditure_inr": 44000000,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 498000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 31,
+            "accessible": 3,
+            "livelihood": 6
+          },
+          "housing_capacity": {
+            "standard": 64,
+            "accessible": 9,
+            "livelihood": 15
+          }
+        },
+        {
+          "period": 1,
+          "vacant_housing": {
+            "standard": 0,
+            "accessible": 4,
+            "livelihood": 3
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 131000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 83000000,
+          "construction_expenditure_inr": 48000000,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 498000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 64,
+            "accessible": 5,
+            "livelihood": 12
+          },
+          "housing_capacity": {
+            "standard": 64,
+            "accessible": 9,
+            "livelihood": 15
+          }
+        },
+        {
+          "period": 2,
+          "vacant_housing": {
+            "standard": 9,
+            "accessible": 5,
+            "livelihood": 5
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 83000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 27000000,
+          "construction_expenditure_inr": 56000000,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 55000000,
+          "pending_revenue_inr": 498000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_E10EE4011D2C"
+          ],
+          "displaced_households": {
+            "standard": 102,
+            "accessible": 9,
+            "livelihood": 19
+          },
+          "housing_capacity": {
+            "standard": 111,
+            "accessible": 14,
+            "livelihood": 24
+          }
+        },
+        {
+          "period": 3,
+          "vacant_housing": {
+            "standard": 16,
+            "accessible": 4,
+            "livelihood": 6
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 27000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 22000000,
+          "construction_expenditure_inr": 60000000,
+          "sale_revenue_inr": 55000000,
+          "revenue_recognized_inr": 59000000,
+          "pending_revenue_inr": 443000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_BDC7D7237146"
+          ],
+          "displaced_households": {
+            "standard": 144,
+            "accessible": 14,
+            "livelihood": 27
+          },
+          "housing_capacity": {
+            "standard": 160,
+            "accessible": 18,
+            "livelihood": 33
+          }
+        },
+        {
+          "period": 4,
+          "vacant_housing": {
+            "standard": 30,
+            "accessible": 6,
+            "livelihood": 8
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 22000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 25000000,
+          "construction_expenditure_inr": 56000000,
+          "sale_revenue_inr": 59000000,
+          "revenue_recognized_inr": 68000000,
+          "pending_revenue_inr": 384000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_D96AD8532171"
+          ],
+          "displaced_households": {
+            "standard": 184,
+            "accessible": 18,
+            "livelihood": 35
+          },
+          "housing_capacity": {
+            "standard": 214,
+            "accessible": 24,
+            "livelihood": 43
+          }
+        },
+        {
+          "period": 5,
+          "vacant_housing": {
+            "standard": 52,
+            "accessible": 8,
+            "livelihood": 12
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 25000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 44000000,
+          "construction_expenditure_inr": 49000000,
+          "sale_revenue_inr": 68000000,
+          "revenue_recognized_inr": 73000000,
+          "pending_revenue_inr": 316000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_9BBA096DF68A"
+          ],
+          "displaced_households": {
+            "standard": 220,
+            "accessible": 23,
+            "livelihood": 42
+          },
+          "housing_capacity": {
+            "standard": 272,
+            "accessible": 31,
+            "livelihood": 54
+          }
+        },
+        {
+          "period": 6,
+          "vacant_housing": {
+            "standard": 80,
+            "accessible": 11,
+            "livelihood": 17
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 44000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 75000000,
+          "construction_expenditure_inr": 42000000,
+          "sale_revenue_inr": 73000000,
+          "revenue_recognized_inr": 70000000,
+          "pending_revenue_inr": 243000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_1B769FB2D934"
+          ],
+          "displaced_households": {
+            "standard": 248,
+            "accessible": 26,
+            "livelihood": 48
+          },
+          "housing_capacity": {
+            "standard": 328,
+            "accessible": 37,
+            "livelihood": 65
+          }
+        },
+        {
+          "period": 7,
+          "vacant_housing": {
+            "standard": 105,
+            "accessible": 16,
+            "livelihood": 22
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 75000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 100000000,
+          "construction_expenditure_inr": 45000000,
+          "sale_revenue_inr": 70000000,
+          "revenue_recognized_inr": 59000000,
+          "pending_revenue_inr": 173000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_3570DD2B078F"
+          ],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 380,
+            "accessible": 44,
+            "livelihood": 75
+          }
+        },
+        {
+          "period": 8,
+          "vacant_housing": {
+            "standard": 149,
+            "accessible": 21,
+            "livelihood": 31
+          },
+          "available_crews": 1,
+          "opening_cash_balance_inr": 100000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 159000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 59000000,
+          "revenue_recognized_inr": 54000000,
+          "pending_revenue_inr": 114000000,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [
+            "DRH_08F7822FE908"
+          ],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 424,
+            "accessible": 49,
+            "livelihood": 84
+          }
+        },
+        {
+          "period": 9,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 159000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 213000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 54000000,
+          "revenue_recognized_inr": 60000000,
+          "pending_revenue_inr": 60000000,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [
+            "DRH_4B1402CB1162"
+          ],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 10,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 213000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 273000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 60000000,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 11,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 273000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 273000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 12,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 273000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 273000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 13,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 273000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 273000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 14,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 273000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 273000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 15,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 273000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 273000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 16,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 273000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 273000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        }
+      ],
+      "block_details": {
+        "DRH_E10EE4011D2C": {
+          "geometry_id": "DRH_E10EE4011D2C",
+          "existing_households": {
+            "standard": 31,
+            "accessible": 3,
+            "livelihood": 6
+          },
+          "rehab_capacity": {
+            "standard": 47,
+            "accessible": 5,
+            "livelihood": 9
+          },
+          "construction_expenditure_inr": 44000000,
+          "crew_requirement": 1,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+          "height_m": 22.4,
+          "gross_floor_area_m2": 3172.0
+        },
+        "DRH_BDC7D7237146": {
+          "geometry_id": "DRH_BDC7D7237146",
+          "existing_households": {
+            "standard": 33,
+            "accessible": 2,
+            "livelihood": 6
+          },
+          "rehab_capacity": {
+            "standard": 49,
+            "accessible": 4,
+            "livelihood": 9
+          },
+          "construction_expenditure_inr": 48000000,
+          "crew_requirement": 1,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+          "height_m": 25.6,
+          "gross_floor_area_m2": 3224.0
+        },
+        "DRH_D96AD8532171": {
+          "geometry_id": "DRH_D96AD8532171",
+          "existing_households": {
+            "standard": 38,
+            "accessible": 4,
+            "livelihood": 7
+          },
+          "rehab_capacity": {
+            "standard": 54,
+            "accessible": 6,
+            "livelihood": 10
+          },
+          "construction_expenditure_inr": 56000000,
+          "crew_requirement": 1,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+          "height_m": 19.2,
+          "gross_floor_area_m2": 3640.0
+        },
+        "DRH_9BBA096DF68A": {
+          "geometry_id": "DRH_9BBA096DF68A",
+          "existing_households": {
+            "standard": 42,
+            "accessible": 5,
+            "livelihood": 8
+          },
+          "rehab_capacity": {
+            "standard": 58,
+            "accessible": 7,
+            "livelihood": 11
+          },
+          "construction_expenditure_inr": 60000000,
+          "crew_requirement": 1,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+          "height_m": 51.2,
+          "gross_floor_area_m2": 3952.0
+        },
+        "DRH_1B769FB2D934": {
+          "geometry_id": "DRH_1B769FB2D934",
+          "existing_households": {
+            "standard": 40,
+            "accessible": 4,
+            "livelihood": 8
+          },
+          "rehab_capacity": {
+            "standard": 56,
+            "accessible": 6,
+            "livelihood": 11
+          },
+          "construction_expenditure_inr": 56000000,
+          "crew_requirement": 1,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+          "height_m": 22.4,
+          "gross_floor_area_m2": 3796.0
+        },
+        "DRH_3570DD2B078F": {
+          "geometry_id": "DRH_3570DD2B078F",
+          "existing_households": {
+            "standard": 36,
+            "accessible": 5,
+            "livelihood": 7
+          },
+          "rehab_capacity": {
+            "standard": 52,
+            "accessible": 7,
+            "livelihood": 10
+          },
+          "construction_expenditure_inr": 49000000,
+          "crew_requirement": 1,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+          "height_m": 25.6,
+          "gross_floor_area_m2": 3588.0
+        },
+        "DRH_08F7822FE908": {
+          "geometry_id": "DRH_08F7822FE908",
+          "existing_households": {
+            "standard": 28,
+            "accessible": 3,
+            "livelihood": 6
+          },
+          "rehab_capacity": {
+            "standard": 44,
+            "accessible": 5,
+            "livelihood": 9
+          },
+          "construction_expenditure_inr": 42000000,
+          "crew_requirement": 1,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+          "height_m": 19.2,
+          "gross_floor_area_m2": 3016.0
+        },
+        "DRH_4B1402CB1162": {
+          "geometry_id": "DRH_4B1402CB1162",
+          "existing_households": {
+            "standard": 27,
+            "accessible": 2,
+            "livelihood": 5
+          },
+          "rehab_capacity": {
+            "standard": 43,
+            "accessible": 4,
+            "livelihood": 8
+          },
+          "construction_expenditure_inr": 45000000,
+          "crew_requirement": 1,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+          "height_m": 19.2,
+          "gross_floor_area_m2": 2860.0
+        }
+      }
+    },
+    "report": {
+      "schema_version": "1.0",
+      "plan_id": "SNAPSHOT_DHARAVI_ORIG_V1",
+      "scenario_id": "DHARAVI_SPATIAL_DEMO",
+      "verdict": "ACCEPTED",
+      "checks": [
+        {
+          "check_id": "scenario_identity_matches",
+          "constraint_ref": "1",
+          "passed": true,
+          "message": null,
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": "scenario_id == 'DHARAVI_SPATIAL_DEMO'",
+          "actual": "scenario_id == 'DHARAVI_SPATIAL_DEMO'",
+          "explanation": null
+        },
+        {
+          "check_id": "required_blocks_exactly_once",
+          "constraint_ref": "4.1",
+          "passed": true,
+          "message": "All 8 required blocks are scheduled.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "no_duplicate_block_scheduling",
+          "constraint_ref": "4.1",
+          "passed": true,
+          "message": "No block is scheduled twice.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "valid_block_references",
+          "constraint_ref": "3",
+          "passed": true,
+          "message": "All event block ids exist in the scenario.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "scenario_land_eligibility",
+          "constraint_ref": "scenario.blocks.land_status",
+          "passed": true,
+          "message": "Every construction start is eligible under the scenario inputs.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "valid_configuration_references",
+          "constraint_ref": "3",
+          "passed": true,
+          "message": "All event configuration ids belong to their block.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "construction_duration_matches_configuration",
+          "constraint_ref": "3",
+          "passed": true,
+          "message": "Every construction span matches its configuration duration.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "construction_completes_within_horizon",
+          "constraint_ref": "3",
+          "passed": true,
+          "message": "Every scheduled construction completes within the horizon (16 periods).",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "housing_capacity_before_displacement",
+          "constraint_ref": "4.2",
+          "passed": true,
+          "message": "Housing capacity covers displaced households in every period and category.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "housing_compatibility_allocation",
+          "constraint_ref": "5",
+          "passed": true,
+          "message": "Every displacement is allocated compatible vacant housing of the same category.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "final_rehabilitation_accounting",
+          "constraint_ref": "4.1 / 4.2",
+          "passed": true,
+          "message": "All required households have compatible capacity at the planning horizon.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "temporary_accommodation_capacity",
+          "constraint_ref": "not_defined_in_model_v1.0",
+          "passed": true,
+          "message": "No temporary accommodation capacity is defined in mathematical_model.md v1.0",
+          "severity": "info",
+          "applicability": "not_applicable",
+          "block_ids": [],
+          "periods": [],
+          "expected": "team decision defining a temporary accommodation capacity parameter",
+          "actual": "no such constraint exists in the frozen model",
+          "explanation": "mathematical_model.md v1.0 defines no temporary/transit accommodation capacity: displaced households are rehoused directly into vacant permanent housing (starter + completed rehabilitation capacity, \u00a74.2/\u00a75 step 6). Enforcing a temporary accommodation capacity needs a team decision adding the parameter (capacity per category, holding duration, cost) to the frozen contract first."
+        },
+        {
+          "check_id": "crew_capacity_not_exceeded",
+          "constraint_ref": "4.3",
+          "passed": true,
+          "message": "Active crews never exceed the limit of 2 in any period.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "cash_balance_nonnegative",
+          "constraint_ref": "4.4",
+          "passed": true,
+          "message": "The cash balance is non-negative in every period (K_t >= 0).",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "revenue_receipt_timing",
+          "constraint_ref": "4.4",
+          "passed": true,
+          "message": "Every revenue credit lands exactly at completion + 1 period(s).",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "event_ordering_within_period",
+          "constraint_ref": "5",
+          "passed": true,
+          "message": "Events follow the \u00a75 step order within every period.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "event_consistency",
+          "constraint_ref": "5",
+          "passed": true,
+          "message": "Every event is paired, unique per construction, and carries scenario-consistent payloads.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        }
+      ],
+      "discrepancies": [],
+      "solver_claimed_status": "OPTIMAL",
+      "period_states": [
+        {
+          "period": 0,
+          "vacant_housing": {
+            "standard": 33,
+            "accessible": 6,
+            "livelihood": 9
+          },
+          "available_crews": 1,
+          "opening_cash_balance_inr": 0,
+          "capital_inflow_inr": 175000000,
+          "cash_balance_inr": 131000000,
+          "construction_expenditure_inr": 44000000,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 498000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 31,
+            "accessible": 3,
+            "livelihood": 6
+          },
+          "housing_capacity": {
+            "standard": 64,
+            "accessible": 9,
+            "livelihood": 15
+          }
+        },
+        {
+          "period": 1,
+          "vacant_housing": {
+            "standard": 0,
+            "accessible": 4,
+            "livelihood": 3
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 131000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 83000000,
+          "construction_expenditure_inr": 48000000,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 498000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 64,
+            "accessible": 5,
+            "livelihood": 12
+          },
+          "housing_capacity": {
+            "standard": 64,
+            "accessible": 9,
+            "livelihood": 15
+          }
+        },
+        {
+          "period": 2,
+          "vacant_housing": {
+            "standard": 9,
+            "accessible": 5,
+            "livelihood": 5
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 83000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 27000000,
+          "construction_expenditure_inr": 56000000,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 55000000,
+          "pending_revenue_inr": 498000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_E10EE4011D2C"
+          ],
+          "displaced_households": {
+            "standard": 102,
+            "accessible": 9,
+            "livelihood": 19
+          },
+          "housing_capacity": {
+            "standard": 111,
+            "accessible": 14,
+            "livelihood": 24
+          }
+        },
+        {
+          "period": 3,
+          "vacant_housing": {
+            "standard": 16,
+            "accessible": 4,
+            "livelihood": 6
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 27000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 22000000,
+          "construction_expenditure_inr": 60000000,
+          "sale_revenue_inr": 55000000,
+          "revenue_recognized_inr": 59000000,
+          "pending_revenue_inr": 443000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_BDC7D7237146"
+          ],
+          "displaced_households": {
+            "standard": 144,
+            "accessible": 14,
+            "livelihood": 27
+          },
+          "housing_capacity": {
+            "standard": 160,
+            "accessible": 18,
+            "livelihood": 33
+          }
+        },
+        {
+          "period": 4,
+          "vacant_housing": {
+            "standard": 30,
+            "accessible": 6,
+            "livelihood": 8
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 22000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 25000000,
+          "construction_expenditure_inr": 56000000,
+          "sale_revenue_inr": 59000000,
+          "revenue_recognized_inr": 68000000,
+          "pending_revenue_inr": 384000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_D96AD8532171"
+          ],
+          "displaced_households": {
+            "standard": 184,
+            "accessible": 18,
+            "livelihood": 35
+          },
+          "housing_capacity": {
+            "standard": 214,
+            "accessible": 24,
+            "livelihood": 43
+          }
+        },
+        {
+          "period": 5,
+          "vacant_housing": {
+            "standard": 52,
+            "accessible": 8,
+            "livelihood": 12
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 25000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 44000000,
+          "construction_expenditure_inr": 49000000,
+          "sale_revenue_inr": 68000000,
+          "revenue_recognized_inr": 73000000,
+          "pending_revenue_inr": 316000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_9BBA096DF68A"
+          ],
+          "displaced_households": {
+            "standard": 220,
+            "accessible": 23,
+            "livelihood": 42
+          },
+          "housing_capacity": {
+            "standard": 272,
+            "accessible": 31,
+            "livelihood": 54
+          }
+        },
+        {
+          "period": 6,
+          "vacant_housing": {
+            "standard": 80,
+            "accessible": 11,
+            "livelihood": 17
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 44000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 75000000,
+          "construction_expenditure_inr": 42000000,
+          "sale_revenue_inr": 73000000,
+          "revenue_recognized_inr": 70000000,
+          "pending_revenue_inr": 243000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_1B769FB2D934"
+          ],
+          "displaced_households": {
+            "standard": 248,
+            "accessible": 26,
+            "livelihood": 48
+          },
+          "housing_capacity": {
+            "standard": 328,
+            "accessible": 37,
+            "livelihood": 65
+          }
+        },
+        {
+          "period": 7,
+          "vacant_housing": {
+            "standard": 105,
+            "accessible": 16,
+            "livelihood": 22
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 75000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 100000000,
+          "construction_expenditure_inr": 45000000,
+          "sale_revenue_inr": 70000000,
+          "revenue_recognized_inr": 59000000,
+          "pending_revenue_inr": 173000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_3570DD2B078F"
+          ],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 380,
+            "accessible": 44,
+            "livelihood": 75
+          }
+        },
+        {
+          "period": 8,
+          "vacant_housing": {
+            "standard": 149,
+            "accessible": 21,
+            "livelihood": 31
+          },
+          "available_crews": 1,
+          "opening_cash_balance_inr": 100000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 159000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 59000000,
+          "revenue_recognized_inr": 54000000,
+          "pending_revenue_inr": 114000000,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [
+            "DRH_08F7822FE908"
+          ],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 424,
+            "accessible": 49,
+            "livelihood": 84
+          }
+        },
+        {
+          "period": 9,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 159000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 213000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 54000000,
+          "revenue_recognized_inr": 60000000,
+          "pending_revenue_inr": 60000000,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [
+            "DRH_4B1402CB1162"
+          ],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 10,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 213000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 273000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 60000000,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 11,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 273000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 273000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 12,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 273000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 273000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 13,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 273000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 273000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 14,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 273000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 273000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 15,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 273000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 273000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 16,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 273000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 273000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        }
+      ],
+      "financial_summary": {
+        "initial_capital_inr": 175000000,
+        "total_cost_inr": 400000000,
+        "total_projected_revenue_inr": 498000000,
+        "realized_revenue_within_horizon_inr": 498000000,
+        "pending_revenue_after_horizon_inr": 0,
+        "final_cash_balance_inr": 273000000,
+        "min_cash_balance_inr": 22000000,
+        "cash_nonnegative_all_periods": true
+      }
+    }
+  },
+  "revised": {
+    "plan": {
+      "schema_version": "1.0",
+      "plan_id": "SNAPSHOT_DHARAVI_REPLAN_V1",
+      "scenario_id": "DHARAVI_SPATIAL_DEMO",
+      "job_id": "snapshot_job_rev_v1",
+      "parent_plan_id": "SNAPSHOT_DHARAVI_ORIG_V1",
+      "preset": "balanced",
+      "solver_status": "OPTIMAL",
+      "created_at": "2026-11-29T09:48:16.947870+00:00",
+      "dataset_kind": "synthetic",
+      "horizon_periods": 16,
+      "period_months": 6,
+      "max_parallel_crews": 2,
+      "scenario_hash": "65f08b1d54b504027aec6778dbca2458f188829006f210be5dccfbb8c481bf0c",
+      "solver_runtime_ms": 89.3198,
+      "objective_value": 1384614.0,
+      "best_objective_bound": 1384614.0,
+      "objective_gap": 0.0,
+      "verification_status": "ACCEPTED",
+      "schedule": [
+        {
+          "block_id": "DRH_E10EE4011D2C",
+          "configuration_id": "Standard",
+          "start_period": 0,
+          "completion_period": 2
+        },
+        {
+          "block_id": "DRH_BDC7D7237146",
+          "configuration_id": "Standard",
+          "start_period": 1,
+          "completion_period": 3
+        },
+        {
+          "block_id": "DRH_3570DD2B078F",
+          "configuration_id": "Standard",
+          "start_period": 2,
+          "completion_period": 4
+        },
+        {
+          "block_id": "DRH_1B769FB2D934",
+          "configuration_id": "Standard",
+          "start_period": 3,
+          "completion_period": 5
+        },
+        {
+          "block_id": "DRH_4B1402CB1162",
+          "configuration_id": "Standard",
+          "start_period": 4,
+          "completion_period": 6
+        },
+        {
+          "block_id": "DRH_08F7822FE908",
+          "configuration_id": "Standard",
+          "start_period": 5,
+          "completion_period": 7
+        },
+        {
+          "block_id": "DRH_D96AD8532171",
+          "configuration_id": "Standard",
+          "start_period": 6,
+          "completion_period": 8
+        },
+        {
+          "block_id": "DRH_9BBA096DF68A",
+          "configuration_id": "Standard",
+          "start_period": 7,
+          "completion_period": 9
+        }
+      ],
+      "metrics": {
+        "total_cost_inr": 477000000,
+        "makespan_periods": 9,
+        "total_livelihood_penalty": 8,
+        "realized_revenue_within_horizon_inr": 498000000,
+        "pending_revenue_after_horizon_inr": 0,
+        "final_cash_balance_inr": 196000000,
+        "min_cash_balance_inr": 1000000,
+        "total_modelled_households": 356,
+        "households_accounted_for": 356
+      },
+      "period_states": [
+        {
+          "period": 0,
+          "vacant_housing": {
+            "standard": 33,
+            "accessible": 6,
+            "livelihood": 9
+          },
+          "available_crews": 1,
+          "opening_cash_balance_inr": 0,
+          "capital_inflow_inr": 175000000,
+          "cash_balance_inr": 131000000,
+          "construction_expenditure_inr": 44000000,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 498000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 31,
+            "accessible": 3,
+            "livelihood": 6
+          },
+          "housing_capacity": {
+            "standard": 64,
+            "accessible": 9,
+            "livelihood": 15
+          }
+        },
+        {
+          "period": 1,
+          "vacant_housing": {
+            "standard": 0,
+            "accessible": 4,
+            "livelihood": 3
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 131000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 83000000,
+          "construction_expenditure_inr": 48000000,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 498000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 64,
+            "accessible": 5,
+            "livelihood": 12
+          },
+          "housing_capacity": {
+            "standard": 64,
+            "accessible": 9,
+            "livelihood": 15
+          }
+        },
+        {
+          "period": 2,
+          "vacant_housing": {
+            "standard": 11,
+            "accessible": 4,
+            "livelihood": 5
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 83000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 21750000,
+          "construction_expenditure_inr": 61250000,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 55000000,
+          "pending_revenue_inr": 498000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_E10EE4011D2C"
+          ],
+          "displaced_households": {
+            "standard": 100,
+            "accessible": 10,
+            "livelihood": 19
+          },
+          "housing_capacity": {
+            "standard": 111,
+            "accessible": 14,
+            "livelihood": 24
+          }
+        },
+        {
+          "period": 3,
+          "vacant_housing": {
+            "standard": 20,
+            "accessible": 4,
+            "livelihood": 6
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 21750000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 6750000,
+          "construction_expenditure_inr": 70000000,
+          "sale_revenue_inr": 55000000,
+          "revenue_recognized_inr": 59000000,
+          "pending_revenue_inr": 443000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_BDC7D7237146"
+          ],
+          "displaced_households": {
+            "standard": 140,
+            "accessible": 14,
+            "livelihood": 27
+          },
+          "housing_capacity": {
+            "standard": 160,
+            "accessible": 18,
+            "livelihood": 33
+          }
+        },
+        {
+          "period": 4,
+          "vacant_housing": {
+            "standard": 45,
+            "accessible": 9,
+            "livelihood": 11
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 6750000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 9500000,
+          "construction_expenditure_inr": 56250000,
+          "sale_revenue_inr": 59000000,
+          "revenue_recognized_inr": 59000000,
+          "pending_revenue_inr": 384000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_3570DD2B078F"
+          ],
+          "displaced_households": {
+            "standard": 167,
+            "accessible": 16,
+            "livelihood": 32
+          },
+          "housing_capacity": {
+            "standard": 212,
+            "accessible": 25,
+            "livelihood": 43
+          }
+        },
+        {
+          "period": 5,
+          "vacant_housing": {
+            "standard": 73,
+            "accessible": 12,
+            "livelihood": 16
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 9500000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 16000000,
+          "construction_expenditure_inr": 52500000,
+          "sale_revenue_inr": 59000000,
+          "revenue_recognized_inr": 70000000,
+          "pending_revenue_inr": 325000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_1B769FB2D934"
+          ],
+          "displaced_households": {
+            "standard": 195,
+            "accessible": 19,
+            "livelihood": 38
+          },
+          "housing_capacity": {
+            "standard": 268,
+            "accessible": 31,
+            "livelihood": 54
+          }
+        },
+        {
+          "period": 6,
+          "vacant_housing": {
+            "standard": 78,
+            "accessible": 12,
+            "livelihood": 17
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 16000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 16000000,
+          "construction_expenditure_inr": 70000000,
+          "sale_revenue_inr": 70000000,
+          "revenue_recognized_inr": 60000000,
+          "pending_revenue_inr": 255000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_4B1402CB1162"
+          ],
+          "displaced_households": {
+            "standard": 233,
+            "accessible": 23,
+            "livelihood": 45
+          },
+          "housing_capacity": {
+            "standard": 311,
+            "accessible": 35,
+            "livelihood": 62
+          }
+        },
+        {
+          "period": 7,
+          "vacant_housing": {
+            "standard": 80,
+            "accessible": 12,
+            "livelihood": 18
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 16000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 1000000,
+          "construction_expenditure_inr": 75000000,
+          "sale_revenue_inr": 60000000,
+          "revenue_recognized_inr": 54000000,
+          "pending_revenue_inr": 195000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_08F7822FE908"
+          ],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 355,
+            "accessible": 40,
+            "livelihood": 71
+          }
+        },
+        {
+          "period": 8,
+          "vacant_housing": {
+            "standard": 134,
+            "accessible": 18,
+            "livelihood": 28
+          },
+          "available_crews": 1,
+          "opening_cash_balance_inr": 1000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 55000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 54000000,
+          "revenue_recognized_inr": 68000000,
+          "pending_revenue_inr": 141000000,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [
+            "DRH_D96AD8532171"
+          ],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 409,
+            "accessible": 46,
+            "livelihood": 81
+          }
+        },
+        {
+          "period": 9,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 55000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 123000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 68000000,
+          "revenue_recognized_inr": 73000000,
+          "pending_revenue_inr": 73000000,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [
+            "DRH_9BBA096DF68A"
+          ],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 10,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 123000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 196000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 73000000,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 11,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 196000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 196000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 12,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 196000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 196000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 13,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 196000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 196000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 14,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 196000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 196000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 15,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 196000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 196000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 16,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 196000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 196000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        }
+      ],
+      "block_details": {
+        "DRH_E10EE4011D2C": {
+          "geometry_id": "DRH_E10EE4011D2C",
+          "existing_households": {
+            "standard": 31,
+            "accessible": 3,
+            "livelihood": 6
+          },
+          "rehab_capacity": {
+            "standard": 47,
+            "accessible": 5,
+            "livelihood": 9
+          },
+          "construction_expenditure_inr": 44000000,
+          "crew_requirement": 1,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+          "height_m": 22.4,
+          "gross_floor_area_m2": 3172.0
+        },
+        "DRH_BDC7D7237146": {
+          "geometry_id": "DRH_BDC7D7237146",
+          "existing_households": {
+            "standard": 33,
+            "accessible": 2,
+            "livelihood": 6
+          },
+          "rehab_capacity": {
+            "standard": 49,
+            "accessible": 4,
+            "livelihood": 9
+          },
+          "construction_expenditure_inr": 48000000,
+          "crew_requirement": 1,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+          "height_m": 25.6,
+          "gross_floor_area_m2": 3224.0
+        },
+        "DRH_3570DD2B078F": {
+          "geometry_id": "DRH_3570DD2B078F",
+          "existing_households": {
+            "standard": 36,
+            "accessible": 5,
+            "livelihood": 7
+          },
+          "rehab_capacity": {
+            "standard": 52,
+            "accessible": 7,
+            "livelihood": 10
+          },
+          "construction_expenditure_inr": 61250000,
+          "crew_requirement": 1,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+          "height_m": 25.6,
+          "gross_floor_area_m2": 3588.0
+        },
+        "DRH_1B769FB2D934": {
+          "geometry_id": "DRH_1B769FB2D934",
+          "existing_households": {
+            "standard": 40,
+            "accessible": 4,
+            "livelihood": 8
+          },
+          "rehab_capacity": {
+            "standard": 56,
+            "accessible": 6,
+            "livelihood": 11
+          },
+          "construction_expenditure_inr": 70000000,
+          "crew_requirement": 1,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+          "height_m": 22.4,
+          "gross_floor_area_m2": 3796.0
+        },
+        "DRH_4B1402CB1162": {
+          "geometry_id": "DRH_4B1402CB1162",
+          "existing_households": {
+            "standard": 27,
+            "accessible": 2,
+            "livelihood": 5
+          },
+          "rehab_capacity": {
+            "standard": 43,
+            "accessible": 4,
+            "livelihood": 8
+          },
+          "construction_expenditure_inr": 56250000,
+          "crew_requirement": 1,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+          "height_m": 19.2,
+          "gross_floor_area_m2": 2860.0
+        },
+        "DRH_08F7822FE908": {
+          "geometry_id": "DRH_08F7822FE908",
+          "existing_households": {
+            "standard": 28,
+            "accessible": 3,
+            "livelihood": 6
+          },
+          "rehab_capacity": {
+            "standard": 44,
+            "accessible": 5,
+            "livelihood": 9
+          },
+          "construction_expenditure_inr": 52500000,
+          "crew_requirement": 1,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+          "height_m": 19.2,
+          "gross_floor_area_m2": 3016.0
+        },
+        "DRH_D96AD8532171": {
+          "geometry_id": "DRH_D96AD8532171",
+          "existing_households": {
+            "standard": 38,
+            "accessible": 4,
+            "livelihood": 7
+          },
+          "rehab_capacity": {
+            "standard": 54,
+            "accessible": 6,
+            "livelihood": 10
+          },
+          "construction_expenditure_inr": 70000000,
+          "crew_requirement": 1,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+          "height_m": 19.2,
+          "gross_floor_area_m2": 3640.0
+        },
+        "DRH_9BBA096DF68A": {
+          "geometry_id": "DRH_9BBA096DF68A",
+          "existing_households": {
+            "standard": 42,
+            "accessible": 5,
+            "livelihood": 8
+          },
+          "rehab_capacity": {
+            "standard": 58,
+            "accessible": 7,
+            "livelihood": 11
+          },
+          "construction_expenditure_inr": 75000000,
+          "crew_requirement": 1,
+          "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2",
+          "height_m": 51.2,
+          "gross_floor_area_m2": 3952.0
+        }
+      }
+    },
+    "report": {
+      "schema_version": "1.0",
+      "plan_id": "SNAPSHOT_DHARAVI_REPLAN_V1",
+      "scenario_id": "DHARAVI_SPATIAL_DEMO",
+      "verdict": "ACCEPTED",
+      "checks": [
+        {
+          "check_id": "scenario_identity_matches",
+          "constraint_ref": "1",
+          "passed": true,
+          "message": null,
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": "scenario_id == 'DHARAVI_SPATIAL_DEMO'",
+          "actual": "scenario_id == 'DHARAVI_SPATIAL_DEMO'",
+          "explanation": null
+        },
+        {
+          "check_id": "pre_disruption_commitments_preserved",
+          "constraint_ref": "2",
+          "passed": true,
+          "message": "The replan must preserve the original commitments before the disruption period.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "required_blocks_exactly_once",
+          "constraint_ref": "4.1",
+          "passed": true,
+          "message": "All 8 required blocks are scheduled.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "no_duplicate_block_scheduling",
+          "constraint_ref": "4.1",
+          "passed": true,
+          "message": "No block is scheduled twice.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "valid_block_references",
+          "constraint_ref": "3",
+          "passed": true,
+          "message": "All event block ids exist in the scenario.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "scenario_land_eligibility",
+          "constraint_ref": "scenario.blocks.land_status",
+          "passed": true,
+          "message": "Every construction start is eligible under the scenario inputs.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "valid_configuration_references",
+          "constraint_ref": "3",
+          "passed": true,
+          "message": "All event configuration ids belong to their block.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "construction_duration_matches_configuration",
+          "constraint_ref": "3",
+          "passed": true,
+          "message": "Every construction span matches its configuration duration.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "construction_completes_within_horizon",
+          "constraint_ref": "3",
+          "passed": true,
+          "message": "Every scheduled construction completes within the horizon (16 periods).",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "housing_capacity_before_displacement",
+          "constraint_ref": "4.2",
+          "passed": true,
+          "message": "Housing capacity covers displaced households in every period and category.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "housing_compatibility_allocation",
+          "constraint_ref": "5",
+          "passed": true,
+          "message": "Every displacement is allocated compatible vacant housing of the same category.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "final_rehabilitation_accounting",
+          "constraint_ref": "4.1 / 4.2",
+          "passed": true,
+          "message": "All required households have compatible capacity at the planning horizon.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "temporary_accommodation_capacity",
+          "constraint_ref": "not_defined_in_model_v1.0",
+          "passed": true,
+          "message": "No temporary accommodation capacity is defined in mathematical_model.md v1.0",
+          "severity": "info",
+          "applicability": "not_applicable",
+          "block_ids": [],
+          "periods": [],
+          "expected": "team decision defining a temporary accommodation capacity parameter",
+          "actual": "no such constraint exists in the frozen model",
+          "explanation": "mathematical_model.md v1.0 defines no temporary/transit accommodation capacity: displaced households are rehoused directly into vacant permanent housing (starter + completed rehabilitation capacity, \u00a74.2/\u00a75 step 6). Enforcing a temporary accommodation capacity needs a team decision adding the parameter (capacity per category, holding duration, cost) to the frozen contract first."
+        },
+        {
+          "check_id": "crew_capacity_not_exceeded",
+          "constraint_ref": "4.3",
+          "passed": true,
+          "message": "Active crews never exceed the limit of 2 in any period.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "cash_balance_nonnegative",
+          "constraint_ref": "4.4",
+          "passed": true,
+          "message": "The cash balance is non-negative in every period (K_t >= 0).",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "revenue_receipt_timing",
+          "constraint_ref": "4.4",
+          "passed": true,
+          "message": "Every revenue credit lands exactly at completion + 1 period(s).",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "event_ordering_within_period",
+          "constraint_ref": "5",
+          "passed": true,
+          "message": "Events follow the \u00a75 step order within every period.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        },
+        {
+          "check_id": "event_consistency",
+          "constraint_ref": "5",
+          "passed": true,
+          "message": "Every event is paired, unique per construction, and carries scenario-consistent payloads.",
+          "severity": "error",
+          "applicability": "applied",
+          "block_ids": [],
+          "periods": [],
+          "expected": null,
+          "actual": null,
+          "explanation": null
+        }
+      ],
+      "discrepancies": [],
+      "solver_claimed_status": "OPTIMAL",
+      "period_states": [
+        {
+          "period": 0,
+          "vacant_housing": {
+            "standard": 33,
+            "accessible": 6,
+            "livelihood": 9
+          },
+          "available_crews": 1,
+          "opening_cash_balance_inr": 0,
+          "capital_inflow_inr": 175000000,
+          "cash_balance_inr": 131000000,
+          "construction_expenditure_inr": 44000000,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 498000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 31,
+            "accessible": 3,
+            "livelihood": 6
+          },
+          "housing_capacity": {
+            "standard": 64,
+            "accessible": 9,
+            "livelihood": 15
+          }
+        },
+        {
+          "period": 1,
+          "vacant_housing": {
+            "standard": 0,
+            "accessible": 4,
+            "livelihood": 3
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 131000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 83000000,
+          "construction_expenditure_inr": 48000000,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 498000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 64,
+            "accessible": 5,
+            "livelihood": 12
+          },
+          "housing_capacity": {
+            "standard": 64,
+            "accessible": 9,
+            "livelihood": 15
+          }
+        },
+        {
+          "period": 2,
+          "vacant_housing": {
+            "standard": 11,
+            "accessible": 4,
+            "livelihood": 5
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 83000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 21750000,
+          "construction_expenditure_inr": 61250000,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 55000000,
+          "pending_revenue_inr": 498000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_E10EE4011D2C"
+          ],
+          "displaced_households": {
+            "standard": 100,
+            "accessible": 10,
+            "livelihood": 19
+          },
+          "housing_capacity": {
+            "standard": 111,
+            "accessible": 14,
+            "livelihood": 24
+          }
+        },
+        {
+          "period": 3,
+          "vacant_housing": {
+            "standard": 20,
+            "accessible": 4,
+            "livelihood": 6
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 21750000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 6750000,
+          "construction_expenditure_inr": 70000000,
+          "sale_revenue_inr": 55000000,
+          "revenue_recognized_inr": 59000000,
+          "pending_revenue_inr": 443000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_BDC7D7237146"
+          ],
+          "displaced_households": {
+            "standard": 140,
+            "accessible": 14,
+            "livelihood": 27
+          },
+          "housing_capacity": {
+            "standard": 160,
+            "accessible": 18,
+            "livelihood": 33
+          }
+        },
+        {
+          "period": 4,
+          "vacant_housing": {
+            "standard": 45,
+            "accessible": 9,
+            "livelihood": 11
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 6750000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 9500000,
+          "construction_expenditure_inr": 56250000,
+          "sale_revenue_inr": 59000000,
+          "revenue_recognized_inr": 59000000,
+          "pending_revenue_inr": 384000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_3570DD2B078F"
+          ],
+          "displaced_households": {
+            "standard": 167,
+            "accessible": 16,
+            "livelihood": 32
+          },
+          "housing_capacity": {
+            "standard": 212,
+            "accessible": 25,
+            "livelihood": 43
+          }
+        },
+        {
+          "period": 5,
+          "vacant_housing": {
+            "standard": 73,
+            "accessible": 12,
+            "livelihood": 16
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 9500000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 16000000,
+          "construction_expenditure_inr": 52500000,
+          "sale_revenue_inr": 59000000,
+          "revenue_recognized_inr": 70000000,
+          "pending_revenue_inr": 325000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_1B769FB2D934"
+          ],
+          "displaced_households": {
+            "standard": 195,
+            "accessible": 19,
+            "livelihood": 38
+          },
+          "housing_capacity": {
+            "standard": 268,
+            "accessible": 31,
+            "livelihood": 54
+          }
+        },
+        {
+          "period": 6,
+          "vacant_housing": {
+            "standard": 78,
+            "accessible": 12,
+            "livelihood": 17
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 16000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 16000000,
+          "construction_expenditure_inr": 70000000,
+          "sale_revenue_inr": 70000000,
+          "revenue_recognized_inr": 60000000,
+          "pending_revenue_inr": 255000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_4B1402CB1162"
+          ],
+          "displaced_households": {
+            "standard": 233,
+            "accessible": 23,
+            "livelihood": 45
+          },
+          "housing_capacity": {
+            "standard": 311,
+            "accessible": 35,
+            "livelihood": 62
+          }
+        },
+        {
+          "period": 7,
+          "vacant_housing": {
+            "standard": 80,
+            "accessible": 12,
+            "livelihood": 18
+          },
+          "available_crews": 0,
+          "opening_cash_balance_inr": 16000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 1000000,
+          "construction_expenditure_inr": 75000000,
+          "sale_revenue_inr": 60000000,
+          "revenue_recognized_inr": 54000000,
+          "pending_revenue_inr": 195000000,
+          "livelihood_penalty_inr": 1,
+          "blocks_completed": [
+            "DRH_08F7822FE908"
+          ],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 355,
+            "accessible": 40,
+            "livelihood": 71
+          }
+        },
+        {
+          "period": 8,
+          "vacant_housing": {
+            "standard": 134,
+            "accessible": 18,
+            "livelihood": 28
+          },
+          "available_crews": 1,
+          "opening_cash_balance_inr": 1000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 55000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 54000000,
+          "revenue_recognized_inr": 68000000,
+          "pending_revenue_inr": 141000000,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [
+            "DRH_D96AD8532171"
+          ],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 409,
+            "accessible": 46,
+            "livelihood": 81
+          }
+        },
+        {
+          "period": 9,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 55000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 123000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 68000000,
+          "revenue_recognized_inr": 73000000,
+          "pending_revenue_inr": 73000000,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [
+            "DRH_9BBA096DF68A"
+          ],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 10,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 123000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 196000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 73000000,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 11,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 196000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 196000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 12,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 196000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 196000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 13,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 196000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 196000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 14,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 196000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 196000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 15,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 196000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 196000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        },
+        {
+          "period": 16,
+          "vacant_housing": {
+            "standard": 192,
+            "accessible": 25,
+            "livelihood": 39
+          },
+          "available_crews": 2,
+          "opening_cash_balance_inr": 196000000,
+          "capital_inflow_inr": 0,
+          "cash_balance_inr": 196000000,
+          "construction_expenditure_inr": 0,
+          "sale_revenue_inr": 0,
+          "revenue_recognized_inr": 0,
+          "pending_revenue_inr": 0,
+          "livelihood_penalty_inr": 0,
+          "blocks_completed": [],
+          "displaced_households": {
+            "standard": 275,
+            "accessible": 28,
+            "livelihood": 53
+          },
+          "housing_capacity": {
+            "standard": 467,
+            "accessible": 53,
+            "livelihood": 92
+          }
+        }
+      ],
+      "financial_summary": {
+        "initial_capital_inr": 175000000,
+        "total_cost_inr": 477000000,
+        "total_projected_revenue_inr": 498000000,
+        "realized_revenue_within_horizon_inr": 498000000,
+        "pending_revenue_after_horizon_inr": 0,
+        "final_cash_balance_inr": 196000000,
+        "min_cash_balance_inr": 1000000,
+        "cash_nonnegative_all_periods": true
+      }
+    }
+  }
+}

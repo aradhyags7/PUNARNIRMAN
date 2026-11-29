@@ -214,9 +214,9 @@ export function PlanOverview(
             <Row label="Configured floor area" value={`${number(configuredFloorArea)} m²`} />
             {impliedRate != null && (
               <Row
-                label="Blended cost / m² GFA"
+                label="Cost / rehab m²"
                 value={`₹${number(impliedRate)} / m²`}
-                title="Total construction expenditure divided by configured GFA"
+                title="Total construction expenditure (including any cross-subsidy GFA) divided by configured rehabilitation GFA"
               />
             )}
           </dl>

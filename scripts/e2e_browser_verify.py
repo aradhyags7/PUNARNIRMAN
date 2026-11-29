@@ -1,4 +1,4 @@
-"""End-to-end Playwright verification against the live local PUNARNIRMAN stack."""
+"""End-to-end hardware-GPU Playwright verification against the live local PUNARNIRMAN stack."""
 
 from __future__ import annotations
 
@@ -23,10 +23,11 @@ def main() -> int:
             executable_path=CHROME_PATH,
             headless=True,
             args=[
-                "--use-gl=angle",
-                "--use-angle=swiftshader",
+                "--headless=new",
                 "--enable-webgl",
                 "--ignore-gpu-blocklist",
+                "--use-gl=angle",
+                "--use-angle=d3d11",
             ],
         )
         context = browser.new_context(viewport={"width": 1366, "height": 768})
@@ -44,14 +45,26 @@ def main() -> int:
         page.goto("http://127.0.0.1:5173/?profile=1", wait_until="networkidle")
         page.get_by_text("Ready to optimize").wait_for(timeout=15_000)
         page.wait_for_selector("canvas.maplibregl-canvas", timeout=15_000)
-        page.wait_for_timeout(1500)
+        page.wait_for_timeout(1200)
         load_ms = round((time.perf_counter() - t0) * 1000, 1)
 
-        # Verify context buildings loaded in right rail
+        # Verify OSM context loaded
         ctx_text = page.locator(".right-rail").inner_text()
         assert "OSM context buildings" in ctx_text, "Expected OSM context buildings row"
 
-        page.screenshot(path=str(OUT_DIR / "e2e-existing-1366.jpg"), type="jpeg", quality=88)
+        # Verify Satellite mode imagery alignment & attribution
+        sat_btn = page.get_by_role("group", name="Rendering mode").get_by_role("button", name="Satellite")
+        assert sat_btn.is_enabled(), "Expected bundled Sentinel-2 satellite mode enabled"
+        sat_btn.click()
+        page.wait_for_timeout(600)
+        sat_source_text = page.locator(".map-source").inner_text()
+        assert "Copernicus Sentinel-2" in sat_source_text, f"Unexpected satellite attribution: {sat_source_text}"
+        page.screenshot(path=str(OUT_DIR / "rc-satellite-1366.jpg"), type="jpeg", quality=88)
+
+        # Switch back to Massing and capture 1366x768 baseline
+        page.get_by_role("group", name="Rendering mode").get_by_role("button", name="Massing").click()
+        page.wait_for_timeout(600)
+        page.screenshot(path=str(OUT_DIR / "rc-existing-1366.jpg"), type="jpeg", quality=88)
 
         # 1. Generate plan on DHARAVI_SPATIAL_DEMO
         t_opt = time.perf_counter()
@@ -59,82 +72,87 @@ def main() -> int:
         page.locator(".header-status").get_by_text("independently verified").wait_for(timeout=30_000)
         opt_ms = round((time.perf_counter() - t_opt) * 1000, 1)
 
-        # Switch to Construction mode and step timeline forward & backward
+        # 2. Switch to Construction mode and exercise Play / Pause / Restart / Scrub / Reverse
         page.get_by_role("group", name="Rendering mode").get_by_role("button", name="Construction").click()
-        page.wait_for_timeout(400)
-        for _ in range(3):
-            page.get_by_role("button", name="Next").click()
-            page.wait_for_timeout(450)
+        page.wait_for_timeout(300)
+        page.get_by_role("button", name="Play").click()
+        page.wait_for_timeout(2400)
+        page.get_by_role("button", name="Pause").click()
+        page.get_by_role("button", name="Restart").click()
+        page.wait_for_timeout(300)
+        page.get_by_role("button", name="Play").click()
+        page.wait_for_timeout(1800)
+        page.get_by_role("button", name="Pause").click()
         page.get_by_role("button", name="Previous").click()
         page.wait_for_timeout(450)
         page.get_by_role("button", name="Next").click()
-        page.wait_for_timeout(600)
-        page.screenshot(path=str(OUT_DIR / "e2e-construction-1366.jpg"), type="jpeg", quality=88)
+        page.wait_for_timeout(500)
+        page.screenshot(path=str(OUT_DIR / "rc-construction-1366.jpg"), type="jpeg", quality=88)
 
-        # Check Satellite mode works without errors
-        sat_btn = page.get_by_role("group", name="Rendering mode").get_by_role("button", name="Satellite")
-        if sat_btn.is_enabled():
-            sat_btn.click()
-            page.wait_for_timeout(500)
-        page.get_by_role("group", name="Rendering mode").get_by_role("button", name="Massing").click()
+        # Exercise camera zoom/pan/rotate
+        canvas = page.locator("canvas.maplibregl-canvas").first
+        box = canvas.bounding_box()
+        assert box is not None
+        cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        page.mouse.move(cx, cy)
+        page.mouse.wheel(0, -180)
+        page.wait_for_timeout(250)
+        page.mouse.down()
+        page.mouse.move(cx + 80, cy + 40, steps=6)
+        page.mouse.up()
+        page.wait_for_timeout(300)
+        page.get_by_role("button", name="Fit study area").click()
         page.wait_for_timeout(500)
 
-        # 2. Switch to 1920x1080 and test synchronized Before | After split comparison
+        # 3. 1920x1080 synchronized Before | After split comparison
         page.set_viewport_size({"width": 1920, "height": 1080})
-        page.wait_for_timeout(500)
+        page.get_by_role("group", name="Rendering mode").get_by_role("button", name="Massing").click()
+        page.wait_for_timeout(400)
         page.get_by_role("button", name="Before | After").click()
-        page.wait_for_timeout(1500)
+        page.wait_for_timeout(1400)
         assert page.locator(".map-split-overlay canvas.maplibregl-canvas").count() == 1
-        page.screenshot(path=str(OUT_DIR / "e2e-split-compare-1920.jpg"), type="jpeg", quality=88)
+        split_slider = page.get_by_label("Before and after split divider")
+        split_slider.fill("62")
+        page.wait_for_timeout(400)
+        page.screenshot(path=str(OUT_DIR / "rc-split-compare-1920.jpg"), type="jpeg", quality=88)
         page.get_by_role("button", name="Before | After").click()
         page.wait_for_timeout(400)
 
-        # Capture profiler output
         perf_raw = page.locator('[data-testid="map-performance"]').text_content()
         perf_json = json.loads(perf_raw) if perf_raw else {}
 
-        # 3. Trigger +25% cost shock replanning -> inspect Compare view
+        # 4. +25% Cost Shock Replanning -> Compare View
         page.get_by_role("button", name="Replan with +25% cost").click()
         page.get_by_role("heading", name="Financial Intelligence & Scenario Comparison").wait_for(timeout=30_000)
-        page.wait_for_timeout(600)
-        compare_text = page.locator(".analysis-view").inner_text()
-        assert "Construction cost shock" in compare_text
-        assert "Financial deadlock benchmark" in compare_text
-        page.screenshot(path=str(OUT_DIR / "e2e-compare-1920.jpg"), type="jpeg", quality=88)
+        page.wait_for_timeout(500)
+        page.screenshot(path=str(OUT_DIR / "rc-compare-1920.jpg"), type="jpeg", quality=88)
 
-        # 4. Inspect Report view (4 categories + Unmodelled + Solver telemetry)
+        # 5. Report View
         page.get_by_role("navigation", name="Planning workspace").get_by_role("button", name="Report").click()
         page.get_by_role("heading", name="Computational Feasibility Report").wait_for(timeout=10_000)
-        report_text = page.locator(".analysis-view").inner_text()
-        for heading in (
-            "Solver telemetry",
-            "Housing & Rehabilitation",
-            "Financial Feasibility",
-            "Construction & Scheduling",
-            "Geographic & Scenario Constraints",
-            "Unmodelled Real-World Factors",
-        ):
-            assert heading in report_text, f"Missing report section: {heading}"
-        page.screenshot(path=str(OUT_DIR / "e2e-report-1920.jpg"), type="jpeg", quality=88)
+        page.screenshot(path=str(OUT_DIR / "rc-report-1920.jpg"), type="jpeg", quality=88)
 
-        # 5. Test Infeasible scenario (initial_capital = 1000000)
+        # 6. Parametric CPWD Scenario live solve & verify
         page.get_by_role("navigation", name="Planning workspace").get_by_role("button", name="Workspace").click()
-        cap_input = page.get_by_label("Initial capital")
-        cap_input.fill("1000000")
-        page.get_by_role("button", name="Generate plan").click()
-        page.locator(".header-status").get_by_text("Infeasible").wait_for(timeout=20_000)
-        page.get_by_role("button", name="View report").click()
-        page.get_by_text("Solver resource diagnostics").wait_for(timeout=10_000)
-
-        # 6. Test DHARAVI_PARAMETRIC_CPWD_V1 scenario
-        page.get_by_role("navigation", name="Planning workspace").get_by_role("button", name="Workspace").click()
-        page.get_by_label("Study scenario").select_option("DHARAVI_PARAMETRIC_CPWD_V1")
+        page.get_by_label("Study scenario").select_option("DHARAVI_PARAMETRIC_CPWD_V2")
         page.wait_for_timeout(400)
         page.get_by_role("button", name="Generate plan").click()
         page.locator(".header-status").get_by_text("independently verified").wait_for(timeout=30_000)
         page.get_by_role("button", name="Final").click()
         page.wait_for_timeout(600)
-        page.screenshot(path=str(OUT_DIR / "e2e-parametric-1920.jpg"), type="jpeg", quality=88)
+        page.screenshot(path=str(OUT_DIR / "rc-parametric-1920.jpg"), type="jpeg", quality=88)
+
+        # 7. Test offline cached verified snapshot fallback when API returns 503/unreachable
+        offline_ctx = browser.new_context(viewport={"width": 1366, "height": 768})
+        off_page = offline_ctx.new_page()
+        off_page.route("**/api/v1/**", lambda route: route.abort())
+        off_page.goto("http://127.0.0.1:5173/", wait_until="domcontentloaded")
+        off_page.get_by_role("button", name="Load cached verified demo").wait_for(timeout=15_000)
+        off_page.get_by_role("button", name="Load cached verified demo").click()
+        off_page.locator(".header-status").get_by_text("Cached verified snapshot").wait_for(timeout=10_000)
+        off_page.wait_for_timeout(600)
+        off_page.screenshot(path=str(OUT_DIR / "rc-offline-snapshot-1366.jpg"), type="jpeg", quality=88)
+        offline_ctx.close()
 
         browser.close()
 

@@ -42,6 +42,7 @@ export default function App() {
   const [selected, setSelected] = useState<Selection | null>(null);
   const [status, setStatus] = useState('Connecting to planning service');
   const [connectionFailed, setConnectionFailed] = useState(false);
+  const [cachedSnapshotMode, setCachedSnapshotMode] = useState(false);
   const [connectionAttempt, setConnectionAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [issue, setIssue] = useState('');
@@ -68,6 +69,7 @@ export default function App() {
     const controller = new AbortController();
     void loadStudy(controller.signal).then((data) => { if (!controller.signal.aborted) setStudy(data); });
     setConnectionFailed(false);
+    setCachedSnapshotMode(false);
     setIssue('');
     setStatus('Connecting to planning service');
     api.health().then(() => api.scenarios()).then((entries) => {
@@ -86,7 +88,7 @@ export default function App() {
   }, [connectionAttempt]);
 
   useEffect(() => {
-    if (!scenarioId) return;
+    if (!scenarioId || cachedSnapshotMode) return;
     let live = true;
     api.scenario(scenarioId).then((data) => {
       if (!live) return;
@@ -255,6 +257,42 @@ export default function App() {
     }
   }
 
+  async function loadCachedSnapshot() {
+    try {
+      setBusy(true);
+      const response = await fetch('/data/demo_snapshot_v1.json');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const snap = await response.json() as {
+        snapshot_id: string;
+        shock_period: number;
+        scenario: ScenarioData;
+        original: { plan: Plan; report: Report };
+        revised: { plan: Plan; report: Report };
+      };
+      const origVerified = readVerifiedPlan(snap.original.plan, snap.original.report, snap.original.plan.plan_id, snap.scenario.scenario_id);
+      const revVerified = readVerifiedPlan(snap.revised.plan, snap.revised.report, snap.revised.plan.plan_id, snap.scenario.scenario_id);
+      setScenarios([{ scenario_id: snap.scenario.scenario_id, name: `${snap.scenario.name} (cached snapshot)`, dataset_kind: snap.scenario.dataset_kind }]);
+      setScenarioId(snap.scenario.scenario_id);
+      setScenario(snap.scenario);
+      setConfig(initialConfig(snap.scenario));
+      setOriginal(origVerified);
+      setRevised(revVerified);
+      setShowRevised(false);
+      setShockPeriod(snap.shock_period);
+      setAppliedShockPeriod(snap.shock_period);
+      setPeriod(0);
+      setSceneView('phase');
+      setCachedSnapshotMode(true);
+      setConnectionFailed(false);
+      setIssue(`Loaded immutable cached snapshot (${snap.snapshot_id}). Live optimization API is offline.`);
+      setStatus('Cached verified snapshot · API offline');
+    } catch {
+      setIssue('Could not load cached demonstration snapshot.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function onSubmit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void solvePlan(); }
   const guideAction = guideStep === 3
     ? { label: 'Run optimizer', disabled: !scenario || busy, invoke: () => configurationForm.current?.requestSubmit() }
@@ -370,8 +408,9 @@ export default function App() {
               </section>}
               </div>
               {tool === 'scenario' && config && <div className="rail-footer">
-                <button form="planning-config" type="submit" className="primary" disabled={busy}>{busy ? 'Processing…' : 'Generate plan'}</button>
-                {original && <button className="secondary" disabled={busy} onClick={() => void solvePlan({ original, effective: shockPeriod })}>Replan with +25% cost</button>}
+                <button form="planning-config" type="submit" className="primary" disabled={busy || cachedSnapshotMode}>{busy ? 'Processing…' : cachedSnapshotMode ? 'Live API offline (cached)' : 'Generate plan'}</button>
+                {original && !cachedSnapshotMode && <button className="secondary" disabled={busy} onClick={() => void solvePlan({ original, effective: shockPeriod })}>Replan with +25% cost</button>}
+                {original && cachedSnapshotMode && <button type="button" className="secondary" onClick={() => { setShowRevised(!showRevised); setPeriod(0); setSceneView('phase'); }}>{showRevised ? 'Show cached original' : 'Compare cached +25% shock'}</button>}
               </div>}
             </aside>}
             <StudyMap study={study} mode={sceneMode} view={sceneView} period={period} lastPeriod={last} speed={speed}
@@ -382,7 +421,14 @@ export default function App() {
               period={period} monthSize={monthSize} orderedIds={orderedIds} selection={selected}
               twin={twin} sceneView={sceneView} onSelectPeriod={changePeriod} onSelect={selectFeature} onReport={() => navigate('report')} />}
           </div>
-          {issue && <div className="workspace-issue" role="alert">{issue} {connectionFailed ? <button className="text-action" onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>Retry connection</button> : <button className="text-action" onClick={() => navigate('report')}>View report</button>}</div>}
+          {issue && <div className="workspace-issue" role="alert"><span>{issue}</span> <span className="button-row">{connectionFailed ? <>
+            <button className="text-action" onClick={() => void loadCachedSnapshot()}>Load cached verified demo</button>
+            <button className="text-action" onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>Retry connection</button>
+          </> : cachedSnapshotMode ? (
+            <button className="text-action" onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>Reconnect live API</button>
+          ) : (
+            <button className="text-action" onClick={() => navigate('report')}>View report</button>
+          )}</span></div>}
           <Timeline plan={plan} period={period} monthSize={monthSize} playing={playing} speed={speed}
             selected={selected} orderedIds={orderedIds} onPeriod={changePeriod} onPlay={() => {
               if (!playing && period >= last) setPeriod(0);

@@ -1,19 +1,29 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: PUNARNIRMAN demo with one EC2 host, SQS, private S3 and CloudFront
+Description: PUNARNIRMAN deployment with single EC2 host, SQS, private S3, and CloudFront (ap-southeast-2 Sydney ready)
 
 Parameters:
   VpcId:
     Type: AWS::EC2::VPC::Id
+    Description: VPC where the backend EC2 host and security group will be provisioned
   PublicSubnetId:
     Type: AWS::EC2::Subnet::Id
+    Description: Public subnet for the backend EC2 host (accessible via CloudFront origin)
   CloudFrontOriginPrefixListId:
     Type: String
     AllowedPattern: "pl-[0-9a-f]+"
-    Description: Region-local AWS-managed com.amazonaws.global.cloudfront.origin-facing prefix list
+    Description: >-
+      Region-local AWS-managed prefix list 'com.amazonaws.global.cloudfront.origin-facing'
+      (e.g., pl-b8a142d1 in ap-southeast-2 Sydney, pl-99a142f0 in ap-south-1 Mumbai)
   InstanceType:
     Type: String
     Default: t3.medium
-    Description: Confirm availability and approved budget before creating the stack
+    AllowedValues:
+      - t3.small
+      - t3.medium
+      - t3.large
+    Description: >-
+      Select t3.medium (4 GiB RAM, recommended for OR-Tools CP-SAT optimizer)
+      or t3.small (2 GiB RAM + 2 GiB swap, budget-saving option)
   LinuxAmi:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
     Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
@@ -22,6 +32,10 @@ Parameters:
     NoEcho: true
     AllowedPattern: "[A-Za-z0-9]{32,128}"
     ConstraintDescription: Use 32 to 128 random alphanumeric characters
+  GitRepoUrl:
+    Type: String
+    Default: ""
+    Description: "HTTPS URL of the Git repository to clone on initial boot (leave empty for manual/CI deployment)"
 
 Resources:
   ResultsBucket:
@@ -37,7 +51,15 @@ Resources:
       BucketEncryption:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
-      VersioningConfiguration: {Status: Enabled}
+      LifecycleConfiguration:
+        Rules:
+          - Id: CleanupIncompleteUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+          - Id: ExpireDemoResultsAfter30Days
+            Status: Enabled
+            ExpirationInDays: 30
 
   WebBucket:
     Type: AWS::S3::Bucket
@@ -52,6 +74,12 @@ Resources:
       BucketEncryption:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      LifecycleConfiguration:
+        Rules:
+          - Id: CleanupIncompleteUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
 
   DeadLetterQueue:
     Type: AWS::SQS::Queue
@@ -72,7 +100,7 @@ Resources:
   ApplicationLogs:
     Type: AWS::Logs::LogGroup
     Properties:
-      RetentionInDays: 14
+      RetentionInDays: 3
 
   HostRole:
     Type: AWS::IAM::Role
@@ -136,7 +164,93 @@ Resources:
             VolumeType: gp3
             VolumeSize: 20
             Encrypted: true
-            DeleteOnTermination: false
+            DeleteOnTermination: true
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euo pipefail
+          exec > >(tee -a /var/log/user-data.log) 2>&1
+          echo "=== Starting PUNARNIRMAN EC2 bootstrap ==="
+
+          # 1. Setup 2GB swap space to safeguard against OOM during optimizer runs
+          if [ ! -f /swapfile ]; then
+            echo "Creating 2GB swap file..."
+            dd if=/dev/zero of=/swapfile bs=1M count=2048 status=none
+            chmod 600 /swapfile
+            mkswap /swapfile
+            swapon /swapfile
+            echo "/swapfile swap swap defaults 0 0" >> /etc/fstab
+          fi
+
+          # 2. Install Docker and Git
+          echo "Installing Docker and Git..."
+          dnf install -y docker git
+          systemctl enable --now docker
+          usermod -aG docker ec2-user
+
+          # 3. Install Docker Compose plugin
+          echo "Installing Docker Compose..."
+          COMPOSE_DIR=/usr/local/lib/docker/cli-plugins
+          mkdir -p "$COMPOSE_DIR"
+          curl -SL "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64" \
+            -o "$COMPOSE_DIR/docker-compose"
+          chmod +x "$COMPOSE_DIR/docker-compose"
+
+          # 4. Prepare application directory & environment
+          APP_DIR=/opt/punarnirman
+          mkdir -p "$APP_DIR"
+          cat > "$APP_DIR/.env" <<EOF
+          PUNARNIRMAN_QUEUE_MODE=sqs
+          PUNARNIRMAN_SQS_QUEUE_URL=${JobsQueue}
+          PUNARNIRMAN_OBJECT_STORAGE=s3
+          PUNARNIRMAN_S3_BUCKET=${ResultsBucket}
+          PUNARNIRMAN_S3_PREFIX=backend
+          AWS_REGION=${AWS::Region}
+          AWS_DEFAULT_REGION=${AWS::Region}
+          PUNARNIRMAN_LOG_GROUP=${ApplicationLogs}
+          PUNARNIRMAN_ORIGIN_SECRET=${OriginSecret}
+          EOF
+          chmod 600 "$APP_DIR/.env"
+
+          # 5. Handle repository checkout & startup
+          GIT_REPO="${GitRepoUrl}"
+          if [ -n "$GIT_REPO" ]; then
+            echo "Cloning repository from $GIT_REPO..."
+            if git clone --branch final-merge --depth 1 "$GIT_REPO" "$APP_DIR/app"; then
+              cp "$APP_DIR/.env" "$APP_DIR/app/.env"
+              cd "$APP_DIR/app"
+              if [ -f infra/aws/compose.aws.yml ]; then
+                echo "Starting containers via Docker Compose..."
+                docker compose -f docker-compose.yml -f infra/aws/compose.aws.yml up -d --build || true
+              fi
+            else
+              echo "Git clone failed. Application directory is prepared; deploy manually when ready."
+            fi
+          else
+            echo "GitRepoUrl is empty. Initializing standby mode."
+            cat > "$APP_DIR/deploy.sh" << 'EOS'
+          #!/bin/bash
+          set -e
+          REPO_URL="$1"
+          if [ -z "$REPO_URL" ]; then
+            REPO_URL="https://github.com/punarnirman/punarnirman.git"
+          fi
+          BRANCH="$2"
+          if [ -z "$BRANCH" ]; then
+            BRANCH="final-merge"
+          fi
+          echo "Deploying PUNARNIRMAN from $REPO_URL ($BRANCH)..."
+          rm -rf /opt/punarnirman/app
+          git clone --branch "$BRANCH" --depth 1 "$REPO_URL" /opt/punarnirman/app
+          cp /opt/punarnirman/.env /opt/punarnirman/app/.env
+          cd /opt/punarnirman/app
+          docker compose -f docker-compose.yml -f infra/aws/compose.aws.yml up -d --build
+          echo "PUNARNIRMAN backend started successfully."
+          EOS
+            chmod +x "$APP_DIR/deploy.sh"
+          fi
+
+          echo "=== PUNARNIRMAN EC2 bootstrap complete ==="
       Tags:
         - Key: Name
           Value: PUNARNIRMAN demo
@@ -174,6 +288,45 @@ Resources:
             - Idempotency-Key
             - CloudFront-Viewer-Address
 
+  SpaRewriteFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub ${AWS::StackName}-spa-rewrite
+      AutoPublish: true
+      FunctionConfig:
+        Comment: >-
+          Rewrite extensionless frontend routes to /index.html for React Router SPA.
+          Never rewrites /api or /api/* paths. Static assets (paths with file
+          extensions) pass through unchanged. Applied only to the website (S3)
+          viewer-request; the /api/* behavior never sees this function.
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          var uri = request.uri;
+
+          // Already targeting index — pass through
+          if (uri === '/index.html') {
+            return request;
+          }
+
+          // API path — never rewrite (defence-in-depth: /api/* CacheBehavior
+          // takes precedence, so this branch is not normally reached)
+          if (uri === '/api' || uri.indexOf('/api/') === 0) {
+            return request;
+          }
+
+          // Static asset — path ends with a file extension (2-5 alnum chars)
+          // e.g. .js .css .png .svg .ico .woff2 .webp .json .txt .map .gz
+          if (/\.[a-z0-9]{2,5}$/i.test(uri)) {
+            return request;
+          }
+
+          // SPA client-side route — rewrite to /index.html, preserve querystring
+          request.uri = '/index.html';
+          return request;
+        }
+
   Edge:
     Type: AWS::CloudFront::Distribution
     DependsOn: HostAddress
@@ -202,7 +355,17 @@ Resources:
           ViewerProtocolPolicy: redirect-to-https
           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
           Compress: true
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt SpaRewriteFunction.FunctionARN
         CacheBehaviors:
+          - PathPattern: /api
+            TargetOriginId: API
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachedMethods: [GET, HEAD]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: !Ref ApiOriginRequest
           - PathPattern: /api/*
             TargetOriginId: API
             ViewerProtocolPolicy: https-only
@@ -237,3 +400,7 @@ Outputs:
   DistributionId: {Value: !Ref Edge}
   PublicUrl:
     Value: !Sub https://${Edge.DomainName}
+  ApiBaseUrl:
+    Value: !Sub https://${Edge.DomainName}/api
+  AwsRegion:
+    Value: !Ref "AWS::Region"

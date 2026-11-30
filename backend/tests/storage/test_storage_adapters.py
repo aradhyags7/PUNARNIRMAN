@@ -370,6 +370,27 @@ def test_s3_from_env():
     with pytest.raises(StorageConfigurationError):
         S3ObjectStorage.from_env({}, client=client)
 
+    with pytest.raises(StorageConfigurationError):
+        S3ObjectStorage.from_env({"PUNARNIRMAN_S3_BUCKET": "   "}, client=client)
+
+    default_prefix = S3ObjectStorage.from_env(
+        {"PUNARNIRMAN_S3_BUCKET": "bucket-default"},
+        client=client,
+    )
+    assert default_prefix.prefix == "backend"
+
+    empty_prefix = S3ObjectStorage.from_env(
+        {"PUNARNIRMAN_S3_BUCKET": "bucket-root", "PUNARNIRMAN_S3_PREFIX": ""},
+        client=client,
+    )
+    assert empty_prefix.prefix == ""
+
+    with pytest.raises(UnsafeKeyError):
+        S3ObjectStorage.from_env(
+            {"PUNARNIRMAN_S3_BUCKET": "bucket-bad", "PUNARNIRMAN_S3_PREFIX": "../bad"},
+            client=client,
+        )
+
 
 def test_s3_metadata_must_be_ascii():
     client = FakeS3Client()

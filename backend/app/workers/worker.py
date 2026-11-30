@@ -118,9 +118,18 @@ def main() -> None:
     stop = Event()
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, lambda *_: stop.set())
-    queue = SqsQueue(settings.sqs_queue_url, settings.lease_seconds) if settings.sqs_queue_url else None
+    queue = (
+        SqsQueue(
+            settings.sqs_queue_url,
+            settings.lease_seconds,
+            region_name=settings.aws_region,
+            endpoint_url=settings.sqs_endpoint_url,
+        )
+        if settings.queue_mode == "sqs" and settings.sqs_queue_url
+        else None
+    )
     with open_runtime(settings) as runtime:
-        worker = Worker(runtime, queue if settings.queue_mode == "sqs" else None)
+        worker = Worker(runtime, queue)
         LOG.info("Optimization worker started in %s mode", settings.queue_mode)
         while not stop.is_set():
             try:

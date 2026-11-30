@@ -1,0 +1,66 @@
+name: Deploy Backend via AWS SSM
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch to deploy"
+        required: true
+        default: "final-merge"
+  push:
+    branches:
+      - main
+      - final-merge
+    paths:
+      - "backend/**"
+      - "infra/**"
+      - "docker-compose.yml"
+      - ".github/workflows/deploy-backend.yml"
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ secrets.AWS_REGION || 'ap-southeast-2' }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+      - name: Trigger Remote Deployment via SSM Run Command
+        env:
+          BRANCH_NAME: ${{ github.event.inputs.branch || github.ref_name }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
+        run: |
+          echo "Sending deployment command to EC2 via AWS Systems Manager..."
+          COMMAND_ID=$(aws ssm send-command \
+            --targets "Key=tag:Name,Values=PUNARNIRMAN demo" \
+            --document-name "AWS-RunShellScript" \
+            --parameters "commands=[
+              \"set -e\",
+              \"/opt/punarnirman/deploy.sh $REPO_URL $BRANCH_NAME\"
+            ]" \
+            --comment "Automated PUNARNIRMAN backend deployment via GitHub Actions" \
+            --query "Command.CommandId" \
+            --output text)
+
+          echo "Command ID: $COMMAND_ID"
+          echo "Waiting for command execution to complete..."
+          aws ssm wait command-executed \
+            --command-id "$COMMAND_ID" \
+            --query "Status" || true
+
+          aws ssm list-command-invocations \
+            --command-id "$COMMAND_ID" \
+            --details \
+            --query "CommandInvocations[].CommandPlugins[].{Status:Status,Output:Output}" \
+            --output table

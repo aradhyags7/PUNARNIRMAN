@@ -25,10 +25,19 @@ class Runtime:
 
 @contextmanager
 def open_runtime(settings: Settings, *, seed_catalog: bool = False) -> Iterator[Runtime]:
-    storage = (
-        S3ObjectStorage.from_env() if settings.object_storage == "s3"
-        else LocalObjectStorage(settings.state_dir / "objects")
-    )
+    if settings.object_storage == "s3":
+        storage = (
+            S3ObjectStorage(
+                settings.s3_bucket,
+                prefix=settings.s3_prefix,
+                region_name=settings.aws_region,
+                endpoint_url=settings.s3_endpoint_url,
+            )
+            if settings.s3_bucket
+            else S3ObjectStorage.from_env()
+        )
+    else:
+        storage = LocalObjectStorage(settings.state_dir / "objects")
     with Database(settings.database_path or settings.state_dir / "jobs.sqlite3") as database:
         scenarios = ScenarioRepository(database)
         jobs = JobRepository(database)

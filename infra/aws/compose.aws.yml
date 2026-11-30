@@ -3,6 +3,7 @@ x-aws-logs: &aws_logs
   options:
     awslogs-region: ${AWS_DEFAULT_REGION:?AWS region is required}
     awslogs-group: ${PUNARNIRMAN_LOG_GROUP:?CloudWatch log group is required}
+    awslogs-create-group: "false"
 
 services:
   api:
@@ -18,6 +19,11 @@ services:
       NGINX_ENVSUBST_FILTER: ^PUNARNIRMAN_ORIGIN_SECRET$
     volumes:
       - ./infra/nginx/origin.conf.template:/etc/nginx/templates/default.conf.template:ro
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8080"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
     depends_on:
       api:
         condition: service_healthy

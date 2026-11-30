@@ -55,7 +55,7 @@ class S3ObjectStorage(ObjectStorage):
         if not bucket or not str(bucket).strip():
             raise StorageConfigurationError("S3 bucket name is required")
         _validate_prefix(prefix)
-        self.bucket = str(bucket)
+        self.bucket = str(bucket).strip()
         self.prefix = prefix.strip("/")
         self._client = client
         self._region_name = region_name
@@ -89,15 +89,20 @@ class S3ObjectStorage(ObjectStorage):
                 "S3 bucket is not configured: set PUNARNIRMAN_S3_BUCKET "
                 "(or S3_BUCKET / S3_BUCKET_NAME / AWS_S3_BUCKET)"
             )
+        prefix_raw = (
+            values.get("PUNARNIRMAN_S3_PREFIX")
+            if "PUNARNIRMAN_S3_PREFIX" in values
+            else (
+                values.get("S3_KEY_PREFIX")
+                if "S3_KEY_PREFIX" in values
+                else values.get("S3_PREFIX")
+            )
+        )
+        prefix = "backend" if prefix_raw is None else prefix_raw
         return cls(
             bucket,
             client=client,
-            prefix=(
-                values.get("PUNARNIRMAN_S3_PREFIX")
-                or values.get("S3_KEY_PREFIX")
-                or values.get("S3_PREFIX")
-                or ""
-            ),
+            prefix=prefix,
             region_name=values.get("AWS_REGION") or values.get("AWS_DEFAULT_REGION"),
             endpoint_url=(
                 values.get("PUNARNIRMAN_S3_ENDPOINT_URL")

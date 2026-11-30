@@ -7,7 +7,11 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /srv/punarnirman
 
 COPY backend/requirements.txt backend/requirements-lock.txt backend/requirements-geo.txt /tmp/requirements/
-RUN pip install --no-cache-dir -r /tmp/requirements/requirements.txt -r /tmp/requirements/requirements-geo.txt \
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libexpat1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir -r /tmp/requirements/requirements.txt -r /tmp/requirements/requirements-geo.txt \
     && useradd --system --uid 10001 --no-create-home planner \
     && install -d -o planner -g planner /var/lib/punarnirman
 

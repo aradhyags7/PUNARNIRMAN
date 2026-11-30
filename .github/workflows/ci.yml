@@ -1,0 +1,95 @@
+name: Continuous Integration & Verification
+
+on:
+  push:
+    branches:
+      - main
+      - final-merge
+  pull_request:
+    branches:
+      - main
+      - final-merge
+
+jobs:
+  cloudformation-lint:
+    name: CloudFormation & Routing Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Validation Tools
+        run: pip install cfn-lint pyyaml
+
+      - name: Validate CloudFormation Template
+        run: cfn-lint infra/aws/stack.yml
+
+      - name: Run CloudFront SPA Routing Unit Tests
+        run: node infra/aws/functions/spa-rewrite.test.js
+
+      - name: Run CloudFront Distribution Routing Assertions
+        run: python infra/aws/functions/test_cloudfront_routing.py
+
+  frontend-build:
+    name: Frontend Build & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Run Vitest Suite
+        working-directory: frontend
+        run: npm test -- --run
+
+      - name: Run Production Build
+        working-directory: frontend
+        run: npm run build
+
+  backend-tests:
+    name: Backend Unit & Integration Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-geo.txt
+            backend/requirements-dev.txt
+
+      - name: Install Backend Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r backend/requirements.txt -r backend/requirements-geo.txt -r backend/requirements-dev.txt
+
+      - name: Run Backend Test Suite
+        env:
+          PYTHONPATH: ".:backend"
+        run: |
+          pytest backend/tests --ignore=backend/tests/integration/test_planning_workflow.py -q

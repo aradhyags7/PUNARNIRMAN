@@ -1,0 +1,73 @@
+{
+  "method": "Local Vite development browser, 4x playback through period 28, built-in Dharavi study area. Desktop run reused the loaded map and reports the first idle from its original page load. Laptop run reloaded the page. Heap values are browser JavaScript heap, sampled, not total renderer or GPU memory.",
+  "desktop_1920x1080": {
+    "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "logicalProcessors": 12,
+    "firstIdleMs": 6279,
+    "camera": {
+      "samples": 180,
+      "meanMs": 9.15,
+      "p50Ms": 7.8,
+      "p95Ms": 15,
+      "maxMs": 65.9,
+      "fps": 109.25
+    },
+    "construction": {
+      "samples": 294,
+      "meanMs": 8.26,
+      "p50Ms": 7.1,
+      "p95Ms": 15.2,
+      "maxMs": 65.9,
+      "fps": 121.02
+    },
+    "timelineLatency": {
+      "samples": 31,
+      "meanMs": 21.73,
+      "p50Ms": 19.6,
+      "p95Ms": 35,
+      "maxMs": 60.5,
+      "fps": 46.02
+    },
+    "jsHeapMiB": {
+      "first": 28.2,
+      "latest": 43.1,
+      "peak": 63.6
+    }
+  },
+  "laptop_1366x768": {
+    "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "logicalProcessors": 12,
+    "firstIdleMs": 1235,
+    "camera": {
+      "samples": 136,
+      "meanMs": 8.03,
+      "p50Ms": 7.1,
+      "p95Ms": 11.1,
+      "maxMs": 69,
+      "fps": 124.5
+    },
+    "construction": {
+      "samples": 345,
+      "meanMs": 7.05,
+      "p50Ms": 6.8,
+      "p95Ms": 9.4,
+      "maxMs": 29.6,
+      "fps": 141.75
+    },
+    "timelineLatency": {
+      "samples": 29,
+      "meanMs": 17.87,
+      "p50Ms": 15.3,
+      "p95Ms": 29.3,
+      "maxMs": 64.3,
+      "fps": 55.95
+    },
+    "jsHeapMiB": {
+      "first": 67.1,
+      "latest": 57.9,
+      "peak": 75.6
+    }
+  }
+}

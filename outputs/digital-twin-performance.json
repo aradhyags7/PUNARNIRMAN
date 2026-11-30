@@ -1,0 +1,150 @@
+{
+  "laptop": {
+    "width": 1366,
+    "height": 768,
+    "beforePlayback": {
+      "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "logicalProcessors": 12,
+      "firstIdleMs": 1133,
+      "camera": {
+        "samples": 195,
+        "meanMs": 6.92,
+        "p50Ms": 6.9,
+        "p95Ms": 7.9,
+        "maxMs": 9.7,
+        "fps": 144.41
+      },
+      "construction": {
+        "samples": 356,
+        "meanMs": 6.94,
+        "p50Ms": 6.9,
+        "p95Ms": 7.7,
+        "maxMs": 14.2,
+        "fps": 143.99
+      },
+      "timelineLatency": {
+        "samples": 5,
+        "meanMs": 5.16,
+        "p50Ms": 5.7,
+        "p95Ms": 5.7,
+        "maxMs": 7.1,
+        "fps": 193.8
+      },
+      "jsHeapMiB": {
+        "first": 38.3,
+        "latest": 35.2,
+        "peak": 53.3
+      }
+    },
+    "afterPlayback": {
+      "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "logicalProcessors": 12,
+      "firstIdleMs": 1133,
+      "camera": {
+        "samples": 195,
+        "meanMs": 6.92,
+        "p50Ms": 6.9,
+        "p95Ms": 7.9,
+        "maxMs": 9.7,
+        "fps": 144.41
+      },
+      "construction": {
+        "samples": 1456,
+        "meanMs": 6.91,
+        "p50Ms": 6.9,
+        "p95Ms": 7.6,
+        "maxMs": 14.2,
+        "fps": 144.62
+      },
+      "timelineLatency": {
+        "samples": 55,
+        "meanMs": 7.1,
+        "p50Ms": 7.4,
+        "p95Ms": 8.5,
+        "maxMs": 10,
+        "fps": 140.85
+      },
+      "jsHeapMiB": {
+        "first": 38.3,
+        "latest": 40.3,
+        "peak": 69.5
+      }
+    }
+  },
+  "desktop": {
+    "width": 1920,
+    "height": 1080,
+    "beforePlayback": {
+      "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "logicalProcessors": 12,
+      "firstIdleMs": 1147,
+      "camera": {
+        "samples": 131,
+        "meanMs": 6.95,
+        "p50Ms": 6.9,
+        "p95Ms": 7.8,
+        "maxMs": 11.9,
+        "fps": 143.85
+      },
+      "construction": {
+        "samples": 89,
+        "meanMs": 6.77,
+        "p50Ms": 7,
+        "p95Ms": 7.6,
+        "maxMs": 10.1,
+        "fps": 147.77
+      },
+      "timelineLatency": {
+        "samples": 3,
+        "meanMs": 4.53,
+        "p50Ms": 3.8,
+        "p95Ms": 3.8,
+        "maxMs": 6.5,
+        "fps": 220.59
+      },
+      "jsHeapMiB": {
+        "first": 40.6,
+        "latest": 40.5,
+        "peak": 66.8
+      }
+    },
+    "afterPlayback": {
+      "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "logicalProcessors": 12,
+      "firstIdleMs": 1147,
+      "camera": {
+        "samples": 299,
+        "meanMs": 6.94,
+        "p50Ms": 6.9,
+        "p95Ms": 7.8,
+        "maxMs": 11.9,
+        "fps": 144.18
+      },
+      "construction": {
+        "samples": 840,
+        "meanMs": 6.88,
+        "p50Ms": 6.9,
+        "p95Ms": 7.6,
+        "maxMs": 10.1,
+        "fps": 145.32
+      },
+      "timelineLatency": {
+        "samples": 20,
+        "meanMs": 5.96,
+        "p50Ms": 6.5,
+        "p95Ms": 8.1,
+        "maxMs": 9,
+        "fps": 167.64
+      },
+      "jsHeapMiB": {
+        "first": 40.6,
+        "latest": 52.2,
+        "peak": 66.8
+      }
+    }
+  }
+}

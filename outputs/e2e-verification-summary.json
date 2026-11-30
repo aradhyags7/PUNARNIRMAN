@@ -1,0 +1,42 @@
+{
+  "initial_load_ms": 3968.9,
+  "dharavi_optimize_roundtrip_ms": 885.8,
+  "map_performance": {
+    "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "logicalProcessors": 12,
+    "firstIdleMs": 2693,
+    "camera": {
+      "samples": 145,
+      "meanMs": 8.5,
+      "p50Ms": 7,
+      "p95Ms": 8.4,
+      "maxMs": 112,
+      "fps": 117.59
+    },
+    "construction": {
+      "samples": 459,
+      "meanMs": 7.35,
+      "p50Ms": 6.9,
+      "p95Ms": 7.6,
+      "maxMs": 194.3,
+      "fps": 136.06
+    },
+    "timelineLatency": {
+      "samples": 8,
+      "meanMs": 6.63,
+      "p50Ms": 6.5,
+      "p95Ms": 8.4,
+      "maxMs": 8.5,
+      "fps": 150.94
+    },
+    "jsHeapMiB": {
+      "first": 15.5,
+      "latest": 54.1,
+      "peak": 54.1
+    }
+  },
+  "console_errors": [],
+  "page_errors": [],
+  "failed_requests": []
+}

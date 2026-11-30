@@ -496,7 +496,8 @@ export default function ProjectsApp() {
           {reviewDirty && !!project.prepared && <p className="p2-draft-note">Validate your saved draft to update the 3D concept.</p>}
           {panel !== 'scenario' && <ReviewPanel project={project} review={review} busy={busy} step={panel} selected={selected} inspections={inspections}
             onChange={changeReview} onDraw={index => startDrawing('site', index)} onImport={text => parseInput(text, true)} onSubmit={configure}
-            onSelect={setSelected} onNext={() => setPanel(panel === 'transit' ? 'households' : 'assumptions')} />}
+            onSelect={setSelected} onNext={() => setPanel(panel === 'transit' ? 'households' : 'assumptions')}
+            onOpenStep={(step, id) => { setPanel(step); setSelected(id ?? ''); }} />}
           {panel === 'scenario' && project.prepared && <section className="p2-section"><h2>Validated configurations</h2>
             <p>{concept ? 'The map shows the concept buildings. Generate a plan to schedule construction and returns.' : 'Enable Proposed concept on the map to see the buildings.'}</p>
             <p>{project.prepared.baseline_households} households in the largest block · {total(project.prepared.compatible_baseline)} compatible transit units.</p>

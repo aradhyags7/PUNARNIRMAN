@@ -45,8 +45,14 @@
 .p2-check input { min-height: 0; width: auto; accent-color: #2f725b; }
 .p2-section details { margin: 8px 0 0; color: #40584d; font-size: 12px; }
 .p2-section summary { cursor: pointer; }
-.p2-review-block { border-top: 1px solid #ebeeea; padding-top: 8px; }
+.p2-review-block { border-top: 1px solid #ebeeea; padding-top: 8px; scroll-margin-top: 84px; }
 .p2-review-block summary span { float: right; color: #697b70; font-size: 10px; }
+.p2-review-issues { padding-left: 16px; margin: 8px 0; color: #715021; font-size: 11px; line-height: 1.45; }
+.p2-review-checklist { margin: 12px 0; padding: 11px; border: 1px solid #e1e6df; border-radius: 6px; background: #f8faf7; }
+.p2-review-checklist h3 { font-size: 12px; margin: 0 0 4px; }
+.p2-review-checklist > div { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+.p2-review-checklist > div button { flex-shrink: 0; }
+.p2-panel-form .p2-section > .p2-primary { margin-top: 8px; }
 .p2-input-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 7px; }
 .p2-input-row > label { text-transform: capitalize; margin: 5px 0; }
 .p2-file { position: relative; display: inline-flex; align-items: center; cursor: pointer; color: #233b30; }

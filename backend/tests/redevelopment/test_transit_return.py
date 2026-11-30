@@ -150,6 +150,11 @@ def test_dynamic_geojson_project_worker_plan_and_immutable_history(tmp_path):
     inputs = Settings(state_dir=tmp_path)
     with TestClient(create_app(inputs)) as client, open_runtime(inputs) as runtime:
         boundary = mapping(box(72.85390, 19.03732, 72.85581, 19.03930))
+        inspected = client.post("/api/v2/boundaries/inspect", json={"boundary": boundary})
+        assert inspected.status_code == 200
+        boundary_geometry = shape(boundary)
+        preview = inspected.json()["existing_preview"]["features"]
+        assert len(preview) > 100 and all(boundary_geometry.buffer(1e-8).covers(shape(row["geometry"])) for row in preview)
         created = client.post("/api/v2/projects", json={"name": "Clicked boundary test",
                                                          "boundary": boundary, "boundary_confirmed": True})
         assert created.status_code == 201
@@ -172,6 +177,12 @@ def test_dynamic_geojson_project_worker_plan_and_immutable_history(tmp_path):
         assert len(assets["layers"]["study_buildings"]["features"]) > 100
         shape_boundary = shape(boundary)
         assert all(shape_boundary.buffer(1e-7).covers(shape(f["geometry"])) for f in assets["blocks"]["features"])
+        site_route = prefix + "/transit-sites/inspect"
+        site = client.post(site_route, json={"version": 2, "boundary": demo["review"]["sites"][0]["geometry"]})
+        assert site.status_code == 200 and site.json()["issues"] == [] and site.json()["area_m2"] >= 250
+        overlapping = client.post(site_route, json={"version": 2, "boundary": boundary})
+        assert overlapping.status_code == 200
+        assert "Transit cannot occupy the redevelopment area." in overlapping.json()["issues"]
         job(prefix + "/configurations", {"version": 2, "review": demo["review"]})
         result = job(prefix + "/optimize", {"version": 3, "strategy": "balanced"})
         plan_id = result["plan_id"]

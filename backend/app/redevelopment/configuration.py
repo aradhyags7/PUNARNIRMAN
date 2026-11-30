@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from typing import Literal
 
 from pydantic import Field, model_validator
-from shapely.geometry import shape
+from shapely.geometry import mapping, shape
+from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
+from pyproj import Transformer
 
 from app.geospatial.building_envelopes import EnvelopeRules, build_layout, project
 
@@ -85,17 +88,52 @@ def _massing(geometry, excluded, capacity, unit_area, max_floors, fsi, forward, 
     return None, "No envelopes fit the configured height, road buffers, setbacks and spacing."
 
 
-def generate(geo, assets, inputs: Review):
+@dataclass(frozen=True)
+class SiteContext:
+    study: BaseGeometry
+    coverage: BaseGeometry
+    observed: BaseGeometry
+    roads: BaseGeometry
+    restricted: BaseGeometry
+    forward: Transformer
+    inverse: Transformer
+
+    def check(self, value):
+        geographic = checked_boundary(value, min_area=250)
+        geometry = project(geographic, self.forward)
+        overlap = self.observed.intersection(geometry).area
+        distance = geometry.distance(self.roads) if not self.roads.is_empty else None
+        issues = []
+        if not self.coverage.covers(geographic):
+            issues.append("Site lies outside the retrieved geographic context.")
+        if self.study.intersection(geometry).area > 0.02:
+            issues.append("Transit cannot occupy the redevelopment area.")
+        if overlap > 0.5:
+            issues.append("Mapped building footprints intersect the proposed transit site.")
+        if self.restricted.intersection(geometry).area > 0.02:
+            issues.append("The transit site intersects a mapped exclusion.")
+        if distance is not None and distance > 150:
+            issues.append("The site is more than 150 m from a mapped road.")
+        return geometry, {"geometry": mapping(geographic), "area_m2": round(geometry.area, 2), "issues": issues,
+                          "mapped_overlap_m2": round(overlap, 2),
+                          "road_distance_m": round(distance, 1) if distance is not None else None}
+
+
+def site_context(geo, assets):
     metric, forward, inverse = transforms(geo)
+    layers = assets["layers"]
+    observed = unary_union([project(shape(row["geometry"]), forward) for row in layers["buildings"]["features"]])
+    roads = unary_union([project(shape(row["geometry"]), forward) for row in layers["roads"]["features"]])
+    return SiteContext(metric, shape(assets["coverage"]), observed, roads, exclusions(layers, forward), forward, inverse)
+
+
+def generate(geo, assets, inputs: Review):
     block_features = assets["blocks"]["features"]
     if set(inputs.households) != {block["id"] for block in block_features}:
         raise ValueError("Each generated block needs exactly one household review.")
-    context = shape(assets["coverage"])
-    observed = unary_union([project(shape(row["geometry"]), forward)
-                            for row in assets["layers"]["buildings"]["features"]])
-    roads = unary_union([project(shape(row["geometry"]), forward) for row in assets["layers"]["roads"]["features"]])
-    restricted = exclusions(assets["layers"], forward)
-    no_build = roads.buffer(3).union(restricted)
+    context = site_context(geo, assets)
+    forward, inverse = context.forward, context.inverse
+    no_build = context.roads.buffer(3).union(context.restricted)
     envelopes = {}
     block_status = []
     geographic_blocks = {block["id"]: project(shape(block["geometry"]), forward) for block in block_features}
@@ -138,19 +176,8 @@ def generate(geo, assets, inputs: Review):
     site_status = []
     for i, candidate in enumerate(inputs.sites, 1):
         identifier = f"T{i:02}"
-        geographic = checked_boundary(candidate.geometry, min_area=250)
-        geometry = project(geographic, forward)
-        reasons = []
-        if not context.covers(geographic):
-            reasons.append("Site lies outside the retrieved geographic context.")
-        if metric.intersection(geometry).area > 0.02:
-            reasons.append("Transit cannot occupy the redevelopment area.")
-        if observed.intersection(geometry).area > 0.5:
-            reasons.append("Mapped building footprints intersect the proposed transit site.")
-        if restricted.intersection(geometry).area > 0.02:
-            reasons.append("The transit site intersects a mapped exclusion.")
-        if not roads.is_empty and geometry.distance(roads) > 150:
-            reasons.append("The site is more than 150 m from a mapped road.")
+        geometry, inspection = context.check(candidate.geometry)
+        reasons = inspection["issues"]
         if not (candidate.availability_confirmed and candidate.no_existing_occupancy_confirmed and candidate.utilities_and_access_confirmed):
             reasons.append("Availability, occupancy, utilities and access require planner confirmation.")
         choices = []

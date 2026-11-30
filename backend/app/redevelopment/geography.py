@@ -103,7 +103,7 @@ def _osm(bounds, cache: Path):
         return json.loads(path.read_bytes())
     west, south, east, north = bounds
     window = f"{south:.6f},{west:.6f},{north:.6f},{east:.6f}"
-    query = ("[out:json][timeout:20][maxsize:25000000];("
+    query = ("[out:json][timeout:8][maxsize:25000000];("
              + "".join(f"way[{tag}]({window});" for tag in (
                  "building", "highway", "railway", '"natural"="water"', "waterway", '"landuse"="reservoir"',
                  '"amenity"~"school|hospital|clinic|police|fire_station"',
@@ -113,7 +113,7 @@ def _osm(bounds, cache: Path):
     raw = None
     for endpoint in OSM:
         try:
-            with requests.get(endpoint, params={"data": query}, headers={"User-Agent": USER_AGENT}, timeout=(5, 24),
+            with requests.get(endpoint, params={"data": query}, headers={"User-Agent": USER_AGENT}, timeout=(4, 10),
                               stream=True, allow_redirects=False) as response:
                 response.raise_for_status()
                 data = bytearray()
@@ -196,7 +196,7 @@ def _clip(items, extent, kind):
         yield feature(clipped, identifier, **properties)
 
 
-def harvest(geo, cache: Path):
+def harvest(geo, cache: Path, stage=lambda _label: None):
     metric, _, inverse = transforms(geo)
     extent = project(metric.buffer(300).envelope, inverse)
     imagery = None
@@ -205,12 +205,36 @@ def harvest(geo, cache: Path):
         if box(*context["bounds_wgs84"]).covers(geo):
             imagery = metadata if Polygon(metadata["coordinates"]).covers(geo) else None
             return _layers(local, geo, extent), {
+                "bounds_wgs84": context["bounds_wgs84"],
                 "records": [{"source": "Google Open Buildings V3 (study) and OpenStreetMap (context and infrastructure)",
                              "licences": ["CC BY 4.0", "ODbL 1.0"], "method": "Clipped repository-published snapshots",
                              "limitations": ["Cached OSM data lacks a dedicated water and facilities extract."]}],
                 "warnings": ["Cached data has limited geographic coverage. Water and facilities are unassessed."],
             }, imagery
-    raw = _osm(extent.bounds, cache)
+    from .vector_tiles import cache_file, load
+
+    tiles_cache = cache / "openfreemap"
+    raw = None
+    if not cache_file(tiles_cache, extent.bounds).is_file():
+        try:
+            raw = _osm(extent.bounds, cache)
+        except (ValueError, OSError):
+            stage("Overpass unavailable · loading OpenFreeMap vector data")
+    else:
+        stage("Loading cached OpenFreeMap vector data")
+    if raw is None:
+        try:
+            tiles = load(extent, tiles_cache, USER_AGENT, MAX_CONTEXT_FEATURES)
+        except (ValueError, OSError, KeyError, RuntimeError) as error:
+            raise ValueError(f"Geographic data unavailable from Overpass and OpenFreeMap. The boundary is saved. {error}") from error
+        return _layers(tiles["layers"], geo, extent, split_buildings=True), {
+            "records": [{"source": "OpenStreetMap via OpenFreeMap", "licence": "ODbL 1.0",
+                         "schema": "OpenMapTiles", "provider": "https://openfreemap.org/",
+                         "snapshot": tiles["snapshot"], "retrieved_at": tiles["retrieved_at"],
+                         "tile_count": tiles["tile_count"], "method": "Clipped z14 vector features with a 300 m context.",
+                         "limitations": ["Vector tiles generalize features. Missing mapped footprints do not establish vacancy."]}],
+            "warnings": ["OpenFreeMap fallback. Verify mapped footprints and site constraints with local survey data."],
+        }, imagery
     return _layers(_osm_layers(raw), geo, extent), {
         "records": [{"source": "OpenStreetMap via Overpass", "licence": "ODbL 1.0",
                      "snapshot_at": raw.get("osm3s", {}).get("timestamp_osm_base"), "provider": raw.get("provider"),
@@ -220,8 +244,28 @@ def harvest(geo, cache: Path):
     }, imagery
 
 
-def _layers(raw, geo, extent):
+def bundled_study_model(geo):
+    if not (DATA / "context.provenance.json").is_file():
+        return None
+    context, layers, _ = published_geometry()
+    if not box(*context["bounds_wgs84"]).covers(geo):
+        return None
+    return collection(_clip(layers["buildings"], geo, "buildings"))
+
+
+def _layers(raw, geo, extent, *, split_buildings=False):
     layers = {kind: collection(_clip(items, extent, kind)) for kind, items in raw.items()}
+    if split_buildings:
+        # Low-zoom vector providers can pack disconnected buildings into a single multipolygon.
+        footprints = []
+        for row in layers["buildings"]["features"]:
+            pieces = sorted(polygons(shape(row["geometry"])), key=lambda piece: piece.bounds)
+            for index, piece in enumerate(pieces):
+                identifier = f'{row["id"]}-{index + 1:03d}' if len(pieces) > 1 else row["id"]
+                footprints.append(feature(piece, identifier, **row["properties"]))
+                if len(footprints) > MAX_CONTEXT_FEATURES:
+                    raise ValueError("The vector extract exceeded the footprint limit. Select a smaller boundary.")
+        layers["buildings"] = collection(footprints)
     layers["study_buildings"] = collection(_clip(layers["buildings"]["features"], geo, "buildings"))
     return layers
 
@@ -304,16 +348,23 @@ def partition(geo, layers, target: int):
 def analyze(boundary, target, root, stage):
     geo = checked_boundary(boundary)
     stage("Retrieving geographic sources")
-    layers, provenance, imagery = harvest(geo, root / "osm-cache")
+    layers, provenance, imagery = harvest(geo, root / "osm-cache", stage)
     stage("Building and checking redevelopment blocks")
     blocks, manifest = partition(geo, layers, target)
     metric, forward, inverse = transforms(geo)
     extent = project(metric.buffer(300).envelope, inverse)
+    if "bounds_wgs84" in provenance:
+        extent = extent.intersection(box(*provenance["bounds_wgs84"]))
     restricted = exclusions(layers, forward).intersection(project(extent, forward))
     layers["restrictions"] = collection([feature(project(restricted, inverse), "mapped-exclusion",
                                                  source="Mapped railway and water buffers")] if not restricted.is_empty else [])
     if imagery:
         imagery = {**imagery, "url": "/data/processed/dharavi/satellite_rgb.png"}
+    elif any(record.get("schema") == "OpenMapTiles" for record in provenance["records"]):
+        # Publish the recovered geography without waiting on an independent imagery provider.
+        imagery = _cached_satellite(geo, root)
+        if not imagery:
+            provenance["warnings"].append("Satellite imagery is unavailable for this vector fallback.")
     else:
         stage("Discovering and preparing satellite imagery")
         try:
@@ -326,17 +377,29 @@ def analyze(boundary, target, root, stage):
             "satellite": imagery, "coverage": mapping(extent)}
 
 
+def _cached_satellite(geo, root):
+    key = sha256(geo.wkb).hexdigest()
+    directory = root / "satellite" / key
+    metadata = directory / "crop.metadata.json"
+    if metadata.is_file() and (directory / "crop.png").is_file():
+        try:
+            return {**json.loads(metadata.read_bytes()), "url": f"/api/v2/imagery/{key}"}
+        except (ValueError, OSError):
+            return None
+    return None
+
+
 def _satellite(geo, root):
     import rasterio
     from app.geospatial.raster import download_sentinel2_rgb
     from urllib.parse import urlsplit
 
+    cached = _cached_satellite(geo, root)
+    if cached:
+        return cached
     key = sha256(geo.wkb).hexdigest()
     directory = root / "satellite" / key
-    metadata = directory / "crop.metadata.json"
     image_path = directory / "crop.png"
-    if metadata.is_file() and image_path.is_file():
-        return {**json.loads(metadata.read_bytes()), "url": f"/api/v2/imagery/{key}"}
     now = datetime.now(timezone.utc)
     response = requests.post("https://earth-search.aws.element84.com/v1/search",
                              json={"collections": ["sentinel-2-l2a"], "bbox": list(geo.bounds), "limit": 12,

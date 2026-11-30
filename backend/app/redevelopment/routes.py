@@ -14,9 +14,9 @@ from pydantic import Field
 
 from app.config import REPO_ROOT
 
-from .configuration import Review
+from .configuration import Review, site_context
 from .contracts import Contract, Shock, Strategy
-from .geography import USER_AGENT, checked_boundary, facts
+from .geography import USER_AGENT, bundled_study_model, checked_boundary, facts
 from .projects import ProjectStore
 
 router = APIRouter(prefix="/api/v2")
@@ -53,6 +53,10 @@ class Configure(Revision):
     review: Review
 
 
+class SiteBoundary(Revision, Boundary):
+    pass
+
+
 class Optimize(Revision):
     strategy: Strategy = "balanced"
 
@@ -67,7 +71,8 @@ def cached_demo():
 
 @router.post("/boundaries/inspect")
 def inspect_boundary(payload: Boundary):
-    return facts(checked_boundary(payload.boundary))
+    boundary = checked_boundary(payload.boundary)
+    return {**facts(boundary), "existing_preview": bundled_study_model(boundary)}
 
 
 @router.post("/projects", status_code=201)
@@ -95,6 +100,15 @@ def project_plans(identifier: str, projects: Projects):
 @router.post("/projects/{identifier}/analyze", status_code=202)
 def analyze_project(identifier: str, payload: Analysis, projects: Projects, key: Key = None):
     return projects.submit(identifier, payload.version, "analyze", {"target": payload.target}, key)
+
+
+@router.post("/projects/{identifier}/transit-sites/inspect")
+def inspect_transit_site(identifier: str, payload: SiteBoundary, projects: Projects):
+    project = projects.project(identifier, payload.version)
+    if not project.get("assets"):
+        raise HTTPException(409, "Build the study model before drawing a transit site.")
+    _, inspection = site_context(checked_boundary(project["boundary"]), project["assets"]).check(payload.boundary)
+    return inspection
 
 
 @router.post("/projects/{identifier}/configurations", status_code=202)

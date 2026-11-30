@@ -30,16 +30,17 @@ def read_json(url: str):
         return json.load(response)
 
 
-def wait_ready(url: str, processes: list, timeout: float = 60):
+def wait_ready(url: str, processes: list, timeout: float = 60, *, expect_list: bool = False):
     deadline = time.monotonic() + timeout
     last_error = None
     while time.monotonic() < deadline:
         check_processes(processes)
         try:
             data = read_json(url)
-            if isinstance(data, dict) and data.get("queue_mode") == "local":
+            ready = isinstance(data, list) if expect_list else isinstance(data, dict) and data.get("queue_mode") == "local"
+            if ready:
                 return data
-            last_error = "unexpected health response (expected local queue)"
+            last_error = "expected a project list" if expect_list else "expected a local queue health response"
         except (OSError, ValueError) as exc:
             last_error = str(exc)
         time.sleep(0.5)
@@ -90,13 +91,15 @@ def main() -> int:
     parser.add_argument("--web-port", type=int, default=5173)
     parser.add_argument("--smoke", action="store_true", help="Run the existing real optimization/replan smoke test through the frontend proxy before serving.")
     parser.add_argument("--check", action="store_true", help="Run both live smoke scenarios and stop all services on completion.")
+    parser.add_argument("--backend-only", action="store_true", help="Start the API and worker behind an already running frontend.")
     args = parser.parse_args()
     processes = []
     isolated = TemporaryDirectory(prefix="punarnirman-check-") if args.check else None
     try:
-        if args.api_port == args.web_port:
+        if not args.backend_only and args.api_port == args.web_port:
             raise RuntimeError("API and web ports must be different.")
-        for port in (args.api_port, args.web_port):
+        ports = (args.api_port,) if args.backend_only else (args.api_port, args.web_port)
+        for port in ports:
             if not 1 <= port <= 65535:
                 raise RuntimeError(f"Invalid port: {port}")
             require_free_port(port)
@@ -104,9 +107,9 @@ def main() -> int:
         venv = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
         python = str(venv) if venv.is_file() else sys.executable
         npm = shutil.which("npm.cmd" if os.name == "nt" else "npm")
-        if not npm:
+        if not args.backend_only and not npm:
             raise RuntimeError("npm is not on PATH. Install Node.js and npm.")
-        if not (ROOT / "frontend/node_modules/vite").exists():
+        if not args.backend_only and not (ROOT / "frontend/node_modules/vite").exists():
             raise RuntimeError("Frontend dependencies missing. Run npm ci in frontend/.")
 
         state_dir = Path(isolated.name) if isolated else ROOT / ".punarnirman"
@@ -129,18 +132,21 @@ def main() -> int:
         start("API", [python, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(args.api_port)], ROOT / "backend", env, processes)
         wait_ready(api_origin + "/api/v1/health", processes)
         start("worker", [python, "-m", "app.workers.worker"], ROOT / "backend", env, processes)
-        start("frontend", [npm, "run", "dev", "--", "--host", "127.0.0.1", "--port", str(args.web_port), "--strictPort"], ROOT / "frontend", env, processes)
-        wait_ready(web_origin + "/api/v1/health", processes)
-        scenarios = read_json(web_origin + "/api/v1/scenarios")
+        if not args.backend_only:
+            start("frontend", [npm, "run", "dev", "--", "--host", "127.0.0.1", "--port", str(args.web_port), "--strictPort"], ROOT / "frontend", env, processes)
+        smoke_origin = api_origin if args.backend_only else web_origin
+        wait_ready(smoke_origin + "/api/v2/projects", processes, expect_list=True)
+        scenarios = read_json(smoke_origin + "/api/v1/scenarios")
         if not isinstance(scenarios, list) or not scenarios:
-            raise RuntimeError("The frontend proxy is reachable but the scenario catalog is empty or invalid.")
+            raise RuntimeError("The scenario catalog is empty or invalid.")
         if args.smoke or args.check:
-            subprocess.run([python, str(ROOT / "scripts/smoke_backend.py"), web_origin, "--spatial"], cwd=ROOT, env=env, check=True)
-            subprocess.run([python, str(ROOT / "scripts/smoke_redevelopment.py"), web_origin], cwd=ROOT, env=env, check=True)
+            subprocess.run([python, str(ROOT / "scripts/smoke_backend.py"), smoke_origin, "--spatial"], cwd=ROOT, env=env, check=True)
+            subprocess.run([python, str(ROOT / "scripts/smoke_redevelopment.py"), smoke_origin], cwd=ROOT, env=env, check=True)
         if args.check:
             print("Local integration smoke checks passed; stopping services.", flush=True)
             return 0
-        print(f"Local workspace: {web_origin} | API proxy and {len(scenarios)} catalog entries verified. Ctrl+C stops all services.", flush=True)
+        endpoint = api_origin if args.backend_only else web_origin
+        print(f"{'Local API and worker' if args.backend_only else 'Local workspace'}: {endpoint} | Project API verified. Ctrl+C stops the services started here.", flush=True)
         if not args.smoke:
             print("Worker process is running; job execution is not yet verified. Use --smoke to test it.", flush=True)
         while True:

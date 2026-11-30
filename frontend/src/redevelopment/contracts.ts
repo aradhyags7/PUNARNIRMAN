@@ -9,6 +9,9 @@ export type Household = { counts: Units; evidence: 'survey_aggregate' | 'planner
 export type Candidate = { name: string; geometry: Boundary; availability_confirmed: boolean;
   no_existing_occupancy_confirmed: boolean; utilities_and_access_confirmed: boolean; land_inr: number;
   disposition: 'retain' | 'repurpose' | 'decommission'; disposition_inr: number };
+export interface SiteInspection {
+  geometry: Boundary; area_m2: number; issues: string[]; mapped_overlap_m2: number; road_distance_m: number | null;
+}
 
 export interface Review {
   households: Record<string, Household>;
@@ -38,12 +41,14 @@ export interface Review {
   contingency_percent: number;
   larger_transit_percent: number;
 }
-export interface Facts { area_m2: number; perimeter_m: number; bounds: [number, number, number, number]; metric_crs: string }
+export interface Facts { area_m2: number; perimeter_m: number; bounds: [number, number, number, number]; metric_crs: string;
+  existing_preview?: FeatureCollection<Boundary> | null }
 export interface Assets {
   blocks: FeatureCollection<Boundary, { area_m2: number; building_ids: string[]; footprint_m2: number; area_near_mapped_road_m: number }>;
   layers: Record<string, FeatureCollection>;
   partition: { method: string; actual: number; road_divisions: number; excluded_area_m2: number };
   provenance: { warnings: string[]; records: Record<string, unknown>[] };
+  coverage?: Boundary;
   satellite?: { url: string; coordinates: [Point, Point, Point, Point]; attribution: string; acquisition_datetime: string };
 }
 export type Configuration = { id: string; capacity: Units; duration: number; readiness: number; land_inr: number; construction_inr: number;

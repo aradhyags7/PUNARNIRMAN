@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react';
 import { categories, total, type Candidate, type Project, type Review } from './contracts';
 import { number, rupees } from '../workspace/model';
+import { siteKey, type SiteInspections } from './reviewDraft';
 
 const settings = [
   ['capital_inr', 'Opening capital (₹)', 1, 10 ** 13], ['crews', 'Construction crews', 1, 12],
@@ -26,16 +27,19 @@ const settings = [
   ['larger_transit_percent', 'Additional capacity option (%)', 0, 100],
 ] as const;
 
-export function ReviewPanel({ project, review, busy, format, onChange, onDraw, onImport, onSubmit, onSelect }: {
-  project: Project; review: Review; busy: boolean; format: string;
-  onChange: (review: Review) => void; onDraw: () => void; onImport: (text: string) => void;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void; onSelect: (id: string) => void;
+export function ReviewPanel({ project, review, busy, step, selected, inspections, onChange, onDraw, onImport, onSubmit, onSelect, onNext }: {
+  project: Project; review: Review; busy: boolean; step: 'transit' | 'households' | 'assumptions'; selected: string; inspections: SiteInspections;
+  onChange: (review: Review) => void; onDraw: (index?: number) => void; onImport: (text: string) => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void; onSelect: (id: string) => void; onNext: () => void;
 }) {
   const updateSite = (index: number, next: Candidate) => onChange({ ...review, sites: review.sites.map((site, i) => i === index ? next : site) });
   const baseline = Math.max(0, ...Object.values(review.households).map(row => total(row.counts)));
   const compatible = categories.map(category => Math.max(0, ...Object.values(review.households).map(row => row.counts[category])));
+  const unresolved = Object.entries(review.households).filter(([, row]) => !row.source.trim() || !row.eligible || !total(row.counts)).map(([id]) => id);
+  const approvedSite = review.sites.some(site => site.availability_confirmed && site.no_existing_occupancy_confirmed &&
+    site.utilities_and_access_confirmed && !inspections[siteKey(site.geometry)]?.issues.length);
   return <form onSubmit={onSubmit} className="p2-panel-form">
-    <section className="p2-section">
+    {step === 'households' && <section className="p2-section">
       <h2>Household review</h2>
       <p>Enter aggregate households by compatibility category. Detected roofs provide geographic context.</p>
       {project.assets?.blocks.features.map(feature => {
@@ -58,15 +62,29 @@ export function ReviewPanel({ project, review, busy, format, onChange, onDraw, o
           <button type="button" onClick={() => onSelect(id)}>Highlight on map</button>
         </details>;
       })}
-    </section>
-    <section className="p2-section">
-      <h2>Reusable transit housing</h2>
-      <dl className="p2-kv">
-        <dt>Largest individual block</dt><dd>{baseline} households</dd>
-        <dt>Category-compatible baseline</dt><dd>{compatible.reduce((a, b) => a + b, 0)} units</dd>
-      </dl>
-      {review.sites.map((site, index) => <details className="p2-review-block" key={index}>
-        <summary>{site.name}</summary>
+      {unresolved.length > 0 && <p>Review {unresolved.join(', ')} before generating configurations.</p>}
+      <button type="button" className="p2-primary" onClick={onNext}>Continue to assumptions</button>
+    </section>}
+    {step === 'transit' && <section className="p2-section">
+      <h2>Transit sites</h2>
+      <p>Draw a candidate outside the study boundary and inside the mapped context. The map checks overlap, exclusions and road proximity.</p>
+      <div className="p2-actions p2-site-actions">
+        <button className="p2-primary" type="button" onClick={() => onDraw()} disabled={busy || review.sites.length >= 4}>Draw transit site</button>
+        <label className="p2-file">Import site GeoJSON<input type="file" aria-label="Import site GeoJSON" accept=".geojson,.json" disabled={busy || review.sites.length >= 4}
+          onChange={event => { const file = event.target.files?.[0]; if (file) void file.text().then(onImport); event.target.value = ''; }} /></label>
+      </div>
+      {!!baseline && <dl className="p2-kv">
+        <div><dt>Largest block</dt><dd>{baseline} households</dd></div>
+        <div><dt>Compatible baseline</dt><dd>{compatible.reduce((a, b) => a + b, 0)} units</dd></div>
+      </dl>}
+      {review.sites.map((site, index) => {
+        const id = `T${String(index + 1).padStart(2, '0')}`;
+        const checked = inspections[siteKey(site.geometry)];
+        return <details open={selected === id || undefined} className="p2-review-block" key={id}>
+        <summary>{id} · {site.name}</summary>
+        {checked && <p>{number(checked.area_m2)} m²{checked.road_distance_m != null && ` · ${number(checked.road_distance_m)} m to a mapped road`}</p>}
+        {checked?.issues.map(issue => <p className="p2-warning" key={issue}>{issue}</p>)}
+        {checked && !checked.issues.length && <p>Mapped checks passed. Confirm availability, occupancy, utilities and access below.</p>}
         <label>Site name<input required value={site.name} onChange={event => updateSite(index, { ...site, name: event.target.value })} /></label>
         <label>Acquisition or lease (₹)<input type="number" required min={0} value={site.land_inr}
           onChange={event => updateSite(index, { ...site, land_inr: Number(event.target.value) })} /></label>
@@ -80,16 +98,16 @@ export function ReviewPanel({ project, review, busy, format, onChange, onDraw, o
           <option value="retain">Retain</option><option value="repurpose">Repurpose</option><option value="decommission">Decommission</option></select></label>
         <label>End-of-project expense (₹)<input type="number" required min={0} value={site.disposition_inr}
           onChange={event => updateSite(index, { ...site, disposition_inr: Number(event.target.value) })} /></label>
-        <button type="button" onClick={() => onChange({ ...review, sites: review.sites.filter((_, i) => i !== index) })}>Remove candidate</button>
+        <div className="p2-actions">
+          <button type="button" onClick={() => onSelect(id)}>Show site</button>
+          <button type="button" onClick={() => onDraw(index)}>Edit outline</button>
+          <button type="button" onClick={() => onChange({ ...review, sites: review.sites.filter((_, i) => i !== index) })}>Remove candidate</button>
+        </div>
         {project.prepared?.sites[index]?.reasons.map(reason => <p key={reason} className="p2-warning">{reason}</p>)}
-      </details>)}
-      <div className="p2-actions">
-        <button type="button" onClick={onDraw} disabled={review.sites.length >= 4}>Draw transit site</button>
-        <label className="p2-file">Import site GeoJSON<input type="file" aria-label="Import site GeoJSON" accept=".geojson,.json" disabled={review.sites.length >= 4}
-          onChange={event => { const file = event.target.files?.[0]; if (file) void file.text().then(onImport); event.target.value = ''; }} /></label>
-      </div>
-    </section>
-    <section className="p2-section">
+      </details>})}
+      <button type="button" className="p2-continue" onClick={onNext}>Continue to households</button>
+    </section>}
+    {step === 'assumptions' && <section className="p2-section">
       <h2>Planning assumptions</h2>
       <p>Enter rates and limits for this option. Concepts use 3.2 m floors, mapped exclusions and assumed plot ratios.</p>
       <label>Rate source<input required minLength={3} value={review.rate_source}
@@ -103,8 +121,10 @@ export function ReviewPanel({ project, review, busy, format, onChange, onDraw, o
             onChange={event => onChange({ ...review, [key]: Number(event.target.value) })} />
         </label>)}</div>
       </details>
-      <p>Opening capital {rupees(review.capital_inr)} · {format}</p>
-      <button className="p2-primary" type="submit" disabled={busy || !review.sites.length}>Validate and configure</button>
-    </section>
+      <p>Opening capital {rupees(review.capital_inr)} · {review.horizon} periods</p>
+      {(unresolved.length > 0 || !approvedSite) && <p className="p2-warning">{unresolved.length > 0 && `Complete the household review for ${unresolved.join(', ')}. `}
+        {!approvedSite && 'Confirm at least one transit candidate that passes mapped checks.'}</p>}
+      <button className="p2-primary" type="submit" disabled={busy || unresolved.length > 0 || !approvedSite}>Validate and configure</button>
+    </section>}
   </form>;
 }

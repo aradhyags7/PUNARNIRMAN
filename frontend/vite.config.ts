@@ -1,12 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig, type Plugin } from 'vite';
+import { ServerResponse } from 'node:http';
+import { defineConfig, type Plugin, type ProxyOptions } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DHARAVI_SOURCE_DIR = path.resolve(__dirname, '..', 'data', 'processed', 'dharavi');
 const DHARAVI_URL_PREFIX = '/data/processed/dharavi/';
+const DEMO_URL = '/demo/dharavi-verified.json';
+const DEMO_SNAPSHOT = path.resolve(__dirname, '..', 'data', 'demo', 'punarnirman_v2_verified_snapshot.json');
 
 const ALLOWED_DHARAVI_FILES: Record<string, string> = {
   'boundary.geojson': 'application/geo+json; charset=utf-8',
@@ -24,11 +27,25 @@ const ALLOWED_DHARAVI_FILES: Record<string, string> = {
 };
 
 function dharaviAssetsPlugin(): Plugin {
+  function serveDemo(res: ServerResponse, filePath: string) {
+    fs.stat(filePath, (error, stat) => {
+      if (error || !stat.isFile()) {
+        res.statusCode = 404;
+        res.end();
+        return;
+      }
+      const stream = fs.createReadStream(filePath);
+      stream.on('error', () => res.destroy());
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': stat.size });
+      stream.pipe(res);
+    });
+  }
   return {
     name: 'punarnirman-dharavi-assets',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const pathname = (req.url ?? '').split('?')[0];
+        if (pathname === DEMO_URL) return serveDemo(res, DEMO_SNAPSHOT);
         if (!pathname.startsWith(DHARAVI_URL_PREFIX)) {
           return next();
         }
@@ -71,6 +88,7 @@ function dharaviAssetsPlugin(): Plugin {
       );
       server.middlewares.use((req, res, next) => {
         const rawPathname = (req.url ?? '').split('?')[0];
+        if (rawPathname === DEMO_URL) return serveDemo(res, path.resolve(__dirname, 'dist', `.${DEMO_URL}`));
         let pathname: string;
         try {
           pathname = decodeURIComponent(rawPathname);
@@ -117,6 +135,9 @@ function dharaviAssetsPlugin(): Plugin {
       });
     },
     closeBundle() {
+      const demoOutput = path.resolve(__dirname, 'dist', `.${DEMO_URL}`);
+      fs.mkdirSync(path.dirname(demoOutput), { recursive: true });
+      fs.copyFileSync(DEMO_SNAPSHOT, demoOutput);
       const outDir = path.resolve(__dirname, 'dist', 'data', 'processed', 'dharavi');
       fs.mkdirSync(outDir, { recursive: true });
       for (const filename of Object.keys(ALLOWED_DHARAVI_FILES)) {
@@ -129,9 +150,24 @@ function dharaviAssetsPlugin(): Plugin {
   };
 }
 
-const backendProxy = {
-  '/api/v1': process.env.PUNARNIRMAN_DEV_API_TARGET ?? 'http://127.0.0.1:8000',
-  '/api/v2': process.env.PUNARNIRMAN_DEV_API_TARGET ?? 'http://127.0.0.1:8000',
+const target = process.env.PUNARNIRMAN_DEV_API_TARGET ?? 'http://127.0.0.1:8000';
+
+function proxyUnavailable(res: ServerResponse) {
+  if (res.headersSent || res.writableEnded) return;
+  res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify({ error: { code: 'PLANNING_API_UNAVAILABLE', message: 'The planning service is offline.' } }));
+}
+
+const backendProxy: Record<string, string | ProxyOptions> = {
+  '/api/v1': target,
+  '/api/v2': {
+    target,
+    configure: proxy => {
+      proxy.on('error', (_error, _req, res) => {
+        if (res instanceof ServerResponse) proxyUnavailable(res);
+      });
+    },
+  },
 };
 
 export default defineConfig({

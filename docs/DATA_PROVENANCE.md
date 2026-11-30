@@ -134,3 +134,24 @@ Original dataset file: https://github.com/sanjanakrishnan/mumbai_spatial_data/bl
 Repository README and stated CC BY 4.0 attribution: https://github.com/sanjanakrishnan/mumbai_spatial_data/blob/main/README.md
 
 **Status: provisional historical study-area candidate only.** These are SRA slum-cluster polygons from a 2016 republished dataset, not a current official DNA boundary, not official sector boundaries, not cadastral parcels, and not proof of current ownership, consent or legal redevelopment permission. The source's `fstatus` field is retained as source metadata only; it is not interpreted as a current legal approval. The pilot must be reconciled with current official planning material and reviewed by the team before being described as an authoritative redevelopment boundary.
+
+---
+
+## Surrounding Geographic Context (OpenStreetMap ODbL 1.0)
+
+- **Source:** OpenStreetMap via Overpass API (`© OpenStreetMap contributors`, ODbL 1.0)
+- **Files:** `data/processed/dharavi/context_buildings.geojson` (`2,020` buildings), `context_roads.geojson` (`680` road segments), `context_railways.geojson` (`12` railway track segments), `context.provenance.json`
+- **Spatial Separation:** Context building polygons are clipped strictly outside the Kumbhar Wada `boundary.geojson` (`EPSG:32643`, `< 0.05 m²` intersection tolerance) and remain unchanged throughout all optimization and timeline simulations.
+- **Height Hierarchy:** `62` surrounding OSM buildings carry source-derived `height` or `building:levels` (`3 m/floor`) tags; untagged buildings and all `1,785` Kumbhar Wada study footprints (where `0` OSM height tags overlapped) retain the documented `Illustrative 4 m assumption`.
+
+## Satellite Imagery Provider Configuration
+
+By default (zero credentials required), the frontend renders bundled **10 m Copernicus Sentinel-2 Level-2A** (`S2C_43QBB_20261112_0_L2A`) for neighbourhood-level geographic context.
+
+To enable sub-metre licensed satellite tiles in MapLibre (`frontend/.env.local`), configure one of:
+- **MapTiler Satellite v2:** `VITE_SATELLITE_PROVIDER=maptiler` and `VITE_MAPTILER_KEY=<api_key>`
+- **Mapbox Satellite:** `VITE_SATELLITE_PROVIDER=mapbox` and `VITE_MAPBOX_TOKEN=<public_token>`
+- **Custom Licensed XYZ Tile Server:** `VITE_SATELLITE_PROVIDER=custom`, `VITE_SATELLITE_TILE_URL=<url>`, and `VITE_SATELLITE_ATTRIBUTION=<attribution>`
+
+If a configured high-resolution tile request fails or credentials are absent, the map falls back cleanly to bundled Sentinel-2 or Architectural Massing mode without blocking the workflow.
+

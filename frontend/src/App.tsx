@@ -4,26 +4,12 @@ import { Comparison, Feasibility, PlanOverview } from './workspace/Results';
 import { defaultLayers, layerLabels, loadStudy, StudyMap, type Layer, type StudyData } from './workspace/StudyMap';
 import { Timeline } from './workspace/Timeline';
 import { planGeometry, sceneModes, type SceneMode, type SceneView } from './workspace/twinModel';
-import {
-  DEFAULT_SUN_TIME_HOURS, isLowQualityRequested, parseThreeLayerToggles, USE_THREE_BUILDINGS,
-  writeThreeLayerTogglesToSearch, type ThreeLayerToggles,
-} from './workspace/three/config';
-import type { QualityTier } from './workspace/three/autoQuality';
-import { formatSolarTime } from './workspace/three/solar';
 import { markPeriodRequested } from './workspace/sceneProfile';
 import { DemoGuide } from './workspace/DemoGuide';
 import {
   DHARAVI_SCENARIO, number, phaseAt, readVerifiedPlan, rupees, totalHousing,
   type Diagnostics, type Housing, type Phase, type Plan, type Report, type ScenarioData, type Selection, type VerifiedPlan,
 } from './workspace/model';
-
-const threeToggleLabels: Record<keyof ThreeLayerToggles, string> = {
-  shadows: 'Shadows',
-  facadeDetail: 'Facade detail',
-  roofProps: 'Roof props',
-  landscaping: 'Concept landscaping',
-  groundShading: 'Ground shading',
-};
 
 const housingFields = ['standard', 'accessible', 'livelihood'] as const;
 type View = 'workspace' | 'compare' | 'report';
@@ -47,18 +33,17 @@ export default function App() {
   const [study, setStudy] = useState<StudyData | null>(null);
   const [sceneMode, setSceneMode] = useState<SceneMode>('massing');
   const [sceneView, setSceneView] = useState<SceneView>('before');
+  const [splitCompare, setSplitCompare] = useState(false);
   const [guideStep, setGuideStep] = useState<number | null>(null);
   const [layers, setLayers] = useState(defaultLayers);
-  const [threeToggles, setThreeToggles] = useState<ThreeLayerToggles>(() =>
-    parseThreeLayerToggles(typeof window !== 'undefined' ? window.location.search : ''),
-  );
-  const [sunTimeHours, setSunTimeHours] = useState(DEFAULT_SUN_TIME_HOURS);
-  const lowQualityMode = isLowQualityRequested();
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
   const [tool, setTool] = useState<'scenario' | 'layers'>('scenario');
   const [selected, setSelected] = useState<Selection | null>(null);
   const [status, setStatus] = useState('Connecting to planning service');
+  const [connectionFailed, setConnectionFailed] = useState(false);
+  const [cachedSnapshotMode, setCachedSnapshotMode] = useState(false);
+  const [connectionAttempt, setConnectionAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [issue, setIssue] = useState('');
   const [diagnostics, setDiagnostics] = useState<Diagnostics | null>(null);
@@ -83,22 +68,27 @@ export default function App() {
   useEffect(() => {
     const controller = new AbortController();
     void loadStudy(controller.signal).then((data) => { if (!controller.signal.aborted) setStudy(data); });
-    api.scenarios().then((entries) => {
+    setConnectionFailed(false);
+    setCachedSnapshotMode(false);
+    setIssue('');
+    setStatus('Connecting to planning service');
+    api.health().then(() => api.scenarios()).then((entries) => {
       if (controller.signal.aborted) return;
       setScenarios(entries);
       setScenarioId(entries.find((entry) => entry.scenario_id === DHARAVI_SCENARIO)?.scenario_id ?? entries[0]?.scenario_id ?? '');
       setStatus(entries.length ? 'Loading scenario' : 'No published scenarios');
-    }).catch(() => {
+    }).catch((error: unknown) => {
       if (!controller.signal.aborted) {
+        setConnectionFailed(true);
         setStatus('API unavailable');
-        setIssue('Start the local API and optimization worker to load planning scenarios.');
+        setIssue((error instanceof Error ? error.message : String(error)) + ' Start the local services with python scripts/dev.py --smoke, then retry.');
       }
     });
     return () => { controller.abort(); request.current?.abort(); };
-  }, []);
+  }, [connectionAttempt]);
 
   useEffect(() => {
-    if (!scenarioId) return;
+    if (!scenarioId || cachedSnapshotMode) return;
     let live = true;
     api.scenario(scenarioId).then((data) => {
       if (!live) return;
@@ -138,7 +128,7 @@ export default function App() {
   function selectScenario(next: string) {
     request.current?.abort();
     setScenarioId(next); setScenario(null); setConfig(null); setSelected(null);
-    setOriginal(null); setRevised(null); setShowRevised(false);
+    setOriginal(null); setRevised(null); setShowRevised(false); setSplitCompare(false);
     setPlaying(false); setPeriod(0); setIssue(''); setRejected(null); setDiagnostics(null);
     setSceneView('before');
     setStatus('Loading scenario');
@@ -150,29 +140,14 @@ export default function App() {
   }
 
   function navigate(next: View) { setPlaying(false); setView(next); }
-  function updateThreeToggles(next: ThreeLayerToggles) {
-    setThreeToggles(next);
-    if (typeof window !== 'undefined' && window.history?.replaceState) {
-      const nextSearch = writeThreeLayerTogglesToSearch(next, window.location.search);
-      window.history.replaceState(null, '', `${window.location.pathname}${nextSearch}`);
-    }
-  }
-  function handleThreeAutoQuality(tier: QualityTier) {
-    if (tier === 'no_shadows') {
-      setThreeToggles((cur) => ({ ...cur, shadows: false }));
-    } else if (tier === 'minimal') {
-      setThreeToggles({
-        shadows: false, facadeDetail: false, roofProps: false, landscaping: false, groundShading: false,
-      });
-    }
-  }
   function changePeriod(next: number) {
     if (next !== period) markPeriodRequested();
-    setPlaying(false); setSceneView('phase'); setPeriod(next);
+    setPlaying(false); setSplitCompare(false); setSceneView('phase'); setPeriod(next);
   }
 
   function changeSceneView(next: SceneView) {
     setPlaying(false);
+    setSplitCompare(false);
     setSceneView(next);
     if (next === 'final' && plan) setPeriod(Math.min(plan.metrics.makespan_periods, last));
     if (next === 'before' && selected?.kind === 'proposed') setSelected(null);
@@ -180,19 +155,29 @@ export default function App() {
 
   function changeGuideStep(index: number) {
     setGuideStep(index);
-    navigate(index === 8 ? 'report' : 'workspace');
+    if (index === 6) {
+      navigate('compare');
+      return;
+    }
+    if (index === 8) {
+      navigate('report');
+      return;
+    }
+    navigate('workspace');
     if (index === 0 || index === 1) {
       setSceneMode(index === 0 && study?.satellite.status === 'loaded' ? 'satellite' : 'massing');
       changeSceneView('before');
     } else if (index === 2 || index === 3 || index === 7) {
+      setSplitCompare(false);
       setLeftOpen(true);
       setTool('scenario');
     } else if (index === 4 && plan) {
       setSceneMode('construction');
       changePeriod(0);
-    } else if ((index === 5 || index === 6) && plan) {
+    } else if (index === 5 && plan) {
       setSceneMode('massing');
-      changeSceneView('final');
+      setSceneView('final');
+      setSplitCompare(true);
     }
   }
 
@@ -272,11 +257,47 @@ export default function App() {
     }
   }
 
+  async function loadCachedSnapshot() {
+    try {
+      setBusy(true);
+      const response = await fetch('/data/demo_snapshot_v1.json');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const snap = await response.json() as {
+        snapshot_id: string;
+        shock_period: number;
+        scenario: ScenarioData;
+        original: { plan: Plan; report: Report };
+        revised: { plan: Plan; report: Report };
+      };
+      const origVerified = readVerifiedPlan(snap.original.plan, snap.original.report, snap.original.plan.plan_id, snap.scenario.scenario_id);
+      const revVerified = readVerifiedPlan(snap.revised.plan, snap.revised.report, snap.revised.plan.plan_id, snap.scenario.scenario_id);
+      setScenarios([{ scenario_id: snap.scenario.scenario_id, name: `${snap.scenario.name} (cached snapshot)`, dataset_kind: snap.scenario.dataset_kind }]);
+      setScenarioId(snap.scenario.scenario_id);
+      setScenario(snap.scenario);
+      setConfig(initialConfig(snap.scenario));
+      setOriginal(origVerified);
+      setRevised(revVerified);
+      setShowRevised(false);
+      setShockPeriod(snap.shock_period);
+      setAppliedShockPeriod(snap.shock_period);
+      setPeriod(0);
+      setSceneView('phase');
+      setCachedSnapshotMode(true);
+      setConnectionFailed(false);
+      setIssue(`Loaded immutable cached snapshot (${snap.snapshot_id}). Live optimization API is offline.`);
+      setStatus('Cached verified snapshot · API offline');
+    } catch {
+      setIssue('Could not load cached demonstration snapshot.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function onSubmit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void solvePlan(); }
   const guideAction = guideStep === 3
     ? { label: 'Run optimizer', disabled: !scenario || busy, invoke: () => configurationForm.current?.requestSubmit() }
     : guideStep === 4
-      ? { label: 'Play timeline', disabled: !plan || playing, invoke: () => { setSceneView('phase'); setPlaying(true); } }
+      ? { label: 'Play timeline', disabled: !plan || playing, invoke: () => { setSplitCompare(false); setSceneView('phase'); setPlaying(true); } }
       : guideStep === 7
         ? { label: 'Run cost shock', disabled: !original || busy, invoke: () => { if (original) void solvePlan({ original, effective: shockPeriod }); } }
         : undefined;
@@ -379,33 +400,6 @@ export default function App() {
                     <span>{layerLabels[key]}{missing && <small> · unavailable</small>}</span>
                   </label>;
                 })}
-                {USE_THREE_BUILDINGS && <>
-                  <h2>3D details</h2>
-                  {(Object.keys(threeToggleLabels) as (keyof ThreeLayerToggles)[]).map((key) => (
-                    <label className="toggle" key={key}>
-                      <input
-                        type="checkbox"
-                        checked={!lowQualityMode && threeToggles[key]}
-                        disabled={lowQualityMode}
-                        onChange={() => updateThreeToggles({ ...threeToggles, [key]: !threeToggles[key] })}
-                      />
-                      <span>{threeToggleLabels[key]}{lowQualityMode && <small> · low quality</small>}</span>
-                    </label>
-                  ))}
-                  <h2>Sun time</h2>
-                  <label className="field sun-slider-row">
-                    Time of day <span>{formatSolarTime(sunTimeHours)}</span>
-                    <input
-                      type="range"
-                      min={6}
-                      max={18}
-                      step={0.25}
-                      value={sunTimeHours}
-                      disabled={lowQualityMode}
-                      onChange={(event) => setSunTimeHours(Number(event.target.value))}
-                    />
-                  </label>
-                </>}
                 <details className="source-details"><summary>Sources and limitations</summary>
                   <p>Historical Kumbhar Wada cluster geometry defines this provisional study area. Redevelopment blocks are computational partitions.</p>
                   <p>Contains modified Copernicus Sentinel data. Building detections come from Google Open Buildings V3. Existing heights use an illustrative 4 m assumption. Road geometry is © OpenStreetMap contributors.</p>
@@ -414,22 +408,31 @@ export default function App() {
               </section>}
               </div>
               {tool === 'scenario' && config && <div className="rail-footer">
-                <button form="planning-config" type="submit" className="primary" disabled={busy}>{busy ? 'Processing…' : 'Generate plan'}</button>
-                {original && <button className="secondary" disabled={busy} onClick={() => void solvePlan({ original, effective: shockPeriod })}>Replan with +25% cost</button>}
+                <button form="planning-config" type="submit" className="primary" disabled={busy || cachedSnapshotMode}>{busy ? 'Processing…' : cachedSnapshotMode ? 'Live API offline (cached)' : 'Generate plan'}</button>
+                {original && !cachedSnapshotMode && <button className="secondary" disabled={busy} onClick={() => void solvePlan({ original, effective: shockPeriod })}>Replan with +25% cost</button>}
+                {original && cachedSnapshotMode && <button type="button" className="secondary" onClick={() => { setShowRevised(!showRevised); setPeriod(0); setSceneView('phase'); }}>{showRevised ? 'Show cached original' : 'Compare cached +25% shock'}</button>}
               </div>}
             </aside>}
-            <StudyMap study={study} mode={sceneMode} view={sceneView} period={period} speed={speed}
+            <StudyMap study={study} mode={sceneMode} view={sceneView} period={period} lastPeriod={last} speed={speed}
               twinPlan={twin} planReady={!!plan} layers={layers} phases={phases} modelled={modelled}
-              threeToggles={threeToggles} sunTimeHours={sunTimeHours} onThreeAutoQuality={handleThreeAutoQuality}
-              selected={selected} onSelect={selectFeature} onMode={setSceneMode} onView={changeSceneView} />
+              selected={selected} splitCompare={splitCompare} onSplitCompare={setSplitCompare}
+              onSelect={selectFeature} onMode={setSceneMode} onView={changeSceneView} />
             {rightOpen && <PlanOverview study={study} scenario={scenario} plan={plan} report={displayed?.report ?? null}
               period={period} monthSize={monthSize} orderedIds={orderedIds} selection={selected}
-              twin={twin} sceneView={sceneView} onSelect={selectFeature} onReport={() => navigate('report')} />}
+              twin={twin} sceneView={sceneView} onSelectPeriod={changePeriod} onSelect={selectFeature} onReport={() => navigate('report')} />}
           </div>
-          {issue && <div className="workspace-issue" role="alert">{issue} <button className="text-action" onClick={() => navigate('report')}>View report</button></div>}
+          {issue && <div className="workspace-issue" role="alert"><span>{issue}</span> <span className="button-row">{connectionFailed ? <>
+            <button className="text-action" onClick={() => void loadCachedSnapshot()}>Load cached verified demo</button>
+            <button className="text-action" onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>Retry connection</button>
+          </> : cachedSnapshotMode ? (
+            <button className="text-action" onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>Reconnect live API</button>
+          ) : (
+            <button className="text-action" onClick={() => navigate('report')}>View report</button>
+          )}</span></div>}
           <Timeline plan={plan} period={period} monthSize={monthSize} playing={playing} speed={speed}
             selected={selected} orderedIds={orderedIds} onPeriod={changePeriod} onPlay={() => {
               if (!playing && period >= last) setPeriod(0);
+              setSplitCompare(false);
               setSceneView('phase');
               setPlaying(!playing);
             }} onSpeed={setSpeed} onSelect={selectFeature} />
@@ -438,12 +441,12 @@ export default function App() {
           orderedIds={orderedIds}
           shockPeriod={appliedShockPeriod} onExplore={(entry: Plan) => {
             setShowRevised(entry.plan_id === revised?.plan.plan_id);
-            setPeriod(0); setSceneView('phase'); setSelected(null);
+            setPeriod(0); setSplitCompare(false); setSceneView('phase'); setSelected(null);
             setIssue(''); setDiagnostics(null); setRejected(null);
             setStatus(entry.solver_status === 'OPTIMAL' ? 'Optimal · independently verified' : 'Feasible · independently verified');
             navigate('workspace');
           }} />}
-        {view === 'report' && <Feasibility report={issue ? rejected : displayed?.report ?? null} diagnostics={diagnostics} failed={issue} />}
+        {view === 'report' && <Feasibility plan={displayed?.plan ?? null} report={issue ? rejected : displayed?.report ?? null} diagnostics={diagnostics} failed={issue} />}
       </main>
     </div>
   );

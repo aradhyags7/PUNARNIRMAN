@@ -19,8 +19,8 @@
   },
   "blocks": [
     {
-      "block_id": "DRH_004AA8C04657",
-      "geometry_id": "DRH_004AA8C04657",
+      "block_id": "DRH_08F7822FE908",
+      "geometry_id": "DRH_08F7822FE908",
       "land_status": "scenario_approved",
       "required_redevelopment": true,
       "existing_households": {
@@ -65,8 +65,8 @@
       ]
     },
     {
-      "block_id": "DRH_15CAB3FD17AC",
-      "geometry_id": "DRH_15CAB3FD17AC",
+      "block_id": "DRH_1B769FB2D934",
+      "geometry_id": "DRH_1B769FB2D934",
       "land_status": "scenario_approved",
       "required_redevelopment": true,
       "existing_households": {
@@ -111,8 +111,8 @@
       ]
     },
     {
-      "block_id": "DRH_293B99F04C52",
-      "geometry_id": "DRH_293B99F04C52",
+      "block_id": "DRH_3570DD2B078F",
+      "geometry_id": "DRH_3570DD2B078F",
       "land_status": "scenario_approved",
       "required_redevelopment": true,
       "existing_households": {
@@ -157,8 +157,8 @@
       ]
     },
     {
-      "block_id": "DRH_4182EAFCBECD",
-      "geometry_id": "DRH_4182EAFCBECD",
+      "block_id": "DRH_4B1402CB1162",
+      "geometry_id": "DRH_4B1402CB1162",
       "land_status": "scenario_approved",
       "required_redevelopment": true,
       "existing_households": {
@@ -203,8 +203,8 @@
       ]
     },
     {
-      "block_id": "DRH_5ECF9150999A",
-      "geometry_id": "DRH_5ECF9150999A",
+      "block_id": "DRH_9BBA096DF68A",
+      "geometry_id": "DRH_9BBA096DF68A",
       "land_status": "scenario_approved",
       "required_redevelopment": true,
       "existing_households": {
@@ -226,7 +226,7 @@
           "total_cost_inr": 60000000,
           "sale_revenue_inr": 73000000,
           "livelihood_penalty": 1,
-          "height_m": 22.4,
+          "height_m": 51.2,
           "gross_floor_area_m2": 3952.0,
           "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
         },
@@ -242,15 +242,15 @@
           "total_cost_inr": 69000000,
           "sale_revenue_inr": 73000000,
           "livelihood_penalty": 2,
-          "height_m": 25.6,
+          "height_m": 54.4,
           "gross_floor_area_m2": 3952.0,
           "provenance_ref": "DHARAVI_DEMO_ASSUMPTIONS_V2"
         }
       ]
     },
     {
-      "block_id": "DRH_8E771D442D60",
-      "geometry_id": "DRH_8E771D442D60",
+      "block_id": "DRH_BDC7D7237146",
+      "geometry_id": "DRH_BDC7D7237146",
       "land_status": "scenario_approved",
       "required_redevelopment": true,
       "existing_households": {
@@ -295,8 +295,8 @@
       ]
     },
     {
-      "block_id": "DRH_B4AD9AB1B5B5",
-      "geometry_id": "DRH_B4AD9AB1B5B5",
+      "block_id": "DRH_D96AD8532171",
+      "geometry_id": "DRH_D96AD8532171",
       "land_status": "scenario_approved",
       "required_redevelopment": true,
       "existing_households": {
@@ -341,8 +341,8 @@
       ]
     },
     {
-      "block_id": "DRH_D0422CD0EB4A",
-      "geometry_id": "DRH_D0422CD0EB4A",
+      "block_id": "DRH_E10EE4011D2C",
+      "geometry_id": "DRH_E10EE4011D2C",
       "land_status": "scenario_approved",
       "required_redevelopment": true,
       "existing_households": {

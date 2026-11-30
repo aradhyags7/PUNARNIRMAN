@@ -75,7 +75,28 @@ Final cash, livelihood penalties, scenario hashes, and failure reasons are in th
 
 ---
 
-## 3. Reproducibility
+## 3. Dharavi Pilot Scenario Benchmarks (`balanced` preset, 10 s limit, 1 worker, seed 42)
+
+Evaluated using the identical optimizer, baseline heuristics (`B1`–`B4`), and independent verifier (`verify_schedule`):
+
+| Scenario | Algorithm | Status | Replay | Makespan | Cost (INR) | Min Cash (INR) | Objective | Notes |
+|---|---|---|---|---:|---:|---:|---:|---|
+| `DHARAVI_SPATIAL_DEMO` | `cp_sat` | `OPTIMAL` | `PASSED` | 9 | 400,000,000 | 22,000,000 | 1,600,000 | Solved in 352.63 ms |
+| `DHARAVI_SPATIAL_DEMO` | `B1_smallest_occupied_first` | `FEASIBLE` | `PASSED` | 8 | 472,000,000 | 58,000,000 | 8,400,000 | Uses costly accelerated builds (+₹7.2 cr) |
+| `DHARAVI_SPATIAL_DEMO` | `B2_largest_net_capacity_first` | `FEASIBLE` | `PASSED` | 9 | 400,000,000 | 28,000,000 | 1,600,000 | Matches CP-SAT balanced objective |
+| `DHARAVI_SPATIAL_DEMO` | `B3_lowest_cost_first` | `FEASIBLE` | `PASSED` | 9 | 400,000,000 | 44,000,000 | 1,600,000 | Matches CP-SAT balanced objective |
+| `DHARAVI_SPATIAL_DEMO` | `B4_earliest_completion_first` | `FEASIBLE` | `PASSED` | 8 | 472,000,000 | 59,000,000 | 8,400,000 | Uses costly accelerated builds (+₹7.2 cr) |
+| `DHARAVI_PARAMETRIC_CPWD_V2` | `cp_sat` | `OPTIMAL` | `PASSED` | 10 | 1,190,800,000 | 8,300,000 | 1,800,000 | Solved in 584.19 ms; beats all baselines |
+| `DHARAVI_PARAMETRIC_CPWD_V2` | `B1_smallest_occupied_first` | `FEASIBLE` | `PASSED` | 11 | 1,376,800,000 | 3,000,000 | 8,091,915 | +₹18.6 cr cost, slower, lower cash headroom |
+| `DHARAVI_PARAMETRIC_CPWD_V2` | `B2_largest_net_capacity_first` | `FEASIBLE` | `PASSED` | 11 | 1,190,800,000 | 14,900,000 | 2,000,000 | 1 period slower than CP-SAT |
+| `DHARAVI_PARAMETRIC_CPWD_V2` | `B3_lowest_cost_first` | `FEASIBLE` | `PASSED` | 11 | 1,190,800,000 | 10,800,000 | 2,000,000 | 1 period slower than CP-SAT |
+| `DHARAVI_PARAMETRIC_CPWD_V2` | `B4_earliest_completion_first` | `FEASIBLE` | `PASSED` | 11 | 1,376,800,000 | 3,000,000 | 8,091,915 | +₹18.6 cr cost, slower, lower cash headroom |
+
+> **Honest Interpretation:** On `DHARAVI_SPATIAL_DEMO`, `B2` and `B3` tie CP-SAT on the balanced objective. CP-SAT demonstrates clear superiority where resource coupling or cash-flow/duration trade-offs are tighter (`TEST_FINANCE_001` where `B1`/`B2` deadlock, `TEST_CREW_001`, `SYNTH_BENCH_10_S42` where all 4 baselines fail, `SYNTH_BENCH_25_S101`, and `DHARAVI_PARAMETRIC_CPWD_V2`).
+
+---
+
+## 4. Reproducibility
 
 Run from the repository root in the Python 3.11 virtual environment. The test run used pytest `9.2.0`. Wall-clock-limited CP-SAT runs can return different incumbents and bounds across machines or runs.
 

@@ -6,6 +6,7 @@ import math
 from dataclasses import dataclass
 
 import shapely
+import numpy as np
 from pyproj import Transformer
 from shapely.affinity import rotate
 from shapely.geometry import MultiPolygon, Polygon, box, mapping, shape
@@ -80,16 +81,14 @@ def _pack(region, area: float, count: int, rules: EnvelopeRules):
                 continue
             if east - west < width or north - south < depth:
                 continue
-            candidates = []
             stride = 1.6
-            for ix in range(1 + int((east - west - width) / stride)):
-                x = west + ix * stride
-                for iy in range(1 + int((north - south - depth) / stride)):
-                    y = south + iy * stride
-                    candidate = box(x, y, x + width, y + depth)
-                    if rotated.covers(candidate):
-                        candidates.append(candidate)
-            candidates.sort(key=lambda candidate: candidate.centroid.distance(rotated.centroid))
+            xs = west + stride * np.arange(1 + int((east - west - width) / stride))
+            ys = south + stride * np.arange(1 + int((north - south - depth) / stride))
+            x_values, y_values = np.meshgrid(xs, ys, indexing="ij")
+            candidates = shapely.box(x_values.ravel(), y_values.ravel(), x_values.ravel() + width, y_values.ravel() + depth)
+            candidates = candidates[shapely.covers(rotated, candidates)]
+            order = np.argsort(shapely.distance(shapely.centroid(candidates), rotated.centroid), kind="stable")
+            candidates = candidates[order]
             # A central anchor gives one building breathing room. Try several anchors for multiple buildings.
             for first in range(min(24, len(candidates))):
                 occupied = [candidates[first]]
@@ -126,7 +125,8 @@ def _clipped_building(region, target: float):
     return []
 
 
-def build_layout(block, excluded, height_m: float, target_gfa: float, rules: EnvelopeRules):
+def build_layout(block, excluded, height_m: float, target_gfa: float, rules: EnvelopeRules, *,
+                 forward=TO_METRES, inverse=TO_LONGITUDE_LATITUDE):
     """Return display envelopes and measured validation evidence, or an explicit issue."""
     floors = round(height_m / rules.floor_height_m)
     if floors < 1 or abs(height_m - floors * rules.floor_height_m) > rules.numerical_tolerance_m:
@@ -149,8 +149,8 @@ def build_layout(block, excluded, height_m: float, target_gfa: float, rules: Env
     if not result:
         return [], {"status": "unavailable", "reason": "No layout fits the assumed setbacks, building spacing and footprint target."}
 
-    exported = [mapping(shapely.set_precision(project(item, TO_LONGITUDE_LATITUDE), 0.000000001)) for item in result]
-    actual = [project(shape(item)) for item in exported]
+    exported = [mapping(shapely.set_precision(project(item, inverse), 0.000000001)) for item in result]
+    actual = [project(shape(item), forward) for item in exported]
     safe_block = block.buffer(-rules.setback_m + rules.numerical_tolerance_m)
     tolerance = rules.numerical_tolerance_m
     total_area = sum(item.area for item in actual)

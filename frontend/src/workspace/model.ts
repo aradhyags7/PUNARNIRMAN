@@ -55,6 +55,11 @@ export interface Plan {
   parent_plan_id: string | null;
   preset: string;
   solver_status: 'FEASIBLE' | 'OPTIMAL';
+  solver_runtime_ms?: number | null;
+  objective_value?: number | null;
+  best_objective_bound?: number | null;
+  objective_gap?: number | null;
+  created_at?: string | null;
   dataset_kind: string | null;
   max_parallel_crews: number | null;
   horizon_periods: number | null;

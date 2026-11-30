@@ -20,6 +20,8 @@ from app.services.planning import ReplanConflict
 from app.services.runtime import open_runtime
 from app.storage import IdempotencyConflictError, NotFoundError, StorageError
 from app.storage.job_work import QueueFullError
+from app.redevelopment.projects import WorkflowError
+from app.redevelopment.routes import router as redevelopment_router
 
 LOG = logging.getLogger(__name__)
 
@@ -40,12 +42,13 @@ class RequestBodyLimit:
             return
 
         body = bytearray()
+        limit = max(self.max_bytes, 96_000) if scope["path"].startswith("/api/v2/") else self.max_bytes
         while True:
             message = await receive()
             if message["type"] == "http.disconnect":
                 return
             chunk = message.get("body", b"")
-            if len(body) + len(chunk) > self.max_bytes:
+            if len(body) + len(chunk) > limit:
                 await error_response(413, "BODY_TOO_LARGE", "The request body is too large.")(scope, receive, send)
                 return
             body.extend(chunk)
@@ -80,6 +83,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=["GET", "POST"], allow_headers=["Content-Type", "Idempotency-Key"],
     )
     app.include_router(router)
+    app.include_router(redevelopment_router)
+
+    @app.exception_handler(WorkflowError)
+    async def workflow_error(_request: Request, exc: WorkflowError) -> JSONResponse:
+        return error_response(exc.status, HTTPStatus(exc.status).name, str(exc))
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(_request: Request, exc: RequestValidationError) -> JSONResponse:

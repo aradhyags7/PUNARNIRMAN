@@ -1,0 +1,29 @@
+{
+  "name": "Dharavi transit-return demonstration",
+  "boundary": {
+    "type": "Polygon",
+    "coordinates": [[[72.85395,19.0373],[72.8558,19.0373],[72.8558,19.0393],[72.85395,19.0393],[72.85395,19.0373]]]
+  },
+  "target": 3,
+  "review": {
+    "households": {
+      "B01": {"counts":{"standard":54,"accessible":4,"livelihood":2},"evidence":"illustrative","source":"Synthetic IIT Bombay reference case","eligible":true},
+      "B02": {"counts":{"standard":70,"accessible":6,"livelihood":4},"evidence":"illustrative","source":"Synthetic IIT Bombay reference case","eligible":true},
+      "B03": {"counts":{"standard":87,"accessible":7,"livelihood":6},"evidence":"illustrative","source":"Synthetic IIT Bombay reference case","eligible":true}
+    },
+    "sites": [{
+      "name":"Illustrative Kumbhar Wada transit site",
+      "geometry":{"type":"Polygon","coordinates":[[[72.855664953,19.036897111],[72.855660314,19.037258362],[72.855280449,19.037253949],[72.855285089,19.036892698],[72.855664953,19.036897111]]]},
+      "availability_confirmed":true,"no_existing_occupancy_confirmed":true,"utilities_and_access_confirmed":true,
+      "land_inr":1500000,"disposition":"retain","disposition_inr":0
+    }],
+    "capital_inr":680000000, "crews":3, "horizon":28, "period_months":6,
+    "move_in_periods":0, "return_periods":0,
+    "construction_inr_per_m2":28000,"transit_inr_per_m2":18000,"demolition_inr_per_m2":800,
+    "infrastructure_inr_per_m2":600,"overhead_bps":1000,"relocation_inr_per_household":15000,
+    "site_operating_inr_per_period":550000,"permanent_unit_gross_m2":50,"transit_unit_gross_m2":22,
+    "max_permanent_floors":12,"max_transit_floors":6,"assumed_fsi":1.5,
+    "site_build_periods":2,"site_readiness_periods":1,"permanent_readiness_periods":1,
+    "contingency_percent":0,"larger_transit_percent":0,"rate_source":"Illustrative rates for the demonstration. Replace with a reviewed estimate."
+  }
+}
